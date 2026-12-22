@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Provador 3D</title>
-<meta name="claude:search" content="Provador 3D com quatro bonecos low poly (criança, homem, mulher e corpo gordo) e catorze peças de estilo japonês e ninja: yukata, quimono curto, hakama, haori, dois coletes verdes, quatro bandanas de pano e quatro calçados. A pessoa veste e tira cada peça, troca cores e tom de pele e vê os bonecos parados, andando ou correndo, girando a câmera. Também: character creator, guarda-roupa de personagem, visualizador de modelos.">
+<meta name="claude:search" content="Provador 3D com quatro bonecos low poly (criança, homem, mulher e corpo gordo) e dezesseis peças de estilo japonês e ninja: macacão, yukata, quimono curto, hakama, calça baggy, haori, dois coletes verdes, quatro bandanas de pano e quatro calçados. A pessoa veste e tira cada peça, troca cores e tom de pele e vê os bonecos parados, andando ou correndo, girando a câmera. Também: character creator, guarda-roupa de personagem, visualizador de modelos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
@@ -44,11 +44,11 @@ import { Boneco } from './boneco.js';
 const $ = i => document.getElementById(i), palco = $('palco');
 const LISTA = [['crianca', 'Criança'], ['adulto', 'Homem'], ['adulta', 'Mulher'], ['gordo', 'Gordo(a)']];
 const PELES = [['#f3cba8', 'clara'], ['#e0ac86', 'média clara'], ['#b97a4e', 'média'], ['#8a5533', 'escura'], ['#57341f', 'muito escura'], ['#c9ced6', 'manequim cinza']];
-const ROUPAS = [['yukata', 'Yukata'], ['quimono', 'Quimono curto'], ['hakama', 'Hakama'], ['haori', 'Haori'], ['colete', 'Colete tático'], ['portaplacas', 'Porta-placas']];
+const ROUPAS = [['macacao', 'Macacão'], ['yukata', 'Yukata'], ['quimono', 'Quimono curto'], ['hakama', 'Hakama'], ['baggy', 'Calça baggy'], ['haori', 'Haori'], ['colete', 'Colete tático'], ['portaplacas', 'Porta-placas']];
 const PANOS = [['testa', 'Faixa de testa'], ['lenco', 'Lenço na cabeça'], ['rosto', 'Máscara'], ['pescoco', 'Lenço no pescoço']], PES = [['zori', 'Zōri'], ['waraji', 'Waraji'], ['couro', 'Couro'], ['bota', 'Bota aberta']], TUDO = [...ROUPAS, ...PANOS, ...PES], ORDEM = [...PES, ...PANOS, ...ROUPAS].map(p => p[0]);
-const CORES = [['#b8432f', 'vermelho'], ['#d98a3d', 'laranja'], ['#e9dfc8', 'cru'], ['#3f6f5a', 'verde'], ['#3f4d31', 'verde-oliva'], ['#2f4a38', 'verde-escuro'], ['#4a7fa5', 'azul'], ['#7a4a7d', 'roxo'], ['#3f4452', 'carvão'], ['#cfa861', 'palha']];
+const CORES = [['#b8432f', 'vermelho'], ['#d98a3d', 'laranja'], ['#e9dfc8', 'cru'], ['#3f6f5a', 'verde'], ['#3f4d31', 'verde-oliva'], ['#2f4a38', 'verde-escuro'], ['#4a7fa5', 'azul'], ['#1f2a4a', 'azul-marinho'], ['#7a4a7d', 'roxo'], ['#2c1518', 'preto avermelhado'], ['#6b7078', 'cinza'], ['#3f4452', 'carvão'], ['#cfa861', 'palha']];
 // com que cada um começa vestido
-const INICIO = { crianca: { yukata: '#d98a3d', testa: '#4a7fa5', zori: '#cfa861' }, adulto: { quimono: '#3f4452', hakama: '#3f4452', colete: '#3f4d31', testa: '#b8432f', waraji: '#cfa861' }, adulta: { quimono: '#e9dfc8', hakama: '#7a4a7d', portaplacas: '#2f4a38', bota: '#3f4452' }, gordo: { quimono: '#4a7fa5', hakama: '#3f4452', haori: '#b8432f', pescoco: '#e9dfc8', couro: '#5b3d2a' } };
+const INICIO = { crianca: { yukata: '#d98a3d', testa: '#4a7fa5', zori: '#cfa861' }, adulto: { macacao: '#1f2a4a', colete: '#3f4d31', testa: '#b8432f', bota: '#3f4452' }, adulta: { macacao: '#2c1518', portaplacas: '#2f4a38', rosto: '#2c1518', bota: '#3f4452' }, gordo: { quimono: '#4a7fa5', baggy: '#3f4452', haori: '#b8432f', pescoco: '#e9dfc8', couro: '#5b3d2a' } };
 const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const est = { corpo: 'todos', mov: calmo ? 'base' : 'parado', pele: PELES[1][0], peca: 'colete', facetado: true, malha: false, ossos: false };
 

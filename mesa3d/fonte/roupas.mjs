@@ -1,9 +1,11 @@
 // Roupas da Mesa 3D. Cada peça é costurada em cima das medidas do corpo, com os mesmos ossos; a malha é igual nos quatro corpos.
 // cobre: regiões do corpo (e de outras peças) que somem quando a peça está vestida, para nada atravessar o tecido.
 export const ROUPAS = {
+  macacao: { nome: 'Macacão', cobre: ['quadril', 'barriga', 'peito', 'ombro', 'braco', 'cotovelo', 'antebraco', 'coxa', 'joelho', 'canela', 'canela_baixa', 'tornozelo'], mats: [{ nome: 'tecido', cor: '#1f2a4a', dupla: 1 }, { nome: 'gola', cor: '#141c31', dupla: 1 }] },
   yukata: { nome: 'Yukata', cobre: ['quadril', 'barriga', 'ombro', 'braco', 'cotovelo', 'coxa', 'joelho', 'canela', 'canela_baixa'], mats: [{ nome: 'tecido', cor: '#b8432f', dupla: 1 }, { nome: 'gola', cor: '#efe6d2', dupla: 1 }, { nome: 'faixa', cor: '#d9a441', dupla: 1 }] },
   quimono: { nome: 'Quimono curto', cobre: ['quadril', 'barriga', 'ombro', 'braco', 'cotovelo'], mats: [{ nome: 'tecido', cor: '#e9dfc8', dupla: 1 }, { nome: 'gola', cor: '#3a3d46', dupla: 1 }, { nome: 'faixa', cor: '#3a3d46', dupla: 1 }] },
   hakama: { nome: 'Hakama', cobre: ['quadril', 'coxa', 'joelho', 'canela', 'canela_baixa', 'saia', 'obi', 'laco'], mats: [{ nome: 'tecido', cor: '#3f4452', dupla: 1 }, { nome: 'faixa', cor: '#2c303b', dupla: 1 }] },
+  baggy: { nome: 'Calça baggy', cobre: ['quadril', 'coxa', 'joelho', 'canela', 'canela_baixa', 'saia', 'obi', 'laco'], mats: [{ nome: 'tecido', cor: '#3f4452', dupla: 1 }, { nome: 'faixa', cor: '#2c303b', dupla: 1 }, { nome: 'cordao', cor: '#c2b98f', dupla: 1 }] },
   haori: { nome: 'Haori', cobre: ['manga', 'laco'], mats: [{ nome: 'tecido', cor: '#3f6f5a', dupla: 1 }, { nome: 'gola', cor: '#2b4d3f', dupla: 1 }, { nome: 'cordao', cor: '#efe6d2', dupla: 1 }] },
   colete: { nome: 'Colete tático', cobre: ['barriga', 'obi', 'laco', 'cinto', 'placa'], mats: [{ nome: 'tecido', cor: '#3f4d31', dupla: 1 }, { nome: 'gola', cor: '#334027', dupla: 1 }, { nome: 'lona', cor: '#66744c', dupla: 1 }, { nome: 'cordao', cor: '#c2b98f', dupla: 1 }] },
   portaplacas: { nome: 'Porta-placas', cobre: ['laco', 'placa', 'cinto'], mats: [{ nome: 'tecido', cor: '#2f4a38', dupla: 1 }, { nome: 'gola', cor: '#25392c', dupla: 1 }, { nome: 'lona', cor: '#1e2822', dupla: 1 }] },
@@ -13,7 +15,7 @@ export const ROUPAS = {
   pescoco: { nome: 'Lenço no pescoço', cobre: [], mats: [{ nome: 'tecido', cor: '#c9862f', dupla: 1 }] },
   waraji: { nome: 'Waraji', cobre: [], mats: [{ nome: 'palha', cor: '#c4a266', dupla: 1 }, { nome: 'tira', cor: '#e0cfa0', dupla: 1 }] },
   couro: { nome: 'Sandália de couro', cobre: [], mats: [{ nome: 'palha', cor: '#2a2522', dupla: 1 }, { nome: 'tira', cor: '#5b3d2a', dupla: 1 }, { nome: 'fivela', cor: '#b9bcc2', dupla: 1 }] },
-  bota: { nome: 'Bota aberta', cobre: ['tornozelo'], mats: [{ nome: 'palha', cor: '#1f2024', dupla: 1 }, { nome: 'tira', cor: '#33353c', dupla: 1 }, { nome: 'palmilha', cor: '#b98a55', dupla: 1 }, { nome: 'cadarco', cor: '#0f1013', dupla: 1 }] },
+  bota: { nome: 'Bota aberta', cobre: ['tornozelo', 'barra'], mats: [{ nome: 'palha', cor: '#1f2024', dupla: 1 }, { nome: 'tira', cor: '#33353c', dupla: 1 }, { nome: 'palmilha', cor: '#b98a55', dupla: 1 }, { nome: 'cadarco', cor: '#0f1013', dupla: 1 }] },
   zori: { nome: 'Zōri', cobre: [], mats: [{ nome: 'palha', cor: '#cfa861', dupla: 1 }, { nome: 'tira', cor: '#a83226', dupla: 1 }] },
 };
 
@@ -48,9 +50,9 @@ export function costura(id, C, M) {
   const FX = [0, .72, 1, .68, 0, -.68, -1, -.72], FZ = [1, .82, 0, -.84, -1, -.84, 0, .82];
   const linhaT = y => { let r = 0; while (r < T.length - 2 && y > T[r + 1][0]) r++; return [r, cl((y - T[r][0]) / (T[r + 1][0] - T[r][0]))]; };
   // ponto do tronco na altura y e coluna ci (fração vale), afastado e
-  const tronco = (y, ci, e) => { const [r, t] = linhaT(y), i0 = Math.floor(ci), k = ci - i0, a = ((i0 % 8) + 8) % 8, b = (a + 1) % 8;
+  const tronco = (y, ci, e, sobe = 0) => { const [r, t] = linhaT(y), i0 = Math.floor(ci), k = ci - i0, a = ((i0 % 8) + 8) % 8, b = (a + 1) % 8;
     const q = i => { const p = lv(M.V[M.tr[r][i]], M.V[M.tr[r + 1][i]], t), z = lp((T[r][2] - T[r][3]) / 2, (T[r + 1][2] - T[r + 1][3]) / 2, t) * .6, n = nrm([p[0], 0, p[2] - z]); return [add(p, n, e), mx([M.W[M.tr[r][i]], 1 - t], [M.W[M.tr[r + 1][i]], t])]; };
-    const A = q(a), B = q(b); return [lv(A[0], B[0], k), mx([A[1], 1 - k], [B[1], k])]; };
+    const A = q(a), B = q(b); return [add(lv(A[0], B[0], k), [0, sobe, 0]), mx([A[1], 1 - k], [B[1], k])]; };
   const frente = (x, y, e) => { let ci = 0; const s = x < 0 ? -1 : 1, X = i => Math.abs(tronco(y, i, e)[0][0]); x = Math.abs(x); ci = x <= X(1) ? x / X(1) : 1 + cl((x - X(1)) / (X(2) - X(1))); return tronco(y, s > 0 ? ci : 8 - ci, e); };
   // pernas: raio em cada altura e pesos do tecido em volta delas
   const kn = P.joelho, an = P.tornozelo, hh = kn * .13, yc = C.virilha - .035, y0 = T[0][0];
@@ -71,13 +73,13 @@ export function costura(id, C, M) {
     reg = 'manga'; const eix = [B.pt(0, 0, 0), B.pt(B.c1 + B.c2, 0, 0)]; grade(L, { fecha: true, centro: m => { const d = sub(eix[1], eix[0]), t = cl(dot(sub(m, eix[0]), d) / dot(d, d)); return add(eix[0], d, t); } }); reg = 'corpo'; };
   // parte de cima fechada na frente em V. borda = coluna onde o V termina no peito (0 = centro)
   const cima = (e, borda, baixo) => { const n = borda ? null : 1; const A = i => vert(tronco(T[4][0], i, e)), t4 = [0, 1, 2, 3, 4, 5, 6, 7].map(A), eD = n ? t4[0] : A(borda), eE = n ? t4[0] : A(8 - borda);
-    const t5 = [null, ...[1, 2, 3, 4, 5, 6, 7].map(i => vert(tronco(T[5][0], i, e * (borda ? 1.3 : id === 'colete' && i % 4 === 2 ? .55 : 1))))], t6 = [null, ...[1, 2, 3, 4, 5, 6, 7].map(i => vert(tronco(T[6][0], i, e * .8)))];
+    const t5 = [null, ...[1, 2, 3, 4, 5, 6, 7].map(i => vert(tronco(T[5][0], i, e * (borda ? 1.3 : id === 'colete' && i % 4 === 2 ? .55 : 1), e * .8)))], t6 = [null, ...[1, 2, 3, 4, 5, 6, 7].map(i => vert(tronco(T[6][0], i, e * .8, e * .5)))];
     grade([[3, 4, 5].map(i => t6[i]), [3, 4, 5].map(i => t5[i]), [3, 4, 5].map(i => t4[i])]); for (const c of [[1, 2, 3], [5, 6, 7]]) grade([c.map(i => t6[i]), c.map(i => t5[i])], { centro: m => [0, m[1] - .1, 0] });
     solta([eD, t4[1], t5[1]]); solta([eD, t5[1], t6[1]]); solta([eE, t4[7], t5[7]]); solta([eE, t5[7], t6[7]]); baixo(t4, eD, eE);
     return { left: [t4[1], t4[2], t4[3], t5[3], t5[2], t5[1]], right: [t4[7], t4[6], t4[5], t5[5], t5[6], t5[7]] }; };
   // gola: contorna a nuca e desce pela frente. pts = pontos da frente [x, y]
   const gola = (lado, e, larg, alt, pts, sobe = .012) => { const col = lado > 0 ? [4, 3, 2, 1] : [4, 5, 6, 7], S = [];
-    for (const i of col) { const [a, w] = tronco(T[6][0], i, e * .8), [b] = tronco(T[5][0], i, e), d = nrm(sub(b, a)), n = nrm([a[0] * 6, .11, a[2] * 2]); S.push([add(a, [0, sobe * H, 0]), add(a, d, larg), n.map(x => x * (alt + .004)), w]); }
+    for (const i of col) { const [a, w] = tronco(T[6][0], i, e * .8, e * .5), [b] = tronco(T[5][0], i, e, e * .8), d = nrm(sub(b, a)), n = nrm([a[0] * 6, .11, a[2] * 2]); S.push([add(a, [0, sobe * H, 0]), add(a, d, larg), n.map(x => x * (alt + .004)), w]); }
     const [px, py] = [S.at(-1)[0][0], T[6][0]]; let ant = [px, py];
     pts.forEach(([x, y, reto], k) => { const pr = pts[k + 1] || [2 * x - ant[0], 2 * y - ant[1]], dx = pr[0] - ant[0], dy = pr[1] - ant[1], l = Math.hypot(dx, dy), nx = -dy / l * lado, ny = dx / l * lado; const fs = reto ? saia : null; const g = (X, Y) => fs ? saiaX(X, Y, e, reto) : frente(X, Y, e); const [a, w] = g(x, y), [b] = g(x + nx * larg, y + ny * larg); S.push([a, b, [0, alt * .2, alt], w]); ant = [x, y]; });
     tira(S); };
@@ -86,6 +88,17 @@ export function costura(id, C, M) {
   const pregaL = [[0, 0], [.27, 1], [.54, 0], [.81, 1], [1.08, 0]];                                 // pregas do hakama: coluna e saliência
   const hakX = y => { const d = cl((y0 - y) / (y0 - an)); return lp(T[0][1] + .024, P.x + P.r[5] + .115 * H, d) + .012 * Math.sin(d * Math.PI); };
   const hakF = y => { const d = cl((y0 - y) / (y0 - an)); return lp(T[0][2] + .022, .118 * H, d); }, hakB = y => { const d = cl((y0 - y) / (y0 - an)); return lp(T[0][3] + .022, .118 * H, d); };
+
+  if (id === 'macacao') {   // segunda pele: as próprias faces do corpo, afastadas; as regiões têm o mesmo nome, então o que cobre o corpo também cobre o macacão
+    const e = .0065, nm = M.V.map(() => [0, 0, 0]), mapa = new Map(), regs = new Set(ROUPAS.macacao.cobre);
+    for (const f of M.F) for (let i = 1; i < f.v.length - 1; i++) { const [a, b, c] = [f.v[0], f.v[i], f.v[i + 1]].map(q => M.V[q]), n = cross(sub(b, a), sub(c, a)); for (const q of [f.v[0], f.v[i], f.v[i + 1]]) nm[q] = add(nm[q], n); }
+    const fora = (i, x) => add(M.V[i], nrm(nm[i]), x), pano = i => { if (!mapa.has(i)) mapa.set(i, vert([fora(i, e), M.W[i]])); return mapa.get(i); };
+    for (const f of M.F) if (f.m === 0 && regs.has(f.reg) && f.v.length === 4) F.push({ v: f.v.map(pano), uv: f.uv, m: 0, reg: f.reg });
+    // punhos, barras e gola alta: faixa dobrada perto da ponta. A = anel da ponta, B = anel anterior
+    mat = 1; const dobra = (A, B, t0, t1, x, r, centro) => { reg = r; const L = [[t1, e], [t1, e + x], [t0, e + x], [t0, .001]].map(([t, d]) => A.map((a, i) => vert([lv(fora(a, d), fora(B[i], d), t), mx([M.W[a], 1 - cl(t)], [M.W[B[i]], cl(t)])]))); grade(L, { fecha: true, centro }); };
+    for (const s of ['left', 'right']) { const b = M.bracos[s], l = M.pernas[s], c = b.pt(b.c1 + b.c2, 0, 0), h = M.J[s + 'Foot']; dobra(b.br[5], b.br[4], -.01, .20, .005, 'antebraco', () => c); dobra(l[7], l[6], -.05, .75, .005, 'tornozelo', m => [h[0], m[1], h[2]]); }
+    dobra(M.tr[7], M.tr[6], .30, .92, .006, 'peito', m => [0, m[1], 0]); reg = 'corpo';
+  }
 
   if (id === 'yukata' || id === 'quimono') {
     const longo = id === 'yukata', e = .012, abre = longo ? .035 : .10, fim = longo ? an + (kn - an) * .18 : y0 - (y0 - kn) * .34;
@@ -120,6 +133,20 @@ export function costura(id, C, M) {
     mat = 0; reg = 'placa'; const q = (y, c, e) => vert(tronco(y, c, e)), yb = yCint + .02 * H, yt = yCint + .085 * H, fr = [q(yt, 3.45, .020), q(yt, 4, .020), q(yt, 4.55, .020)], fo = [q(yt, 3.45, .032), q(yt, 4, .032), q(yt, 4.55, .032)], bo = [q(yb, 3.1, .032), q(yb, 4, .032), q(yb, 4.9, .032)], bi = [q(yb, 3.1, .018), q(yb, 4, .018), q(yb, 4.9, .018)]; grade([bi, fr, fo, bo], { centro: m => [m[0], m[1], 0] });
   }
 
+  if (id === 'baggy') {
+    const d = kn - an, yb = an + d * .16, AN = [152, 112, 76, 40, 0, -48, -92, -138, 180].map(g => g * Math.PI / 180), CI = [0, .36, .72, 1.2, 2, 3, 3.5, 4, -1];
+    // sobra de tecido em volta da perna, da coxa até a barra
+    const ys = [[yCint + .012 * H], [T[1][0]], [y0], [yc - .02 * H, .034], [lp(yc, kn, .5), .044], [kn + hh, .052], [kn - hh, .058], [an + d * .45, .062], [an + d * .26, .054], [yb, .012]];
+    for (const k of [1, -1]) {
+      const anel = (y, x) => { const R_ = raio(y) + x * H, ri = Math.min(R_, P.x - .005), w = pesoP(k > 0 ? 1 : 0, y), wm = mx([w, .75], [pesoP(.5, y), .25]); return AN.map(g => { const c = Math.cos(g), s = Math.sin(g); return vert([[k * (P.x + c * (c > 0 ? R_ : ri)), y, s * R_ * 1.04 - .006], c < -.3 && y > kn ? wm : w]); }); };
+      const alto = y => CI.map(c => { if (c < 0) return vert([[k * .003, y, 0], { hips: 1 }]); const [p, w] = tronco(y, k > 0 ? c : 8 - c, .020); return vert([[c === 0 || c === 4 ? k * .003 : p[0], p[1], p[2]], w]); });
+      const ce = m => [k * P.x, m[1], 0]; mat = 0; reg = 'corpo'; const L = ys.map(([y, x]) => x === undefined ? alto(y) : anel(y, x)); grade(L, { fecha: true, centro: ce });
+      mat = 1; reg = 'barra'; grade([anel(yb, .004), anel(yb, .015), anel(an + .004 * H, .013), anel(an + .004 * H, .002)], { fecha: true, centro: ce });
+    }
+    mat = 1; reg = 'cinto'; faixa(yCint + .004 * H, .020 * H, .032);
+    mat = 2; const [pc, pw] = tronco(yCint, 0, .036); caixa(pc, [.009 * H, .009 * H, .007 * H], pw); for (const k of [1, -1]) caixa(add(pc, [k * .013 * H, -.045 * H, 0]), [.040 * H, .005 * H, .004 * H], pw, -Math.PI / 2 + k * .16, 1);
+  }
+
   if (id === 'haori') {
     const e = .034, bd = .46, fim = y0 - (y0 - kn) * .42, abre = .10;
     // por fora do hakama: abaixo do quadril a largura é a do hakama mais uma folga
@@ -131,7 +158,7 @@ export function costura(id, C, M) {
     for (const s of ['left', 'right']) manga(cavas[s], s, { fim: .78, up: 1.3, lo: 1.55, zf: 1.5, zb: 2.6, e: .024 });
     mat = 1; const bx = y => pto(y, bd), lg = .036 * H;
     for (const k of [1, -1]) { const col = k > 0 ? [4, 3, 2, 1] : [4, 5, 6, 7], S = [];
-      for (const i of col) { const [a, w] = tronco(T[6][0], i, e * .8), [b] = tronco(T[5][0], i, e), d = nrm(sub(b, a)), n = nrm([a[0] * 6, .11, a[2] * 2]); S.push([add(a, [0, .010 * H, 0]), add(a, d, lg), n.map(x => x * .012), w]); }
+      for (const i of col) { const [a, w] = tronco(T[6][0], i, e * .8, e * .5), [b] = tronco(T[5][0], i, e, e * .8), d = nrm(sub(b, a)), n = nrm([a[0] * 6, .11, a[2] * 2]); S.push([add(a, [0, .010 * H, 0]), add(a, d, lg), n.map(x => x * .012), w]); }
       for (const y of [T[4][0], ...ys]) { const [a, w] = bx(y), [b] = pto(y, bd + lg / (Math.abs(pto(y, 1)[0][0]) || 1)); S.push([[k * a[0], a[1], a[2]], [k * b[0], b[1], b[2]], [0, 0, .010], k > 0 ? w : Object.fromEntries(Object.entries(w).map(([n, v]) => [n.startsWith('left') ? 'right' + n.slice(4) : n.startsWith('right') ? 'left' + n.slice(5) : n, v]))]); }
       tira(S); }
     // cordão que prende a frente

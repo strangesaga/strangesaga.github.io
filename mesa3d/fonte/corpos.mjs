@@ -44,7 +44,7 @@ export function malha(C) {
   const V = [], W = [], F = [];                                   // vértices, pesos, faces {v:[...], uv:[...], m}
   const vert = (p, w) => { V.push(p); W.push(w); return V.length - 1; };
   let reg = 'cabeca'; const face = (v, uv, m = 0) => F.push({ v, uv, m, reg });
-  const J = {}, B_ = {};
+  const J = {}, B_ = {}, P_ = {};
   const T = C.tronco, SQ = .87;
 
   // tronco: pontos 0 frente, 1 frente-esq, 2 lado esq, 3 costas-esq, 4 costas, 5..7 espelho
@@ -103,7 +103,7 @@ export function malha(C) {
     const vL = [.495, .45, .33, .29, .25, .19, .125, .10, .07, .03, .005], rL = [k > 0 ? .005 : .225, .21];
     for (let i = 0; i < legs.length - 1; i++) { reg = ['coxa', 'coxa', 'joelho', 'joelho', 'canela', 'canela_baixa', 'tornozelo'][i] || 'pe'; liga(legs[i + 1], legs[i], rL, vL[i + 1], vL[i], esp); }
     tampa([...legs.at(-1)].reverse(), .94, k > 0 ? .05 : .13, esp);
-    J[UL] = [k * P.x, T[0][0] + .01, 0]; J[LL] = [k * P.x, kn, 0]; J[FT] = [k * P.x, an, zp];
+    P_[s] = legs; J[UL] = [k * P.x, T[0][0] + .01, 0]; J[LL] = [k * P.x, kn, 0]; J[FT] = [k * P.x, an, zp];
 
     // ----- braço: anel no plano perpendicular à direção d; u = lado de cima -----
     const B = C.braco, a = rad(B.ang), d = [Math.cos(a), -Math.sin(a)], u = [Math.sin(a), Math.cos(a)];
@@ -162,7 +162,7 @@ export function malha(C) {
     const uo = [[0, 1], [0, 0], [.5, 0], [.5, 1], [1, 1], [1, 0]].map(([a, c]) => [.89 + a * .1, (k > 0 ? .42 : .455) + c * .025]);
     for (const q of [[0, 1, 5, 4], [3, 4, 5, 2], [0, 4, 3], [1, 2, 5], [0, 3, 2, 1]]) { const v = q.map(i => o[i]), uv = q.map(i => uo[i]); if (k < 0) { v.reverse(); uv.reverse(); } face(v, uv); }
   }
-  return { V, W, F, J, tr, bracos: B_, cab, topo, altura: y0 + ch };
+  return { V, W, F, J, tr, bracos: B_, pernas: P_, cab, topo, altura: y0 + ch };
 }
 
 // ---------- animações (as mesmas para todos; só mudam a altura do quadril e a abertura dos braços) ----------

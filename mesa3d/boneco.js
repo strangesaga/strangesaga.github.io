@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const L = new GLTFLoader(), guarda = new Map();
 export const arquivo = nome => { if (!guarda.has(nome)) guarda.set(nome, L.loadAsync('modelos/' + nome + '.glb').catch(e => { guarda.delete(nome); throw e; })); return guarda.get(nome); };
 // peças que não se usam juntas
-const GRUPOS = [['yukata', 'quimono'], ['yukata', 'hakama'], ['haori', 'colete', 'portaplacas'], ['zori', 'waraji', 'couro', 'bota'], ['testa', 'lenco']];
+const GRUPOS = [['yukata', 'quimono'], ['yukata', 'hakama', 'baggy'], ['haori', 'colete', 'portaplacas'], ['zori', 'waraji', 'couro', 'bota'], ['testa', 'lenco']];
 export const CONFLITO = {}; for (const g of GRUPOS) for (const a of g) CONFLITO[a] = [...new Set([...(CONFLITO[a] || []), ...g.filter(b => b !== a)])];
 const malhas = o => { const r = []; o.traverse(q => q.isSkinnedMesh && r.push(q)); return r; };
 
@@ -22,7 +22,7 @@ export class Boneco {
   }
   tira(id, ajusta = true) { this.pedido[id] = (this.pedido[id] || 0) + 1; const p = this.pecas.get(id); if (!p) return; for (const m of p.ms) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } this.pecas.delete(id); if (ajusta) this.ajusta(); }
   // a cor principal da peça; em algumas, a gola acompanha num tom mais escuro
-  cor(id, hex) { for (const m of this.pecas.get(id)?.ms || []) { const n = m.material.name; if (n === 'tecido' || n === (id === 'couro' || id === 'bota' ? 'tira' : 'palha')) m.material.color.set(hex); else if (n === 'gola' && ['haori', 'colete', 'portaplacas'].includes(id)) m.material.color.set(hex).multiplyScalar(id === 'haori' ? .45 : .66); } }
+  cor(id, hex) { for (const m of this.pecas.get(id)?.ms || []) { const n = m.material.name; if (n === 'tecido' || n === (id === 'couro' || id === 'bota' ? 'tira' : 'palha')) m.material.color.set(hex); else if (n === 'gola' && ['haori', 'colete', 'portaplacas', 'macacao'].includes(id)) m.material.color.set(hex).multiplyScalar(id === 'haori' ? .45 : .66); } }
   corDe(id) { const m = this.pecas.get(id)?.ms.find(m => m.material.name === (['couro', 'bota'].includes(id) ? 'tira' : ['zori', 'waraji'].includes(id) ? 'palha' : 'tecido')); return m && '#' + m.material.color.getHexString(); }
   // some com o que está coberto (corpo e peças de baixo) e sobe o boneco a altura da sola
   ajusta() {
