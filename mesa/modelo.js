@@ -10,7 +10,7 @@ export class Modelo {
     this.mat = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { px: { value: px }, luz: { value: 1 } }, vertexShader: 'attribute vec4 k; uniform float px; varying vec4 c; varying vec3 w; void main(){ c = k; w = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position * px, 1.); }',
       fragmentShader: `varying vec4 c; varying vec3 w; uniform float luz;
       float bay(vec2 p){ p = mod(floor(p / 3.), 4.); float a = mod(p.x + p.y, 2.), b = mod(floor(p.x / 2.) + floor(p.y / 2.), 2.); return (a * 8. + mod(p.y, 2.) * 4. + b * 2. + mod(floor(p.y / 2.), 2.) + .5) / 16.; }
-      void main(){ if (c.a < .99 && bay(gl_FragCoord.xy) >= c.a) discard; vec3 n = normalize(cross(dFdx(w), dFdy(w))); float l = dot(n, normalize(vec3(-.5, .9, .42)));
+      void main(){ if (c.a < .99 && bay(gl_FragCoord.xy) >= c.a) discard; if (c.a > .991 && c.a < .994) { gl_FragColor = vec4(c.rgb, 1.); return; } vec3 n = normalize(cross(dFdx(w), dFdy(w))); float l = dot(n, normalize(vec3(-.5, .9, .42)));
         vec3 q = l > .74 ? mix(c.rgb * 1.16, vec3(1., .97, .85), .2) : l > .24 ? c.rgb : l > -.2 ? c.rgb * vec3(.74, .7, .8) : c.rgb * vec3(.54, .5, .66); gl_FragColor = vec4(q * luz, 1.); }` });
     this.malha = new T.Mesh(g, this.mat); this.malha.frustumCulled = false; this.em();
   }

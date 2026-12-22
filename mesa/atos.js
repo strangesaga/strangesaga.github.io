@@ -7,7 +7,7 @@ Object.assign(ATOS, {
   raio: [['empurra', .1, 1.15]], repelir: [['empurra', .34, .9, .2]], prisao_agua: [['empurra', .3, 2.6, .3]], feixe_luz: [['empurra', .35, 1.6, .3]], shinra_linha: [['empurra', .55, 1.6, .5]], bansho: [['empurra', .06, .86, .06]], genkai_hakuri: [['empurra', 1.3, 3.4, .2]],
   // braços erguidos: o que cai do céu, brota ou enche o campo
   orbe: [['ergue', .14, .6, .14], ['arremessa', .72, 1.25, .12], ['parado', 1.25, 9, 0]], coluna: [['ergue', .4, 1.5, .35]], correnteza: [['ergue', .22, 1.2, .22]], barreira: [['ergue', .12, .95, .12]], meteoros: [['ergue', .4, 2.4, .3]], desastre: [['ergue', .4, 3.3, .35]], projetar: [['ergue', .14, .46, .14], ['arremessa', .58, 1.2, .12], ['parado', 1.2, 9, 0]],
-  golem: [['ergue', .5, 3.2, .4]], piramide: [['ergue', .7, 1.7, .5]], prisao_areia: [['ergue', .8, 2.05, .3]], circo_laser: [['ergue', .6, 2.4, .35]], bijuudama: [['ergue', .3, 1.62, .3], ['empurra', 1.7, 2.7, .08]], emissario: [['ergue', 2.05, 3.7, .3]], vulcao: [['chao', .3, 1.25, .3], ['ergue', 1.4, 3.8, .15]],
+  golem: [['ergue', .4, 3.9, .4]], piramide: [['ergue', .7, 1.7, .5]], prisao_areia: [['ergue', .8, 2.05, .3]], circo_laser: [['ergue', .6, 2.4, .35]], bijuudama: [['ergue', .3, 1.62, .3], ['empurra', 1.7, 2.7, .08]], emissario: [['ergue', 2.05, 3.7, .3]], vulcao: [['chao', .3, 1.25, .3], ['ergue', 1.4, 3.8, .15]],
   shinra_tensei: [['ergue', .7, 1.8, 0, 1]],
   // mão no chão
   lanca: [['chao', .2, 1.4, .2]], restringente: [['chao', .12, 1, .12]], tremor: [['chao', .08, 1, .08]], descarga: [['chao', .2, 1.4, .2]], montaria: [['chao', .15, 1, .15]], prisao_cristal: [['chao', .14, 1.2, .14]], naraka: [['chao', .22, 1.1, .22]], jiraiken_aberta: [['chao', .55, 1.25, 0]], forca_vapor: [['chao', 1.3, 1.9, .3]],

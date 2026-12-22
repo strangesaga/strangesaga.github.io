@@ -1612,7 +1612,7 @@ function wander(id, cx, cy, r, tmin, seed, water) {
   const rx = r.length ? r[0] : r, ry = r.length ? r[1] : r;
   const wp = kk => { let x = cx + (rnd(id, kk, seed) * 2 - 1) * rx, y = cy + (rnd(id, kk, seed + 1) * 2 - 1) * ry; const xi = x | 0, yi = y | 0;
     if (xi < 0 || yi < 0 || xi >= N || yi >= N) return [cx, cy]; const i = xi * N + yi; const w = isWater(TM[i]);
-    if ((water && !w) || (!water && (w || occ[i] === 1))) return [cx, cy]; return [x, y]; };
+    if ((water && !w) || (!water && (w || occ[i] === 1))) return [cx, cy]; if (!water && seed >= 40) { const L = Math.max(1, Math.ceil(Math.hypot(x - cx, y - cy) * 3)), h0 = HM[(cx | 0) * N + (cy | 0)]; for (let q = 1; q <= L; q++) { const u = q / L, j = ((cx + (x - cx) * u) | 0) * N + ((cy + (y - cy) * u) | 0); if (occ[j] === 1 || isWater(TM[j]) || Math.abs(HM[j] - h0) > 1) { const v = Math.max(0, (q - 1.6) / L); return [cx + (x - cx) * v, cy + (y - cy) * v]; } } } return [x, y]; };
   const a = wp(k - 1), b = wp(k); const m = Math.min(1, f * 2.2);
   return [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m, b[0] - a[0], b[1] - a[1], m < 1];
 }
@@ -2214,7 +2214,7 @@ function draw() {
   if (!scene.outdoor) P3.poeParedes({ explorado: DGV.on ? dgExpl : null });
   for (let cx = Math.max(0, (gx0 / CH) | 0); cx <= Math.min(NC - 1, (gx1 / CH) | 0); cx++) for (let cy = Math.max(0, (gy0 / CH) | 0); cy <= Math.min(NC - 1, (gy1 / CH) | 0); cy++) {
     for (const id of chunks[cx * NC + cy]) {
-      const o = OB[id]; if (DGV.on && !dgExpl(o.x, o.y)) continue; if (P3.ehParede(o.name)) continue; if (P3.temEstatua(o.name)) { P3.estatua(o, tapa); continue; } if (o.arv && P3.temArvore(o.name)) { P3.arvore(o.name, o.x, o.y, o.h, now, { tapa }); continue; } if (doFogo && P3.temCasa(o.name)) { const c = P3.casa(o, me.c ? [mr, meuS] : null); if (!c) continue; const [X, Y, q, sc] = c; if (dk > .02) for (const l of q.luzes) P3.clareia(X + l[0], Y + l[1], 26, 1, sc + l[2] / 16); if (dk > .3 && tm > 1050 || tm < 330) { if (h32(id, day, 9) % 4 !== 0 && (tm < 1380 && tm > 330 || h32(id, day, 10) % 5 === 0)) for (const w of q.janelas) P3.clareia(X + w[0], Y + w[1], 12, .95, sc + w[2] / 16); } for (const f of q.fumaca) smoke(X + f[0], Y + f[1], id, now); if (q.poleiro && o.ex && o.ex.kind === 'predio' && !/portao/.test(o.name) && h32(id, 5, 5) % 7 === 0 && dk < .6) perched(o, X + q.poleiro[0], Y + q.poleiro[1], now); continue; } const V = P3.ancora(o), { e, wx, wy } = V; const fw = e[3] / e[7];
+      const o = OB[id]; if (DGV.on && !dgExpl(o.x, o.y)) continue; if (P3.ehParede(o.name)) continue; if (P3.temEstatua(o.name)) { P3.estatua(o, tapa); continue; } if (o.arv && P3.temArvore(o.name)) { P3.arvore(o.name, o.x, o.y, o.h, now, { tapa }); continue; } if (doFogo && P3.temCasa(o.name)) { const c = P3.casa(o, me.c ? [mr, meuS] : null); if (!c) continue; const [X, Y, q, sc] = c; if (dk > .02) for (const l of q.luzes) P3.clareia(X + l[0], Y + l[1], 26, 1, sc + l[2] / 16); if (dk > .3 && tm > 1050 || tm < 330) { if (h32(id, day, 9) % 4 !== 0 && (tm < 1380 && tm > 330 || h32(id, day, 10) % 5 === 0)) for (const w of q.janelas) P3.clareia(X + w[0], Y + w[1], 12, .95, sc + w[2] / 16); } for (const f of q.fumaca) smoke(X + f[0], Y + f[1], id, now); if (q.poleiro && o.ex && o.ex.kind === 'predio' && !/portao/.test(o.name) && h32(id, 5, 5) % 7 === 0 && dk < .6) perched(o, X + q.poleiro[0], Y + q.poleiro[1], now, sc + (q.poleiro[2] || 0) / 16); continue; } const V = P3.ancora(o), { e, wx, wy } = V; const fw = e[3] / e[7];
       const rx0 = V.vira ? wx - (fw - e[5]) : wx - e[5], ry0 = wy - e[6];
       if (rx0 > vr || rx0 + fw < vl || ry0 > vb || ry0 + e[4] < vt) continue;
       const vt0 = ventoDe(o); let vento = null; if (vt0) { const ph = o.x * 0.37 + o.y * 0.23, sv = Math.sin(now / 1250 + ph) * vt0 * (0.55 + 0.45 * Math.sin(now / 5300 + ph * 0.37)); vento = [Math.round(sv), Math.round(sv * 0.45)]; if (!vento[0] && !vento[1]) vento = null; }
@@ -2225,7 +2225,7 @@ function draw() {
         for (const L of ex.lights || []) lights.push([lx(L[0]), ry0 + L[1], 28, 1]);
         if ((ex.windows || []).length && dk > 0.3 && tm > 1050 || tm < 330) { if (h32(id, day, 9) % 4 !== 0 && (tm < 1380 && tm > 330 || h32(id, day, 10) % 5 === 0)) for (const w of ex.windows || []) lights.push([lx(w[0]), ry0 + w[1], 12, 0.95]); }
         for (const s of ex.smoke || []) smoke(lx(s[0]), ry0 + s[1], id, now);
-        if (ex.kind === 'predio' && h32(id, 5, 5) % 7 === 0 && dk < 0.6) perched(o, rx0 + fw / 2, ry0, now);
+        if (ex.kind === 'predio' && h32(id, 5, 5) % 7 === 0 && dk < 0.6) perched(o, rx0 + fw / 2, ry0, now, V.c[0] + V.c[1]);
       } else if (o.name === 'arv:lanterna_pedra_0') lights.push([wx, wy - 12, 22, 1]);
     }
   }
@@ -2241,7 +2241,7 @@ function draw() {
     const tr = !s.mv && s.m === 'b' ? treinoVila(v.k, (s.dx + s.dy) >= 0, now, v.id) : null;
     pushUnit(items, unitsAt, tr || vilSprite(v.k, s.mv, (s.dx + s.dy) >= 0), px, py, s.dx, s.dy, s.mv, now + v.id * 97); PU.fr = null; VTELA.push([px, py, v.k, s.mv ? 'a' : s.m || 'p', v.id]);
     if (v.pet !== undefined) { const q = s.mv ? (vilState(v, tm - 0.3, day) || s) : s;                 // o cão vem um pouco atrás e senta quando o dono para
-      pushUnit(items, unitsAt, E(`cao${v.pet}_${q.mv ? 'anda' : 'senta'}`), q.x + (q.mv ? 0 : 0.7), q.y + (q.mv ? 0 : 0.2), q.dx, q.dy, q.mv, now + v.id * 53, true, (q.dx - q.dy) < 0); }
+      PU.ch = 'v' + v.id; pushUnit(items, unitsAt, E(`cao${v.pet}_${q.mv ? 'anda' : 'senta'}`), q.x + (q.mv ? 0 : 0.7), q.y + (q.mv ? 0 : 0.2), q.dx, q.dy, q.mv, now + v.id * 53, true, (q.dx - q.dy) < 0); }
   }
   if (scene.outdoor) for (const p of P.patrols) {                       // rondas: de noite com lanterna; as de dia (p.d) sem
     if (p.d ? !(tm > 360 && tm < 1200) : !(tm > 1200 || tm < 300)) continue; const R = routePts(p.p); if (!R.L) continue;
@@ -2260,8 +2260,9 @@ function draw() {
     let name = k === 'cervo' ? `cervo${i % 3}_${w[4] ? 'anda' : 'pasta'}` : k === 'gato' ? `gato${i % 4}_${w[4] ? 'anda' : 'senta'}` : k === 'cao' ? `cao${i % 6}_${w[4] ? 'anda' : i % 5 < 2 ? 'deita' : 'senta'}` : k === 'filhote' ? `filhote${i % 4}_anda` : k === 'caogr' ? `caogr${i % 3}_${w[4] ? 'anda' : 'senta'}` : k === 'galinha' ? `galinha${i % 3}_${w[4] ? 'anda' : 'bica'}` : k === 'pato' ? 'pato_nada' : k === 'garca' ? 'garca' : `carpa${i % 3}`;
     const e = E(name); if (!e || (water && atrasDeBarranco(w[0], w[1], k === 'pato' ? -0.25 : -0.15))) continue;
     const sxdir = (w[2] - w[3]);
-    if (k === 'carpa') { const [sx, sy] = unitScreen(w[0], w[1]); items.push({ bx0: w[0] - 0.2, by0: w[1] - 0.2, bx1: w[0] + 0.2, by1: w[1] + 0.2, rx0: sx - 4, ry0: sy - 3, rx1: sx + 4, ry1: sy + 3, depth: w[0] + w[1] - 0.3, draw() { blit(ctx, e, 0, sx, sy, sxdir < 0, 0.75); } }); continue; }
-    pushUnit(items, unitsAt, e, w[0], w[1], w[2], w[3], w[4], now + i * 131, true, sxdir < 0);
+    if (k === 'carpa') { items.push({ depth: 0, draw() {}, b3() { P3.peixe(w[0], w[1], w[2], w[3], 'carpa', i); } }); continue; }
+    PU.ch = 'a' + i; pushUnit(items, unitsAt, e, w[0], w[1], w[2], w[3], w[4], now + i * 131, true, sxdir < 0);
+    if (k === 'galinha' && i % 4 === 1) for (let q = 0; q < 3; q++) { const f = wander(i, ax, ay, rw, tm - 0.22 * (q + 1), 40 + k.length, water), a = q * 2.1 + i; P3.bichinho('p' + i + '-' + q, ['pintinho', 0], f[0] + Math.cos(a) * .45, f[1] + Math.sin(a) * .45, f[2], f[3], f[4]); }      // a ninhada vai atrás
   }
   // ---- jogador e outros ----
   const tagPos0 = [];
@@ -2290,7 +2291,7 @@ function draw() {
   fxItens(items, now);
   for (const [q, m] of P3.clones) if (q.pu) { const U = P3.unidade(q.pu.e, { id: null }, q.x, q.y, 1, 0, false, now, false, undefined); if (U.b) { U.an = m.an; U.i = m.i; const f = P3.olha(m.olha[0], m.olha[1]); U.v = f.frente ? 'f' : 'c'; U.vira = f.frente ? !f.dir : f.dir; U.P = m; P3.gente(U, q.x, q.y, {}); } }
   const usa = (g, f) => { const c = ctx; ctx = g; try { f(); } finally { ctx = c; } };
-  for (const it of items) { if (it.g3) P3.gente(it.g3.U, it.g3.x, it.g3.y, Object.assign(it.g3.o, it.alfa3 ? { alfa: it.alfa3 } : null)); else P3.rascunho(it, usa); if (it.g3 && it.g3.extra) P3.rascunho(Object.assign({}, it, { draw: it.g3.extra, fr3: it.g3.atras ? -3 : 1 }), usa); }
+  for (const it of items) { if (it.b3) { it.b3(it.alfa3 || 1); continue; } if (it.g3) P3.gente(it.g3.U, it.g3.x, it.g3.y, Object.assign(it.g3.o, it.alfa3 ? { alfa: it.alfa3 } : null)); else P3.rascunho(it, usa); if (it.g3 && it.g3.extra) P3.rascunho(Object.assign({}, it, { draw: it.g3.extra, fr3: it.g3.atras ? -3 : 1 }), usa); }
   if (scene.fx === 'genjutsu') gjParticulas(now);
   if (climaPronto) climaDesenha(now, vl, vt);                           // tempestade de areia e miragens
   // ---- céu: pássaros, borboletas, fumaça ----
@@ -2298,13 +2299,7 @@ function draw() {
   for (const f of overlays) f(); overlays.length = 0;
   if (dk < 0.7) for (let i = 0; i < AMB.length; i++) { const a = AMB[i]; if (a[0] !== 'bando') continue; flock(i, a[1], a[2], a[3], now); }
   if (tm > 420 && tm < 1080) for (let i = 0; i < AMB.length; i++) { const a = AMB[i]; if (a[0] !== 'borboleta') continue; if (a[1] < tx0 || a[1] > tx1 || a[2] < ty0 || a[2] > ty1) continue;
-    const t = now / 1000 + i; const x = a[1] + Math.sin(t * 0.7 + i) * 1.6, y = a[2] + Math.cos(t * 0.5 + i * 2) * 1.6; const [sx, sy] = unitScreen(x, y);
-    blit(ctx, E('borboleta' + (i % 3)), Math.floor(now / 120 + i) % 2, sx, sy - 10 - Math.sin(t * 3) * 3); }
-  for (let i = 0; i < AMB.length; i++) { const a = AMB[i]; if (a[0] !== 'petala') continue; if (a[1] < tx0 || a[1] > tx1 || a[2] < ty0 || a[2] > ty1) continue;   // pétalas caindo das cerejeiras
-    const [sx, sy] = unitScreen(a[1], a[2]);
-    for (let k = 0; k < 8; k++) { const ph = (now / 9000 + k / 8 + i * 0.37) % 1, s = rnd(i, k, 7);
-      const px = sx + (s - 0.5) * 36 + Math.sin(now / 700 + k * 2 + i) * 3 + ph * 12, py = sy - 44 + ph * 44 + s * 6;
-      ctx.fillStyle = (k + i) % 3 ? '#fcd' : '#f9b'; ctx.fillRect(Math.round(px), Math.round(py), (k + i) % 4 ? 1 : 2, 1); } }
+    P3.borboleta(i, a[1], a[2]); }
   fxPasso(now, dt, lights);
   nevoaPasse(1, vl, vt, now);                                           // névoa alta: cobre tudo; a noite e as lanternas agem sobre ela
   vooPasse(vl, vt, now);                                                // quem voa fica acima das nuvens
@@ -2312,14 +2307,16 @@ function draw() {
   if (dk > 0.02) {
     if (light.length !== W * HH) light = new Uint8Array(W * HH); else light.fill(0);
     if (dk > 0.35) {
+      for (const L of LUZ_GIG) addLight(L[0] - vl, L[1] - vt, L[2], L[3]);
       for (const L of lights) if (L) addLight(L[0] - vl, L[1] - vt, L[2] * tremeluz(L[0], L[1], now), L[3]);
       if (me.c) { const [px, py] = unitScreen(me.x, me.y); addLight(px - vl, py - vt - 10, 26, 0.8); }
       for (let i = 0; i < AMB.length; i++) { const a = AMB[i]; if (a[0] !== 'vagalume') continue; if (a[1] < tx0 || a[1] > tx1 || a[2] < ty0 || a[2] > ty1) continue;
-        if (((now / 400 + i * 1.7) % 3) > 1.6) continue; const t = now / 1000 + i; const [sx, sy] = unitScreen(a[1] + Math.sin(t * 0.4 + i) * 2, a[2] + Math.cos(t * 0.3 + i) * 2);
-        const X = Math.round(sx - vl), Y = Math.round(sy - vt - 8 - Math.sin(t) * 4); if (X > 0 && Y > 0 && X < W && Y < HH) { light[Y * W + X] = 255; ctx.fillStyle = '#ef8'; ctx.fillRect(X + vl, Y + vt, 1, 1); } }
+        for (let w = 0; w < (CFG.leve ? 1 : 3); w++) { const m = i * 3 + w;const t = now / 1000 + m * 3.7, p = Math.max(0, Math.sin(t * 1.5) * 0.75 + Math.sin(t * 0.63 + m) * 0.55); if (p < 0.06) continue; const em = q => { const x = a[1] + Math.sin(q * 0.41 + m) * 2.4 + Math.sin(q * 1.3) * 0.3, y = a[2] + Math.cos(q * 0.33 + m * 1.7) * 2.4; const [sx, sy] = unitScreen(x, y), c = girado(x, y); return [Math.round(sx), Math.round(sy - 9 - Math.sin(q * 0.9) * 5), c[0] + c[1], hEff(x | 0, y | 0)]; };
+        const f = Math.min(1, p), c = em(t); addLight(c[0] - vl, c[1] - vt, 4 + 4 * f, 0.4 * f); for (let q = 3; q > 0; q--) { const r = em(t - q * 0.11); P3.risco(r[0], r[1], 1, 1, '#4f7a4a', 1, r[2], r[3], 4); } if (f > .3) { P3.risco(c[0] - 1, c[1], 3, 1, '#9fd45c', 1, c[2], c[3], 4.2); P3.risco(c[0], c[1] - 1, 1, 3, '#9fd45c', 1, c[2], c[3], 4.2); } if (f > .8) { P3.risco(c[0] - 2, c[1], 5, 1, '#4f7a4a', 1, c[2], c[3], 4.1); P3.risco(c[0], c[1] - 2, 1, 5, '#4f7a4a', 1, c[2], c[3], 4.1); } P3.risco(c[0], c[1], 1, 1, f > .3 ? '#fbffc4' : '#9fd45c', 1, c[2], c[3], 4.4); } }
     }
   }
-  P3.termina({ dk, noite: dk > 0.35, luz: light, gen: scene.fx === 'genjutsu' ? ((scene.tema || 'espiral') === 'espiral' ? 2 : 1) : 0, livre: scene.fx === 'genjutsu', calmo: CFG.calmo, leve: CFG.leve, sol: aoAr() && climaCena().tp === 'sol' && !climaCena().ar ? Math.max(0, Math.min(1, (tm - 390) / 90, (1050 - tm) / 60)) : 0 });
+  LUZ_GIG.length = 0; const passos = []; if (me.c && me.mv) passos.push([me.x, me.y]); for (const q of VTELA) if (q[3] === 'a' || q[3] === 'r') passos.push(q); for (const n of npcs) { const a = n.s === scene.id && npcAnim.get(n.id); if (a && a.mv) passos.push([a.x, a.y]); }
+  P3.termina({ tempo: aoAr() ? climaCena().ar ? 'areia' : climaCena().tp : '', dentro: !aoAr() || scene.fx === 'genjutsu', passos, dk, noite: dk > 0.35, luz: light, gen: scene.fx === 'genjutsu' ? ((scene.tema || 'espiral') === 'espiral' ? 2 : 1) : 0, livre: scene.fx === 'genjutsu', calmo: CFG.calmo, leve: CFG.leve, sol: aoAr() && climaCena().tp === 'sol' && !climaCena().ar ? Math.max(0, Math.min(1, (tm - 390) / 90, (1050 - tm) / 60)) : 0 });
   ctx = ctxTopo; if (scene.fx === 'genjutsu' && scene.tema === 'demonio') gjPos(now);
   ctx.setTransform(1, 0, 0, 1, -vl, -vt); if (dgPronto) dgNevoaDesenha(vl, vt, vr, vb);
   if (naSalaChefe) { ctx.fillStyle = 'rgba(120,24,14,.12)'; ctx.fillRect(vl, vt, W, HH); }
@@ -2374,7 +2371,12 @@ function pushUnit(items, unitsAt, e, x, y, dx, dy, mv, t, side, flipOverride, is
   if (P3 && e && !((NVOC.length || DGV.on) && nevoaEsconde(x, y))) return pushUnit3(items, unitsAt, e, x, y, dx, dy, mv, t, side, flipOverride);
 }
 // a mesma unidade, agora de pé no palco 3D: os ninjas são os bonecos do Provador, o resto usa o sprite da Mesa
+const LUZ_GIG = [];
 function pushUnit3(items, unitsAt, e, x, y, dx, dy, mv, t, side, flipOverride) {
+  const gi = !PU.alt && P3.temGigante(P3.nomeDe.get(e)); if (gi) { const id = PU.id, a = id && ANI.get(id), n = PU.npc, o = { golpe: a && a.k === 'golpe' ? a.t0 : 0, dano: a && a.k === 'dano' ? a.t0 : 0, morta: PU.deit || !!PU.cinza, funda: !!PU.afunda, f2: n && n.f2, ex: PU.jx + PU.ex, ey: PU.ey, meio: PU.cinza ? .55 : 1 }, [bx, by] = unitScreen(x, y); PU.id = null;      // cobra gigante ou golem
+    items.push({ bx0: x - .3, by0: y - .3, bx1: x + .3, by1: y + .3, rx0: bx - 20, ry0: by - 50, rx1: bx + 20, ry1: by + 6, depth: x + y, draw() {}, b3(al) { o.alfa = al * o.meio; P3.gigante(id || 'g' + Math.round(x) + ',' + Math.round(y), gi, x, y, dx, dy, mv, o); } }); if (gi === 'guardiao' && !o.morta) LUZ_GIG.push([bx, by - 28, 26, .55]); return; }
+  const tb = !PU.alt && P3.temBichinho(P3.nomeDe.get(e)); if (tb) { const ch = PU.ch || PU.id || 'b' + Math.round(x * 4) + ',' + Math.round(y * 4), o = { ex: (PU.jx || 0) + (PU.ex || 0), ey: PU.ey || 0, fixo: !!PU.id, deit: PU.deit, meio: PU.cinza ? 0.55 : PU.flash ? 0.6 : 1 }, [bx, by] = unitScreen(x, y), i0 = (x | 0) * N + (y | 0); PU.id = PU.ch = null; if (TM[i0] === 2) unitsAt.set(i0, 1); if (!P3.naTela(bx, by)) return;      // bichinho: modelo 3D pequeno
+    items.push({ bx0: x - 0.3, by0: y - 0.3, bx1: x + 0.3, by1: y + 0.3, rx0: bx - 12, ry0: by - 24, rx1: bx + 12, ry1: by + 4, depth: x + y, draw() {}, b3(al) { o.alfa = al * o.meio; P3.bichinho(ch, tb, x, y, dx, dy, mv, o); } }); return; }
   const id = PU.id; PU.id = null; const U = P3.unidade(e, Object.assign({}, PU, { id }), x, y, dx, dy, mv, t, side, flipOverride), ti = (x | 0) * N + (y | 0), agua = isWater(TM[ti]) && !PU.alt, alt = PU.alt ? PU.alt + Math.round(Math.sin(t / 400 + x) * 2) : 0; let [sx, sy] = unitScreen(x, y);
   const fw = e[3] / e[7], quadro = PU.fr != null ? PU.fr % e[7] : mv ? Math.floor(t / (PU.run ? 80 : 130)) % e[7] : Math.floor(t / 600) % e[7], jx = (PU.jx || 0) + (PU.ex || 0), jy = PU.ey || 0, fl = PU.flash, tom = PU.tom, au = PU.aura, cd = PU.caudas;
   if (TM[ti] === 2) unitsAt.set(ti, 1); const cx0 = sx + jx, cy0 = sy + jy, base = { bx0: x - 0.3, by0: y - 0.3, bx1: x + 0.3, by1: y + 0.3, rx0: cx0 - 24, ry0: cy0 - 52, rx1: cx0 + 24, ry1: cy0 + 6, depth: x + y };
@@ -2475,13 +2477,12 @@ function cardume(items, i, k, ax, ay, r, now) {
     const a = T0 * vel + i * 1.7 - q * 0.05, g = guia(a), g2 = guia(a + 0.04);
     const fx = g[0] + (Math.cos(q * 2.4) * 0.9 + Math.sin(T0 * 0.9 + q * 1.3) * 0.25) * ab, fy = g[1] + (Math.sin(q * 2.4) * 0.7 + Math.cos(T0 * 0.8 + q) * 0.25) * ab; const xi = fx | 0, yi = fy | 0;
     if (!aguaEm(xi, yi) || atrasDeBarranco(fx, fy, 0.3)) continue;
-    const [sx, sy] = unitScreen(fx, fy), flip = (g2[0] - g[0]) - (g2[1] - g[1]) < 0, fr = Math.floor(now / 170 + q) % 2;
-    items.push({ bx0: fx - 0.2, by0: fy - 0.2, bx1: fx + 0.2, by1: fy + 0.2, rx0: sx - 6, ry0: sy - 1, rx1: sx + 6, ry1: sy + 6, depth: fx + fy - 0.3, draw() { blit(ctx, e, fr, sx, sy + 3, flip, big ? 0.6 : 0.7); } });
+    items.push({ depth: 0, draw() {}, b3() { P3.peixe(fx, fy, g2[0] - g[0], g2[1] - g[1], big ? 'peixao' : 'peixe', big ? i : i + (q % 5 === 4 ? 1 : 0)); } });
   }
   if (big) return; const ciclo = 6 + (i % 5), tj = (T0 + i * 2.3) % ciclo;
   if (tj < 1.5) { const g = guia(T0 * vel + i * 1.7), [sx, sy] = unitScreen(g[0], g[1]), dir = i % 2 ? 1 : -1, u = Math.min(1, tj / 0.8), agua = aguaEm(g[0] | 0, g[1] | 0) && !atrasDeBarranco(g[0], g[1], 0.3); if (!agua || (rs === 0 && ab < 0.15)) return;
+    if (tj < 0.8) { const [a, b] = invPrj(sx - dir * 7 + dir * u * 14, sy + 3), [c, d] = invPrj(sx + dir * 20, sy + 3), l = Math.cos(u * Math.PI); P3.peixe(a, b, c - a, d - b, 'peixe', i, { alto: 1 + Math.sin(u * Math.PI) * 13, rot: l * 0.9 }); }
     overlays.push(() => {                                                        // um peixe salta: arco para fora d'água e os anéis da queda
-      if (tj < 0.8) blit(ctx, e, 0, sx - dir * 7 + dir * u * 14, sy + 3 - Math.sin(u * Math.PI) * 11, dir < 0);
       ctx.fillStyle = 'rgba(232,246,255,.85)';
       if (tj < 0.25) { ctx.fillRect(Math.round(sx - dir * 7) - 3, Math.round(sy) + 3, 6, 1); ctx.fillRect(Math.round(sx - dir * 7) - 1, Math.round(sy) + 1, 1, 2); }
       if (tj >= 0.7) { const k2 = (tj - 0.7) / 0.8, w = 3 + Math.round(k2 * 7), X = Math.round(sx + dir * 7), Y = Math.round(sy) + 3; ctx.globalAlpha = 1 - k2;
@@ -2492,18 +2493,14 @@ function smoke(x, y, id, now) {
   overlays.push(() => { for (let k = 0; k < 6; k++) { const a = ((now / 3000 + k / 6 + id * 0.13) % 1); const r = 1 + a * 3; ctx.globalAlpha = 0.55 * (1 - a); ctx.fillStyle = '#ccd';
     ctx.fillRect(Math.round(x + a * 10 + Math.sin(a * 6 + k) * 2 - r), Math.round(y - a * 34 - r), Math.round(2 * r), Math.round(2 * r)); } ctx.globalAlpha = 1; });
 }
-function perched(o, x, y, now) {
+function perched(o, x, y, now, s) {
   const d = Math.hypot(o.x + o.fx / 2 - me.x, o.y + o.fy / 2 - me.y);
   let f = flown.get(o.id); if (d < 5 && !f) { f = now; flown.set(o.id, f); }
   if (f && now - f > 40000) { flown.delete(o.id); f = null; }
-  overlays.push(() => { for (let k = 0; k < 3; k++) { const bx = x - 8 + k * 7, by = y + 2 + (k % 2);
-    if (!f) blit(ctx, E('passaro' + (o.id % 2) + '_pousado'), Math.floor(now / 900 + k) % 2, bx, by);
-    else { const t = (now - f) / 1000; if (t < 6) blit(ctx, E('passaro' + (o.id % 2) + '_voa'), Math.floor(now / 90 + k) % 2, bx + t * (30 + k * 12) * (k % 2 ? 1 : -1), by - t * 40); } } });
+  P3.pousados(o.id, x, y + 2, s, f ? (now - f) / 1000 : 0, scene.reg && paisDe() === 'agua' ? 'gaivota' : o.id % 2 ? 'pardal' : 'corvo');
 }
 function flock(i, cx, cy, R, now) {
-  const t = now / 1000; const n = 5 + (i % 5);
-  for (let k = 0; k < n; k++) { const a = t * 0.12 * (i % 2 ? 1 : -1) + k * 0.09 + i; const x = cx + Math.cos(a) * R + Math.sin(t * 0.7 + k) * 1.2, y = cy + Math.sin(a) * R * 0.7;
-    const [sx, sy] = unitScreen(x, y); blit(ctx, E('passaro' + (i % 2) + '_voa'), Math.floor(now / 110 + k) % 2, sx, sy - 90 - (k % 3) * 6); }
+  const ps = scene.reg ? paisDe() : '', tipo = ps === 'agua' ? 'gaivota' : ps === 'vento' ? 'gaviao' : i % 2 ? 'pardal' : 'corvo'; P3.bando(i, cx, cy, R, tipo === 'gaviao' ? 2 : 5 + (i % 5), tipo);
 }
 // ---------- caminhar ----------
 function walkable(x, y, fromH) {
@@ -4988,15 +4985,16 @@ function passoNpcs(dt) {
     while (rem > 0 && a.path.length) { const [tx, ty] = a.path[0]; const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy); a.mv = true;
       if (d < 1e-3) { a.path.shift(); continue; } a.dx = dx; a.dy = dy; if (d <= rem) { a.x = tx; a.y = ty; rem -= d; a.path.shift(); } else { a.x += dx / d * rem; a.y += dy / d * rem; rem = 0; } } }
 }
+const ALTO_GIG = { b_serpente: 56, b_serpente_dunas: 76, b_guardiao: 60 };      // altura da etiqueta de quem é muito maior que uma pessoa
 function desenhaNpcs(items, unitsAt, tagPos, now, vl, vt) {
   const at = unidadeAtiva();
   for (const n of npcs) { if (n.s !== scene.id) continue; const a = npcAnim.get(n.id) || n; const mv = !!a.mv; const front = ((a.dx || 1) + (a.dy || 1)) >= 0;
-    const n0 = items.length, v0 = VOO.length, nid = 'n:' + n.id, nmd = n.voo ? 'v' : ''; modoUnidade(nid, nmd, now);
-    pushUnit(items, unitsAt, npcSprite(n, nid, mv, front, nmd, now), a.x, a.y, a.dx || 1, a.dy || 1, mv, now + n.spr * 97, false, /^(cao|caogr|gato|galinha|filhote)\d$/.test(n.vis || '') ? !front : undefined, true); const alt = PU.alt; modoPU('');
+    const n0 = items.length, v0 = VOO.length, nid = 'n:' + n.id, nmd = n.voo ? 'v' : ''; modoUnidade(nid, nmd, now); PU.npc = n;
+    pushUnit(items, unitsAt, npcSprite(n, nid, mv, front, nmd, now), a.x, a.y, a.dx || 1, a.dy || 1, mv, now + n.spr * 97, false, /^(cao|caogr|gato|galinha|filhote)\d$/.test(n.vis || '') ? !front : undefined, true); const alt = PU.alt; modoPU(''); PU.npc = null;
     if (items.length === n0 && VOO.length === v0) continue;               // escondido pela névoa
     if (n.oc && !alt) items[items.length - 1].alfa3 = 0.5;
     if (n.oc) { const it = alt ? VOO[VOO.length - 1] : items[items.length - 1], d0 = it.draw.bind(it); it.draw = () => { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; d0(); ctx.globalAlpha = ga; }; }   // oculto: o mestre vê esmaecido
-    const [sx, sy] = unitScreen(a.x, a.y); tagPos.push([n.nome, (sx - vl) * zoom, (sy - vt - (condDeita(nid) && !alt ? 14 : 31) - alt) * zoom, 'npc' + (n.oc ? ' oc' : '') + (at === 'n:' + n.id ? ' vez' : ''), condTag('n:' + n.id)]); }
+    const [sx, sy] = unitScreen(a.x, a.y); tagPos.push([n.nome, (sx - vl) * zoom, (sy - vt - (condDeita(nid) && !alt ? 14 : /^(cao|gato|galinha|filhote)\d$/.test(n.vis || '') ? 21 : ALTO_GIG[n.vis] || 31) - alt) * zoom, 'npc' + (n.oc ? ' oc' : '') + (at === 'n:' + n.id ? ' vez' : ''), condTag('n:' + n.id)]); }
   if (at && at.startsWith('c:')) for (const t of tagPos) if (t[0] === at.slice(2)) t[3] = (t[3] ? t[3] + ' ' : '') + 'vez';
 }
 function centroTela() { const g = chaoEm(cam.x, cam.y); return g ? [g[0] | 0, g[1] | 0] : [me.x | 0, me.y | 0]; }
@@ -6641,7 +6639,7 @@ function acoesGastaTecnica(quem, custo) {
 }
 // ---------- efeitos na tela ----------
 const FX_COR = { fogo: ['#ffd36b', '#ff7a33', '#fff2b0'], fumaca: ['#e8e4dc', '#c9c3b8', '#a49d92'], folhas: ['#6aa84f', '#93c47d', '#38761d'], areia: ['#e0c48a', '#c9a86a', '#a8874e'], raio: ['#fff7c2', '#ffd84a', '#ffffff'], tinta: ['#2b2b33', '#45454f', '#16161c'] };
-function puff(x, y, tipo) { if (P3) P3.nuvem(x, y, tipo); const n = tipo === 'raio' ? 18 : 22; for (let i = 0; i < n; i++) { const a = rnd(i, x * 7 | 0, y * 13 | 0) * 6.283, v = 0.6 + rnd(i, 3, x | 0) * 1.6;
+function puff(x, y, tipo) { if (P3) P3.nuvem(x, y, tipo); if (tipo === 'folhas') return; const n = tipo === 'raio' ? 18 : 22; for (let i = 0; i < n; i++) { const a = rnd(i, x * 7 | 0, y * 13 | 0) * 6.283, v = 0.6 + rnd(i, 3, x | 0) * 1.6;
   ac.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - (tipo === 'folhas' ? 0.6 : 0.3), t0: performance.now(), dur: 650 + rnd(i, 9, 1) * 400, cor: FX_COR[tipo][i % 3], raio: tipo === 'raio' }); } }
 function acoesTopo(now) {
   // marcas dos clones (só o dono e o mestre sabem quem é cópia) e selos de Hiraishin
@@ -7250,7 +7248,7 @@ function spriteParc(vis, mv, front) {
 function desenhaParc(items, unitsAt, tagPos, now, vl, vt) {
   for (const u of parcTodos()) { if (u.s !== scene.id || nevoaEsconde(u.x, u.y)) continue; const vis = VIS_PARC.test(u.q.vis || '') ? u.q.vis : 'plantao';
     const lateral = /^caogr/.test(vis), front = (u.dx + u.dy) >= 0; modoUnidade(u.id, u.vo ? 'v' : '', now); if (MARIONETE[vis] && !PU.tom) PU.tom = 'madeira';
-    if (P3.temBicho(vis) && !PU.deit) { if (!((P3.ocultos.get(u.id) || 0) > now)) P3.bicho(vis, u.x, u.y, u.dx, u.dy, u.mv, u.slot * 13 + u.x * 0, PU.alt); PU.id = null; } else pushUnit(items, unitsAt, spriteParc(vis, u.mv, front), u.x, u.y, u.dx, u.dy, u.mv, now + u.slot * 61, lateral, lateral ? (u.dx - u.dy) < 0 : undefined); const alt = PU.alt; modoPU('');
+    if (P3.temBicho(vis) && !PU.deit) { if (!((P3.ocultos.get(u.id) || 0) > now)) P3.bicho(vis, u.x, u.y, u.dx, u.dy, u.mv, u.slot * 13 + u.x * 0, PU.alt, u.id); PU.id = null; } else pushUnit(items, unitsAt, spriteParc(vis, u.mv, front), u.x, u.y, u.dx, u.dy, u.mv, now + u.slot * 61, lateral, lateral ? (u.dx - u.dy) < 0 : undefined); const alt = PU.alt; modoPU('');
     if (u.meu && ac2.sel === u.slot) { const [sx, sy] = unitScreen(u.x, u.y); VOO.push({ draw() { ctx.strokeStyle = 'rgba(255,220,120,.95)'; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.ellipse(Math.round(sx), Math.round(sy), 8, 4, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); } }); }
     const [sx, sy] = unitScreen(u.x, u.y), e = spriteParc(vis, false, true), h = e ? e[6] : 20;
     if (!(u.meu && ac2.mont === u.slot)) tagPos.push([u.q.n || 'Parceiro', (sx - vl) * zoom, (sy - vt - Math.min(60, h + 4) - alt) * zoom, 'parc', condTag(u.id)]); }
@@ -9384,13 +9382,11 @@ function climaDesenha(now, vl, vt) {
   const gr = ctx.createRadialGradient(px, py - 12, 30, px, py - 12, Math.max(W, HH) * 0.6);
   gr.addColorStop(0, 'rgba(206,164,104,.16)'); gr.addColorStop(0.35, 'rgba(196,150,92,.4)'); gr.addColorStop(1, 'rgba(170,122,72,.64)');
   ctx.fillStyle = gr; ctx.fillRect(vl, vt, W, HH);
-  for (let k = 0; k < 6; k++) {                                                               // lençóis de areia, largos e rápidos
-    const y = vt + ((k * 137 + t * 30) % (HH + 80)) - 40, x = vl + ((t * (260 + k * 40) + k * 333) % (W + 600)) - 600;
-    ctx.fillStyle = `rgba(214,176,116,${0.1 + 0.05 * (k % 2)})`; ctx.fillRect(Math.round(x), Math.round(y), 520, 10 + (k % 3) * 6); }
+  const [wa, wb] = girado(.955, -.296), [wc, wd] = girado(0, 0), wx = (wa - wc - wb + wd) * 16, wy = (wa - wc + wb - wd) * 8, wl = Math.hypot(wx, wy) || 1, ux = wx / wl, uy = wy / wl, volta = (v, m) => ((v % m) + m) % m;      // para onde o vento sopra na tela
+  const trilho = (i, s, sp, mg) => [vl - mg + volta(rnd(i, 3, s) * (W + 2 * mg) + t * sp * ux - vl, W + 2 * mg), vt - mg + volta(rnd(i, 2, s) * (HH + 2 * mg) + t * sp * uy - vt, HH + 2 * mg)], n = CFG.leve ? .4 : 1;
+  for (let i = 0; i < 34 * n; i++) { const [x, y] = trilho(i, 53, 300 + rnd(i, 1, 53) * 260, 150), L = 70 + rnd(i, 4, 53) * 150, a = 0.18 + 0.24 * rnd(i, 5, 53), ph = rnd(i, 6, 53) * 6; for (let q = 0; q < L; q += 4) { const u = q / L; ctx.fillStyle = `rgba(246,216,164,${(a * Math.sin(u * Math.PI)).toFixed(3)})`; ctx.fillRect(Math.round(x + ux * q), Math.round(y + uy * q + Math.sin(q * 0.045 + ph + t * 2) * 3), 4, i % 3 ? 1 : 2); } }      // véus finos, ondulando
   const cs = ['#dcb', '#ca8', '#eda', '#b97'];
-  for (let i = 0; i < 320; i++) {                                                             // grãos voando com o vento
-    const sp = 240 + rnd(i, 1, 51) * 260, y = vt + rnd(i, 2, 51) * HH + Math.sin(t * 2 + i) * 6, x = vl + ((rnd(i, 3, 51) * (W + 40) + t * sp) % (W + 40)) - 20;
-    ctx.fillStyle = cs[i & 3]; ctx.fillRect(Math.round(x), Math.round(y), 2 + (i % 5), 1); }
+  for (let i = 0; i < 320 * n; i++) { const [x, y] = trilho(i, 51, 240 + rnd(i, 1, 51) * 300, 20), L = 1 + (i % 4); ctx.fillStyle = cs[i & 3]; for (let q = 0; q < L; q++) ctx.fillRect(Math.round(x - ux * q), Math.round(y - uy * q + Math.sin(t * 3 + i) * 2), 1, 1); }
 }
 function climaMiragem(m, now) {
   const d = me.c ? Math.hypot(me.x - m.x, me.y - m.y) : 99, gm = ehMestre() && !(me.c && m.ve.includes(me.c));
@@ -11047,10 +11043,12 @@ try { INI = (await import('./inimigos.js')).criaInimigos(Object.assign({ get N()
   bDanoVelho: (b, nc) => bStats(b, nc).danoV, nFichas: () => CHARS.filter(c => { const F = persDe(c); return F && F.id && F.id.nome; }).length || 1, desloc: deslocDe, ehMestre, cmbAt, caminhoAte, tatGasto, tatMarca, tatRender, anda: tatAnda, espera, cbProximo, iniciar: cbIniciar, entra: entraNpc, tqCalc, formaDe, naForma, h32, miniatura, aviso: condAviso, desfazPonto: czDesfazPonto,
   centro: centroTela, paisDe, aoAr, neva: () => climaPronto && climaCena().tp === 'neve', furtivo: furtivoContra, oculto: () => !cenaPronto, arrasta: id => !!(CPZ.drag && CPZ.sel.has('n:' + id)) }, npcMaos)); }
 catch (e) { console.error(e); say('Os inimigos não carregaram: ' + (e && e.message || e)); }
-try { P3 = (await import('./palco3d.js')).criaPalco({ cv, get N() { return N; }, get HM() { return HM; }, get TM() { return TM; }, get OB() { return OB; }, get scene() { return scene; }, MAN, pages, proprio: c => SPR_ON.has(c), TE, FK, FACE, WATER, FOAM: { nw: FOAM.nw, ne: FOAM.ne, se: FOAM.se, sw: FOAM.sw }, FRINGE: { nw: FRINGE.nw, ne: FRINGE.ne, se: FRINGE.se, sw: FRINGE.sw }, FRG, LUTS: [...STEPS, LUT.dim, LUT.lit, LUT.gen], mata: [...new Set([...TL, ...THI, ...TMATA, ...BAMBU])].map(e => Object.keys(MAN).find(n => MAN[n] === e)), isWater, chaoTe, treeAt, prj, inv: invPrj, gira: giraV, desgira: desgiraV, girado, M_CASA,
+try { P3 = (await import('./palco3d.js')).criaPalco({ cv, get N() { return N; }, get HM() { return HM; }, get TM() { return TM; }, get OB() { return OB; }, get occ() { return occ; }, get scene() { return scene; }, eu: () => me.c ? { x: me.x, y: me.y, mv: me.mv, pode: (x, y, agua) => x > 0 && y > 0 && x < N && y < N && occ[(x | 0) * N + (y | 0)] !== 1 && isWater(TM[(x | 0) * N + (y | 0)]) === !!agua && Math.abs(hEff(x | 0, y | 0) - hEff(me.x | 0, me.y | 0)) < 2 } : null, MAN, pages, proprio: c => SPR_ON.has(c), TE, FK, FACE, WATER, FOAM: { nw: FOAM.nw, ne: FOAM.ne, se: FOAM.se, sw: FOAM.sw }, FRINGE: { nw: FRINGE.nw, ne: FRINGE.ne, se: FRINGE.se, sw: FRINGE.sw }, FRG, LUTS: [...STEPS, LUT.dim, LUT.lit, LUT.gen], mata: [...new Set([...TL, ...THI, ...TMATA, ...BAMBU])].map(e => Object.keys(MAN).find(n => MAN[n] === e)), isWater, chaoTe, treeAt, prj, inv: invPrj, gira: giraV, desgira: desgiraV, girado, M_CASA,
   nivel: (x, y) => hEff(Math.max(0, Math.min(N - 1, x | 0)), Math.max(0, Math.min(N - 1, y | 0))),
   plano(x, y, r) { r = Math.min(12, Math.ceil(r)); const h = hEff(Math.max(0, Math.min(N - 1, x | 0)), Math.max(0, Math.min(N - 1, y | 0))); for (let a = Math.max(0, (x | 0) - r); a <= Math.min(N - 1, (x | 0) + r); a++) for (let b = Math.max(0, (y | 0) - r); b <= Math.min(N - 1, (y | 0) + r); b++) if (hEff(a, b) !== h) return false; return true; } }); }
 catch (e) { const el = document.getElementById('err'); el.style.display = 'block'; el.textContent = 'Este navegador não abriu a cena 3D: ' + (e && e.message || e); console.error(e); return; }
+// nas listas e fichas, a cabeça do modelo novo no lugar do desenho antigo
+for (const [n, k] of [['b_serpente', 'cobra'], ['b_serpente_dunas', 'dunas'], ['b_guardiao', 'guardiao']]) try { const e = [pages.push(P3.fotoGigante(k)) - 1, 0, 0, 32, 32, 16, 31, 1]; for (const f of ['parado_frente']) { MAN[`${n}_${f}`] = e; P3.nomeDe.set(e, `${n}_${f}`); } } catch (e) { console.warn('retrato', n, e); }
 // o que o layout (layout.js) precisa saber da mesa
 window.MESA_HUD = { combate: () => combateAqui(), versao: () => (me.c && SPR_SEQ[me.c]) || 0, retrato: (cv2, c) => retrato(cv2, c),
   eu() { if (!me.c) return null; const F = persDe(me.c), d = F && persCalc(F); return { c: me.c, nome: nome(me.c), vit: d && d.vitA, vitM: d && d.vit, cha: d && d.chaA, chaM: d && d.cha }; },
