@@ -24,9 +24,11 @@ export class Boneco {
   // a cor principal da peça; em algumas, a gola acompanha num tom mais escuro
   cor(id, hex) { for (const m of this.pecas.get(id)?.ms || []) { const n = m.material.name; if (n === 'tecido' || n === (id === 'couro' || id === 'bota' ? 'tira' : 'palha')) m.material.color.set(hex); else if (n === 'gola' && ['haori', 'colete', 'portaplacas', 'macacao'].includes(id)) m.material.color.set(hex).multiplyScalar(id === 'haori' ? .45 : .66); } }
   corDe(id) { const m = this.pecas.get(id)?.ms.find(m => m.material.name === (['couro', 'bota'].includes(id) ? 'tira' : ['zori', 'waraji'].includes(id) ? 'palha' : 'tecido')); return m && '#' + m.material.color.getHexString(); }
+  // placa de ferro das bandanas: null (sem), 'lisa' ou o nome de uma gravação
+  poePlaca(p) { this.placa = p; this.ajusta(); }
   // some com o que está coberto (corpo e peças de baixo) e sobe o boneco a altura da sola
   ajusta() {
-    let sola = 0; const mostra = (m, cobre) => { const reg = m.geometry.userData.regioes || {}, a = []; for (const r in reg) if (!cobre.has(r)) for (let i = 0; i < reg[r][1]; i++) a.push(m.userData.todos[reg[r][0] + i]); m.geometry.setIndex(a); m.visible = a.length > 0 && (m.material.name !== 'emblema' || this.emblema !== false); };
+    let sola = 0; const mostra = (m, cobre) => { const reg = m.geometry.userData.regioes || {}, a = []; for (const r in reg) if (!cobre.has(r)) for (let i = 0; i < reg[r][1]; i++) a.push(m.userData.todos[reg[r][0] + i]); m.geometry.setIndex(a); m.visible = a.length > 0 && (m.material.name !== 'emblema' || this.emblema !== false) && (m.material.name !== 'ferro' || !!this.placa) && (!m.material.name.startsWith('simbolo_') || m.material.name === 'simbolo_' + this.placa); };
     const tudo = new Set(); for (const p of this.pecas.values()) { p.cobre.forEach(r => tudo.add(r)); sola = Math.max(sola, p.sola); }
     for (const m of this.pele) mostra(m, tudo);
     for (const [id, p] of this.pecas) { const c = new Set(); for (const [o, q] of this.pecas) if (o !== id) q.cobre.forEach(r => c.add(r)); for (const m of p.ms) mostra(m, c); }

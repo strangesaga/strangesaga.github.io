@@ -1,5 +1,16 @@
 // Roupas da Mesa 3D. Cada peça é costurada em cima das medidas do corpo, com os mesmos ossos; a malha é igual nos quatro corpos.
 // cobre: regiões do corpo (e de outras peças) que somem quando a peça está vestida, para nada atravessar o tecido.
+// placa de ferro das bandanas (hachigane): uma chapa curva com rebites; cada gravação é um material à parte e o jogo mostra só a escolhida.
+// traços em unidades de meia altura da placa: x para a esquerda de quem veste, y para cima
+const arco = (r, a, b, n, cx = 0) => Array.from({ length: n + 1 }, (_, i) => { const t = (a + (b - a) * i / n) * Math.PI / 180; return [cx + r * Math.cos(t), r * Math.sin(t)]; });
+export const GRAVACOES = {
+  losango: [arco(.78, 90, 450, 6), [[0, .40], [.30, 0], [0, -.40], [-.30, 0], [0, .40]]],
+  montanha: [[[-1.15, -.50], [-.50, .30], [-.18, -.05], [.32, .66], [1.15, -.50]], [[-1.15, -.72], [1.15, -.72]]],
+  lua: [arco(.76, 55, 305, 9), arco(.60, 78, 282, 7, .32), [[.62, .22], [.80, 0], [.62, -.22], [.44, 0], [.62, .22]]],
+  raio: [[[.34, .80], [-.36, .08], [.30, .02], [-.30, -.80]]],
+  torii: [[[-1.05, .62], [1.05, .62]], [[-.78, .24], [.78, .24]], [[-.52, .62], [-.62, -.78]], [[.52, .62], [.62, -.78]]],
+};
+const PLACA = [{ nome: 'ferro', cor: '#9aa2aa', dupla: 1, metal: .45, aspero: .42 }, ...Object.keys(GRAVACOES).map(g => ({ nome: 'simbolo_' + g, cor: '#2b2f35', dupla: 1 }))];
 export const ROUPAS = {
   macacao: { nome: 'Macacão', cobre: ['quadril', 'barriga', 'peito', 'ombro', 'braco', 'cotovelo', 'antebraco', 'coxa', 'joelho', 'canela', 'canela_baixa', 'tornozelo'], mats: [{ nome: 'tecido', cor: '#1f2a4a', dupla: 1 }, { nome: 'gola', cor: '#141c31', dupla: 1 }, { nome: 'emblema', cor: '#b3271e', dupla: 1 }] },
   yukata: { nome: 'Yukata', cobre: ['quadril', 'barriga', 'ombro', 'braco', 'cotovelo', 'coxa', 'joelho', 'canela', 'canela_baixa'], mats: [{ nome: 'tecido', cor: '#b8432f', dupla: 1 }, { nome: 'gola', cor: '#efe6d2', dupla: 1 }, { nome: 'faixa', cor: '#d9a441', dupla: 1 }] },
@@ -9,10 +20,10 @@ export const ROUPAS = {
   haori: { nome: 'Haori', cobre: ['manga', 'laco'], mats: [{ nome: 'tecido', cor: '#3f6f5a', dupla: 1 }, { nome: 'gola', cor: '#2b4d3f', dupla: 1 }, { nome: 'cordao', cor: '#efe6d2', dupla: 1 }] },
   colete: { nome: 'Colete tático', cobre: ['barriga', 'obi', 'laco', 'cinto', 'placa'], mats: [{ nome: 'tecido', cor: '#3f4d31', dupla: 1 }, { nome: 'gola', cor: '#334027', dupla: 1 }, { nome: 'lona', cor: '#66744c', dupla: 1 }, { nome: 'cordao', cor: '#c2b98f', dupla: 1 }, { nome: 'emblema', cor: '#b3271e', dupla: 1 }] },
   portaplacas: { nome: 'Porta-placas', cobre: ['laco', 'placa', 'cinto'], mats: [{ nome: 'tecido', cor: '#2f4a38', dupla: 1 }, { nome: 'gola', cor: '#25392c', dupla: 1 }, { nome: 'lona', cor: '#1e2822', dupla: 1 }] },
-  testa: { nome: 'Faixa de testa', cobre: [], mats: [{ nome: 'tecido', cor: '#2b3a63', dupla: 1 }] },
-  lenco: { nome: 'Lenço na cabeça', cobre: [], mats: [{ nome: 'tecido', cor: '#a83226', dupla: 1 }] },
-  rosto: { nome: 'Máscara de pano', cobre: [], mats: [{ nome: 'tecido', cor: '#3a3d46', dupla: 1 }] },
-  pescoco: { nome: 'Lenço no pescoço', cobre: [], mats: [{ nome: 'tecido', cor: '#c9862f', dupla: 1 }] },
+  testa: { nome: 'Faixa de testa', cobre: [], mats: [{ nome: 'tecido', cor: '#2b3a63', dupla: 1 }, ...PLACA] },
+  lenco: { nome: 'Lenço na cabeça', cobre: [], mats: [{ nome: 'tecido', cor: '#a83226', dupla: 1 }, ...PLACA] },
+  rosto: { nome: 'Máscara de pano', cobre: [], mats: [{ nome: 'tecido', cor: '#3a3d46', dupla: 1 }, ...PLACA] },
+  pescoco: { nome: 'Lenço no pescoço', cobre: [], mats: [{ nome: 'tecido', cor: '#c9862f', dupla: 1 }, ...PLACA] },
   waraji: { nome: 'Waraji', cobre: [], mats: [{ nome: 'palha', cor: '#c4a266', dupla: 1 }, { nome: 'tira', cor: '#e0cfa0', dupla: 1 }] },
   couro: { nome: 'Sandália de couro', cobre: [], mats: [{ nome: 'palha', cor: '#2a2522', dupla: 1 }, { nome: 'tira', cor: '#5b3d2a', dupla: 1 }, { nome: 'fivela', cor: '#b9bcc2', dupla: 1 }] },
   bota: { nome: 'Bota aberta', cobre: ['tornozelo', 'barra'], mats: [{ nome: 'palha', cor: '#1f2024', dupla: 1 }, { nome: 'tira', cor: '#33353c', dupla: 1 }, { nome: 'palmilha', cor: '#b98a55', dupla: 1 }, { nome: 'cadarco', cor: '#0f1013', dupla: 1 }] },
@@ -217,21 +228,39 @@ export function costura(id, C, M) {
   const C12 = Array.from({ length: 12 }, (_, i) => i), eCab = m => [0, m[1], 0];
   // nó atrás e duas pontas soltas
   const no = (r, tam, abre = .30) => { const [p] = cabeca(r, 6, .020), z = cd * .11; caixa(p, [cw * .13, ch * .055, z], hd); for (const k of [1, -1]) { const S = [[0, 0, 0], [.45, -.35, -.10], [.62, -.80, -.12], [.85, -1.15, -.05]].map(([x, y, zz], i) => { const c = add(p, [k * (x * abre) * cw * 1.6 * tam, y * ch * .55 * tam, zz * cd * tam - .004]), l = ch * (.035 + .018 * i); return [add(c, [k * l * .9, l * .5, 0]), add(c, [-k * l * .9, -l * .5, 0]), [0, 0, -.006], hd]; }); tira(S); } };
-  if (id === 'testa') { const L = [[5.30, .003], [5.26, .012], [4.58, .014], [4.52, .004]].map(([r, e]) => C12.map(c => vert(cabeca(r - (c > 2 && c < 10 ? .10 * (3 - Math.abs(c - 6)) : 0), c, e)))); grade(L, { fecha: true, centro: eCab }); no(4.55, 1); }
+  // sup(u, v, e): ponto da superfície; us = colunas, vs = linhas (de baixo para cima), e0..e1 = espessura
+  const placa = (sup, us, vs, e0, e1, centro) => {
+    const n = us.length - 1, v0 = vs[0], v1 = vs.at(-1), vm = (v0 + v1) / 2, um = (us[0] + us[n]) / 2, canto = (j, v) => j === 0 || j === n ? vm + (v - vm) * .62 : v, P_ = (j, v, e) => vert(sup(us[j], canto(j, v), e));
+    mat = 1; reg = 'chapa'; const G = vs.map(v => us.map((_, j) => P_(j, v, e1))); grade(G, { centro });
+    const volta = [...us.map((_, j) => [j, v0]), ...vs.slice(1, -1).map(v => [n, v]), ...us.map((_, j) => [n - j, v1]), ...vs.slice(1, -1).reverse().map(v => [0, v])], meio = lv(sup(um, vm, e0)[0], sup(um, vm, e1)[0], .5); grade([volta.map(([j, v]) => P_(j, v, e1)), volta.map(([j, v]) => P_(j, v, e0))], { fecha: true, centro: () => meio });
+    const o = sup(um, vm, e1)[0], mu = len(sub(sup(um + .2, vm, e1)[0], sup(um - .2, vm, e1)[0])) / .4, mv = len(sub(sup(um, v1, e1)[0], sup(um, v0, e1)[0])) / (v1 - v0), hm = mv * (v1 - v0) / 2; void o;
+    // rebites: dois de cada lado
+    for (const j of [0, n]) for (const d of [-.34, .34]) { const u = lp(us[j], um, .13), v = vm + d * (v1 - v0) * .82, c = sup(u, v, e1), b = sup(u, v, e1 + .0045 * H), r = hm * .17, R5 = [0, 1, 2, 3, 4, 5].map(i => vert(sup(u + r * Math.cos(i * Math.PI / 3) / mu, v + r * Math.sin(i * Math.PI / 3) / mv, e1))), T5 = [0, 1, 2, 3, 4, 5].map(i => vert(sup(u + r * .55 * Math.cos(i * Math.PI / 3) / mu, v + r * .55 * Math.sin(i * Math.PI / 3) / mv, e1 + .0045 * H))), ct = () => lv(c[0], b[0], -1); grade([R5, T5], { fecha: true, centro: ct }); solta(T5, ct); }
+    // gravações
+    Object.values(GRAVACOES).forEach((tr_, g) => { mat = 2 + g; for (const l of tr_) { const fech = len(sub(l[0], l.at(-1))) < 1e-6, q = []; l.slice(0, -1).forEach((a, i) => { const m = Math.ceil(len(sub(l[i + 1], a)) / .3); for (let k = 0; k < m; k++) q.push(lv(a, l[i + 1], k / m)); }); q.push(l.at(-1));
+      const larg = .085, bd = [1, -1].map(sd => q.map((c, i) => { const a = i ? q[i - 1] : fech ? q.at(-2) : c, b = i < q.length - 1 ? q[i + 1] : fech ? q[1] : c, t1 = nrm(sub(c, a)), t2 = nrm(sub(b, c)), t = nrm(len(t1) < .5 ? t2 : len(t2) < .5 ? t1 : add(t1, t2)), mt = len(t1) < .5 || len(t2) < .5 ? 1 : Math.min(1.8, 1 / Math.max(.5, dot(t, t1))), x = c[0] - t[1] * larg * sd * mt, y = c[1] + t[0] * larg * sd * mt; return vert(sup(um + x * hm / mu, vm + y * hm / mv, e1 + .0022)); })); grade(bd, { centro }); } });
+    reg = 'corpo';
+  };
+  const naCabeca = (r0, r1, l, e) => { const vs = [r0, ...[1, 2, 3, 4, 5].filter(i => i > r0 + .08 && i < r1 - .08), r1], us = [-l, -l * .93, ...(l > 1.1 ? [-1] : []), 0, ...(l > 1.1 ? [1] : []), l * .93, l]; placa((u, v, x) => cabeca(v, u, x), us, vs, e, e + .007, eCab); };
+  if (id === 'testa') { const L = [[5.30, .003], [5.26, .012], [4.58, .014], [4.52, .004]].map(([r, e]) => C12.map(c => vert(cabeca(r - (c > 2 && c < 10 ? .10 * (3 - Math.abs(c - 6)) : 0), c, e)))); grade(L, { fecha: true, centro: eCab }); no(4.55, 1); naCabeca(4.30, 5.46, 1.62, .012); }
   if (id === 'lenco') {
     const e = .014, q = c => 4.82 - .26 * (1 - Math.cos(c * Math.PI / 6)), L = [[0, .002], [0, e + .004], [.22, e + .004], [.26, e]].map(([d, x]) => C12.map(c => vert(cabeca(q(c) + d, c, x)))); L.push(C12.map(c => vert(cabeca(5.55, c, e))), C12.map(c => { const [p] = cabeca(6, c, e); return vert([add(p, [0, e * .7, 0]), hd]); }));
     grade(L, { fecha: true, centro: () => M.J.head }); const t = add(M.V[M.topo], [0, e, 0]), tv = vert([t, hd]), u = L.at(-1); for (let i = 0; i < 12; i++) solta([u[i], u[(i + 1) % 12], tv], () => M.J.head);
     const b = [4.6, 5, 6, 7, 7.4].map(c => vert(cabeca(q(c), c, e + .002))), m = [5.0, 5.4, 6, 6.6, 7.0].map(c => { const [p] = cabeca(3.1, c, e + .012); return vert([p, hd]); }), f = [5.6, 5.8, 6, 6.2, 6.4].map(c => { const [p] = cabeca(1.9, c, e + .020); return vert([p, hd]); }); grade([b, m, f], { centro: eCab });   // ponta do lenço na nuca
-    no(q(6) + .1, .8);
+    no(q(6) + .1, .8); naCabeca(4.74, 5.72, 1.55, .017);
   }
   if (id === 'rosto') {
     const alto = c => 3.42 - 1.05 * Math.sin(Math.min(Math.PI / 2, Math.min(c, 12 - c) * Math.PI / 7)), L = [[1, .002], [1, .010], [.72, .012], [.42, .012], [.14, .012]].map(([k, e]) => C12.map(c => vert(cabeca(alto(c) * k, c, e))));
-    L.push(C12.map(c => { const [p] = cabeca(0, c, .010), fr = Math.max(0, Math.cos(c * Math.PI / 6)); return vert([add(p, [0, -ch * (.03 + .10 * fr ** 3), -cd * .10 * fr]), hd]); })); grade(L, { fecha: true, centro: eCab }); no(1.95, .62);
+    L.push(C12.map(c => { const [p] = cabeca(0, c, .010), fr = Math.max(0, Math.cos(c * Math.PI / 6)); return vert([add(p, [0, -ch * (.03 + .10 * fr ** 3), -cd * .10 * fr]), hd]); })); grade(L, { fecha: true, centro: eCab }); no(1.95, .62); naCabeca(.95, 2.45, 1.32, .011);
   }
   if (id === 'pescoco') {
     const y6 = T[6][0], al = .030 * H, volta = [[.95, .010], [.80, .034], [.05, .046], [-.55, .036], [-.75, .014]].map(([k, x]) => [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const [p, w] = tronco(y6, i, x * H + .006); return vert([add(p, [0, k * al, 0]), w]); })); grade(volta, { fecha: true });
     const ponta = [[y6 - .010 * H, .95, .050], [lp(y6, T[4][0], .5), .62, .050], [lp(y6, T[4][0], 1.0), .30, .046], [lp(T[4][0], T[3][0], .35), .04, .046]].map(([y, c, x]) => [-c, -c / 2, 0, c / 2, c].map(i => vert(tronco(y, i, x)))); grade(ponta);
     const [p, w] = tronco(y6, 4, .050 * H); caixa(p, [.020 * H, .018 * H, .012 * H], w); for (const k of [1, -1]) caixa(add(p, [k * .026 * H, -.048 * H, -.004]), [.042 * H, .013 * H, .005 * H], w, -Math.PI / 2 + k * .35, .8);
+    const ya = lp(y6, T[4][0], .92), yz = lp(y6, T[4][0], .28), uc = .060 * H / Math.abs(tronco(T[5][0], 1, .05)[0][0]), quebra = T[5][0] > ya + .004 && T[5][0] < yz - .004 ? [T[5][0]] : []; void quebra;
+    // chapa plana, pendurada na frente do lenço
+    const zf = Math.max(...[ya, yz].map(y => tronco(y, 0, .052)[0][2])), wp = tronco(lp(ya, yz, .5), 0, 0)[1], zi = tronco(yz, 0, .052)[0][2], za = tronco(ya, 0, .052)[0][2]; void zf; void uc;
+    placa((u, v, x) => [[u * .066 * H, v, lp(za, zi, (v - ya) / (yz - ya)) + x - .010 * Math.abs(u) ** 1.5], wp], [-1, -.93, 0, .93, 1], [ya, yz], .002, .009, m => [m[0], m[1], m[2] - .1]);
   }
 
   // ---------- calçados ----------

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Provador 3D</title>
-<meta name="claude:search" content="Provador 3D com quatro bonecos low poly (criança, homem, mulher e corpo gordo) e dezesseis peças de estilo japonês e ninja: macacão, yukata, quimono curto, hakama, calça baggy, haori, dois coletes verdes, quatro bandanas de pano e quatro calçados. A pessoa veste e tira cada peça, troca cores e tom de pele e vê os bonecos parados, andando ou correndo, girando a câmera. Também: character creator, guarda-roupa de personagem, visualizador de modelos.">
+<meta name="claude:search" content="Provador 3D com quatro bonecos low poly (criança, homem, mulher e corpo gordo) e dezesseis peças de estilo japonês e ninja: macacão, yukata, quimono curto, hakama, calça baggy, haori, dois coletes verdes, quatro bandanas de pano com placa de ferro opcional e gravações originais e quatro calçados. A pessoa veste e tira cada peça, troca cores e tom de pele e vê os bonecos parados, andando ou correndo, girando a câmera. Também: character creator, guarda-roupa de personagem, visualizador de modelos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
@@ -30,6 +30,7 @@ button:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
  <fieldset><legend>Corpo</legend><div class="ops" id="corpo"></div></fieldset>
  <fieldset><legend>Roupas</legend><div class="ops" id="roupa"></div></fieldset>
  <fieldset><legend>Bandanas</legend><div class="ops" id="pano"></div></fieldset>
+ <fieldset><legend>Placa de ferro</legend><div class="ops" id="placa"></div></fieldset>
  <fieldset><legend>Calçados</legend><div class="ops" id="pes"></div></fieldset>
  <fieldset><legend id="qual">Cor</legend><div class="ops" id="cor"></div></fieldset>
  <fieldset><legend>Movimento</legend><div class="ops" id="mov"></div></fieldset>
@@ -75,11 +76,13 @@ async function peca(id) { const tira = tem(id); if (!tira || est.peca === id) es
 const botoes = (id, itens, fn) => { for (const [v, t, cls] of itens) { const b = document.createElement('button'); b.type = 'button'; if (cls) { b.className = 'cor'; b.style.setProperty('--c', v); b.setAttribute('aria-label', cls + ' ' + t); b.title = t; } else b.textContent = t; b.dataset.v = v; b.onclick = () => fn(v); $(id).append(b); } };
 function marca() { for (const k of ['corpo', 'mov', 'pele']) for (const b of $(k).children) b.setAttribute('aria-pressed', b.dataset.v === est[k]); for (const b of $('ver').children) b.setAttribute('aria-pressed', !!est[b.dataset.v]);
   for (const k of ['roupa', 'pano', 'pes']) for (const b of $(k).children) b.setAttribute('aria-pressed', b.dataset.v !== 'nada' && tem(b.dataset.v));
+  const comPano = vis().filter(b => PANOS.some(p => b.pecas.has(p[0]))); for (const b of $('placa').children) { b.disabled = !comPano.length; b.setAttribute('aria-pressed', comPano.length > 0 && comPano.every(x => (x.placa || 'sem') === b.dataset.v)); }
   const u = vis().filter(b => b.pecas.has(est.peca)); if (!u.length) est.peca = ORDEM.findLast(p => vis().some(b => b.pecas.has(p))) || est.peca; const n = vis().filter(b => b.pecas.has(est.peca)); $('qual').textContent = n.length ? 'Cor: ' + TUDO.find(r => r[0] === est.peca)[1] : 'Cor (vista uma peça)';
   for (const b of $('cor').children) { b.disabled = !n.length; b.setAttribute('aria-pressed', n.length > 0 && n.every(x => x.cores[est.peca] === b.dataset.v)); } }
 botoes('corpo', [['todos', 'Todos'], ...LISTA], v => { est.corpo = v; enquadra(); aplica(); });
 botoes('roupa', [...ROUPAS, ['nada', 'Tirar tudo']], v => { if (v === 'nada') { vis().forEach(b => ORDEM.forEach(p => b.tira(p))); aplica(); } else peca(v); });
 botoes('pano', PANOS, peca); botoes('pes', PES, peca);
+botoes('placa', [['sem', 'Sem placa'], ['lisa', 'Lisa'], ['losango', 'Losango'], ['montanha', 'Montanha'], ['lua', 'Lua'], ['raio', 'Raio'], ['torii', 'Torii']], v => { vis().forEach(b => b.poePlaca(v === 'sem' ? null : v)); marca(); });
 botoes('cor', CORES.map(c => [...c, 'Cor']), v => { for (const b of vis()) if (b.pecas.has(est.peca)) { b.cores[est.peca] = v; b.cor(est.peca, v); } marca(); });
 botoes('mov', [['base', 'Pose base'], ['parado', 'Parado'], ['andar', 'Andar'], ['correr', 'Correr']], v => { est.mov = v; aplica(); });
 botoes('pele', PELES.map(p => [...p, 'Pele']), v => { est.pele = v; aplica(); });
@@ -88,7 +91,7 @@ botoes('ver', [['emblema', 'Emblema'], ['facetado', 'Facetado'], ['malha', 'Malh
 let largura = 0; const tam = () => { const w = palco.clientWidth, h = palco.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (w !== largura) { largura = w; enquadra(); } };
 const ro = new ResizeObserver(tam); ro.observe(palco); marca();
 try {
-  let n = 0; const total = LISTA.length; const bs = await Promise.all(LISTA.map(async ([id]) => { const b = await Boneco.cria(id); b.cores = {}; for (const [p, c] of Object.entries(INICIO[id])) { await b.veste(p); b.cores[p] = c; b.cor(p, c); } $('info').textContent = `Carregando ${++n} de ${total}…`; return b; }));
+  let n = 0; const total = LISTA.length; const bs = await Promise.all(LISTA.map(async ([id]) => { const b = await Boneco.cria(id); b.cores = {}; b.placa = { crianca: 'lisa', adulto: 'losango', adulta: 'raio', gordo: 'torii' }[id]; for (const [p, c] of Object.entries(INICIO[id])) { await b.veste(p); b.cores[p] = c; b.cor(p, c); } $('info').textContent = `Carregando ${++n} de ${total}…`; return b; }));
   bs.forEach((b, i) => { b.esq = new T.SkeletonHelper(b.cena); Object.assign(b.esq.material, { depthTest: false, transparent: true }); b.esq.renderOrder = 9; cena.add(b.raiz, b.esq);
     b.el = document.createElement('div'); b.el.className = 'nome'; b.el.textContent = LISTA[i][1]; const s = document.createElement('span'); s.textContent = b.altura.toFixed(2).replace('.', ',') + ' m'; b.el.append(s); palco.append(b.el); bonecos.push(b); });
   $('info').textContent = 'Arraste para girar. Escolha um corpo para vestir só ele.';
