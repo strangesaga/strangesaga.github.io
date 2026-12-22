@@ -26,7 +26,7 @@ export class Boneco {
   corDe(id) { const m = this.pecas.get(id)?.ms.find(m => m.material.name === (['couro', 'bota'].includes(id) ? 'tira' : ['zori', 'waraji'].includes(id) ? 'palha' : 'tecido')); return m && '#' + m.material.color.getHexString(); }
   // some com o que está coberto (corpo e peças de baixo) e sobe o boneco a altura da sola
   ajusta() {
-    let sola = 0; const mostra = (m, cobre) => { const reg = m.geometry.userData.regioes || {}, a = []; for (const r in reg) if (!cobre.has(r)) for (let i = 0; i < reg[r][1]; i++) a.push(m.userData.todos[reg[r][0] + i]); m.geometry.setIndex(a); m.visible = a.length > 0; };
+    let sola = 0; const mostra = (m, cobre) => { const reg = m.geometry.userData.regioes || {}, a = []; for (const r in reg) if (!cobre.has(r)) for (let i = 0; i < reg[r][1]; i++) a.push(m.userData.todos[reg[r][0] + i]); m.geometry.setIndex(a); m.visible = a.length > 0 && (m.material.name !== 'emblema' || this.emblema !== false); };
     const tudo = new Set(); for (const p of this.pecas.values()) { p.cobre.forEach(r => tudo.add(r)); sola = Math.max(sola, p.sola); }
     for (const m of this.pele) mostra(m, tudo);
     for (const [id, p] of this.pecas) { const c = new Set(); for (const [o, q] of this.pecas) if (o !== id) q.cobre.forEach(r => c.add(r)); for (const m of p.ms) mostra(m, c); }

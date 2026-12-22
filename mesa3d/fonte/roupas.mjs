@@ -1,13 +1,13 @@
 // Roupas da Mesa 3D. Cada peça é costurada em cima das medidas do corpo, com os mesmos ossos; a malha é igual nos quatro corpos.
 // cobre: regiões do corpo (e de outras peças) que somem quando a peça está vestida, para nada atravessar o tecido.
 export const ROUPAS = {
-  macacao: { nome: 'Macacão', cobre: ['quadril', 'barriga', 'peito', 'ombro', 'braco', 'cotovelo', 'antebraco', 'coxa', 'joelho', 'canela', 'canela_baixa', 'tornozelo'], mats: [{ nome: 'tecido', cor: '#1f2a4a', dupla: 1 }, { nome: 'gola', cor: '#141c31', dupla: 1 }] },
+  macacao: { nome: 'Macacão', cobre: ['quadril', 'barriga', 'peito', 'ombro', 'braco', 'cotovelo', 'antebraco', 'coxa', 'joelho', 'canela', 'canela_baixa', 'tornozelo'], mats: [{ nome: 'tecido', cor: '#1f2a4a', dupla: 1 }, { nome: 'gola', cor: '#141c31', dupla: 1 }, { nome: 'emblema', cor: '#b3271e', dupla: 1 }] },
   yukata: { nome: 'Yukata', cobre: ['quadril', 'barriga', 'ombro', 'braco', 'cotovelo', 'coxa', 'joelho', 'canela', 'canela_baixa'], mats: [{ nome: 'tecido', cor: '#b8432f', dupla: 1 }, { nome: 'gola', cor: '#efe6d2', dupla: 1 }, { nome: 'faixa', cor: '#d9a441', dupla: 1 }] },
   quimono: { nome: 'Quimono curto', cobre: ['quadril', 'barriga', 'ombro', 'braco', 'cotovelo'], mats: [{ nome: 'tecido', cor: '#e9dfc8', dupla: 1 }, { nome: 'gola', cor: '#3a3d46', dupla: 1 }, { nome: 'faixa', cor: '#3a3d46', dupla: 1 }] },
   hakama: { nome: 'Hakama', cobre: ['quadril', 'coxa', 'joelho', 'canela', 'canela_baixa', 'saia', 'obi', 'laco'], mats: [{ nome: 'tecido', cor: '#3f4452', dupla: 1 }, { nome: 'faixa', cor: '#2c303b', dupla: 1 }] },
   baggy: { nome: 'Calça baggy', cobre: ['quadril', 'coxa', 'joelho', 'canela', 'canela_baixa', 'saia', 'obi', 'laco'], mats: [{ nome: 'tecido', cor: '#3f4452', dupla: 1 }, { nome: 'faixa', cor: '#2c303b', dupla: 1 }, { nome: 'cordao', cor: '#c2b98f', dupla: 1 }] },
   haori: { nome: 'Haori', cobre: ['manga', 'laco'], mats: [{ nome: 'tecido', cor: '#3f6f5a', dupla: 1 }, { nome: 'gola', cor: '#2b4d3f', dupla: 1 }, { nome: 'cordao', cor: '#efe6d2', dupla: 1 }] },
-  colete: { nome: 'Colete tático', cobre: ['barriga', 'obi', 'laco', 'cinto', 'placa'], mats: [{ nome: 'tecido', cor: '#3f4d31', dupla: 1 }, { nome: 'gola', cor: '#334027', dupla: 1 }, { nome: 'lona', cor: '#66744c', dupla: 1 }, { nome: 'cordao', cor: '#c2b98f', dupla: 1 }] },
+  colete: { nome: 'Colete tático', cobre: ['barriga', 'obi', 'laco', 'cinto', 'placa'], mats: [{ nome: 'tecido', cor: '#3f4d31', dupla: 1 }, { nome: 'gola', cor: '#334027', dupla: 1 }, { nome: 'lona', cor: '#66744c', dupla: 1 }, { nome: 'cordao', cor: '#c2b98f', dupla: 1 }, { nome: 'emblema', cor: '#b3271e', dupla: 1 }] },
   portaplacas: { nome: 'Porta-placas', cobre: ['laco', 'placa', 'cinto'], mats: [{ nome: 'tecido', cor: '#2f4a38', dupla: 1 }, { nome: 'gola', cor: '#25392c', dupla: 1 }, { nome: 'lona', cor: '#1e2822', dupla: 1 }] },
   testa: { nome: 'Faixa de testa', cobre: [], mats: [{ nome: 'tecido', cor: '#2b3a63', dupla: 1 }] },
   lenco: { nome: 'Lenço na cabeça', cobre: [], mats: [{ nome: 'tecido', cor: '#a83226', dupla: 1 }] },
@@ -89,6 +89,9 @@ export function costura(id, C, M) {
   const hakX = y => { const d = cl((y0 - y) / (y0 - an)); return lp(T[0][1] + .024, P.x + P.r[5] + .115 * H, d) + .012 * Math.sin(d * Math.PI); };
   const hakF = y => { const d = cl((y0 - y) / (y0 - an)); return lp(T[0][2] + .022, .118 * H, d); }, hakB = y => { const d = cl((y0 - y) / (y0 - an)); return lp(T[0][3] + .022, .118 * H, d); };
 
+  // emblema do grupo: hexágono com losango. sup(x, y) devolve [ponto, peso] na superfície; alt = vetor da espessura
+  const emblema = (sup, R, alt) => { const hx = r => [0, 1, 2, 3, 4, 5, 6].map(i => [r * Math.sin(i * Math.PI / 3), r * Math.cos(i * Math.PI / 3)]), A = hx(R), B = hx(R * .74), pts = (l, h) => l.map(([x, y]) => { const [p, w] = sup(x, y); return vert([add(p, alt, h), w]); }), c = sup(0, 0)[0], ct = () => add(c, alt, -6);
+    const L = [pts(A, 0), pts(A, 1), pts(B, 1), pts(B, 0)]; grade(L, { centro: ct }); for (const k of [1, -1]) { const v = pts([[0, R * .52], [k * R * .40, 0], [0, -R * .52]], 1); solta(v, ct); } };
   if (id === 'macacao') {   // segunda pele: as próprias faces do corpo, afastadas; as regiões têm o mesmo nome, então o que cobre o corpo também cobre o macacão
     const e = .0065, nm = M.V.map(() => [0, 0, 0]), mapa = new Map(), regs = new Set(ROUPAS.macacao.cobre);
     for (const f of M.F) for (let i = 1; i < f.v.length - 1; i++) { const [a, b, c] = [f.v[0], f.v[i], f.v[i + 1]].map(q => M.V[q]), n = cross(sub(b, a), sub(c, a)); for (const q of [f.v[0], f.v[i], f.v[i + 1]]) nm[q] = add(nm[q], n); }
@@ -97,7 +100,9 @@ export function costura(id, C, M) {
     // punhos, barras e gola alta: faixa dobrada perto da ponta. A = anel da ponta, B = anel anterior
     mat = 1; const dobra = (A, B, t0, t1, x, r, centro) => { reg = r; const L = [[t1, e], [t1, e + x], [t0, e + x], [t0, .001]].map(([t, d]) => A.map((a, i) => vert([lv(fora(a, d), fora(B[i], d), t), mx([M.W[a], 1 - cl(t)], [M.W[B[i]], cl(t)])]))); grade(L, { fecha: true, centro }); };
     for (const s of ['left', 'right']) { const b = M.bracos[s], l = M.pernas[s], c = b.pt(b.c1 + b.c2, 0, 0), h = M.J[s + 'Foot']; dobra(b.br[5], b.br[4], -.01, .20, .005, 'antebraco', () => c); dobra(l[7], l[6], -.05, .75, .005, 'tornozelo', m => [h[0], m[1], h[2]]); }
-    dobra(M.tr[7], M.tr[6], .30, .92, .006, 'peito', m => [0, m[1], 0]); reg = 'corpo';
+    dobra(M.tr[7], M.tr[6], .30, .92, .006, 'peito', m => [0, m[1], 0]);
+    // na manga, na altura do ombro; some junto com a manga quando outra roupa cobre o braço
+    mat = 2; reg = 'braco'; for (const s of ['left', 'right']) { const B = M.bracos[s], l0 = B.c1 * .36, o = B.pt(0, 0, 0), alt = sub(B.pt(0, .005, 0), o); emblema((x, y) => { const l = l0 - y, r = lp(B.r[0], B.r[1], cl((l - B.c1 * .26) / (B.c1 * .58))) + e + .003; return [B.pt(l, r * (1 - .575 * Math.abs(x) / r), x), { [B.UA]: 1 }]; }, Math.min(.042 * H, B.r[1] * .86), alt); } reg = 'corpo';
   }
 
   if (id === 'yukata' || id === 'quimono') {
@@ -185,6 +190,8 @@ export function costura(id, C, M) {
     const wb = T[3][1], x0 = wb * .24, x1 = wb * .80, yt = lp(T[3][0], T[4][0], .42), yb = lp(T[2][0], T[3][0], .10), ha = (yt - yb) * .34;
     for (const k of [1, -1]) { mat = 0; bolsoQ(frente, [[k * x0, yt], [k * x1, yt], [k * x1, yb], [k * x0, yb]], e + .002, e + .030); mat = 1; bolsoQ(frente, [[k * (x0 - .004), yt + .010 * H], [k * (x1 + .004), yt - .004 * H], [k * (x1 + .004), yt - ha * 1.25], [k * (x0 - .004), yt - ha * .75]], e + .010, e + .039, .02);
       mat = 2; tira([x0, lp(x0, x1, .5), x1].map((x, i) => { const y = yt + (.034 - .006 * i) * H, [a, w] = frente(k * x, y, e + .008), [b] = frente(k * x, y - .015 * H, e + .008); return [a, b, [0, .001, .006], w]; })); }
+    // emblema nas costas
+    mat = 4; const ye = lp(T[3][0], T[4][0], .62); emblema((x, y) => costas(x, ye + y, e + .013), .068 * H, [0, 0, -.006]);
     // amarração dos lados
     for (const k of [1, -1]) { const ci = c => k > 0 ? c : 8 - c, ya = T[4][0] - .035 * H, yz = hem + .010 * H; mat = 2; tira([ya, T[3][0], T[2][0], yz].map(y => { const [a, w] = tronco(y, ci(1.72), e + .010), [b] = tronco(y, ci(2.28), e + .010); return [a, b, [k * .007, 0, 0], w]; }));
       mat = 3; for (let i = 0; i < 4; i++) { const u = lp(ya, yz, (i + .15) / 4), v = lp(ya, yz, (i + .85) / 4); for (const d of [0, 1]) tira([[d ? 2.18 : 1.82, u], [d ? 1.82 : 2.18, v]].map(([c, y]) => { const [q, w] = tronco(y, ci(c), e + .019); return [add(q, [0, .004 * H, 0]), add(q, [0, -.004 * H, 0]), [k * .005, 0, 0], w]; })); } }

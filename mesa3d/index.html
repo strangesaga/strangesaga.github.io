@@ -50,7 +50,7 @@ const CORES = [['#b8432f', 'vermelho'], ['#d98a3d', 'laranja'], ['#e9dfc8', 'cru
 // com que cada um começa vestido
 const INICIO = { crianca: { yukata: '#d98a3d', testa: '#4a7fa5', zori: '#cfa861' }, adulto: { macacao: '#1f2a4a', colete: '#3f4d31', testa: '#b8432f', bota: '#3f4452' }, adulta: { macacao: '#2c1518', portaplacas: '#2f4a38', rosto: '#2c1518', bota: '#3f4452' }, gordo: { quimono: '#4a7fa5', baggy: '#3f4452', haori: '#b8432f', pescoco: '#e9dfc8', couro: '#5b3d2a' } };
 const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const est = { corpo: 'todos', mov: calmo ? 'base' : 'parado', pele: PELES[1][0], peca: 'colete', facetado: true, malha: false, ossos: false };
+const est = { corpo: 'todos', mov: calmo ? 'base' : 'parado', pele: PELES[1][0], peca: 'colete', facetado: true, emblema: true, malha: false, ossos: false };
 
 const R = new T.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; palco.append(R.domElement);
 const cena = new T.Scene(); cena.background = new T.Color('#24386b'); cena.fog = new T.Fog('#24386b', 9, 17);
@@ -65,7 +65,7 @@ function enquadra() { const v = vis(), e = 1.02; if (!v.length) return; v.forEac
   const larg = v.length > 1 ? v.length * e + .25 : 1.5, alt = 2.6, tg = Math.tan(cam.fov * Math.PI / 360), d = Math.max(alt / 2 / tg, larg / 2 / (tg * cam.aspect)) + .4;
   ctl.target.set(0, v.length > 1 ? .94 : v[0].altura * .56, 0); cam.position.set(d * .2, ctl.target.y + d * .16, d * .96); ctl.maxDistance = Math.max(14, d * 1.3); cena.fog.near = d + 3; cena.fog.far = d + 11; }
 function aplica() {
-  for (const b of bonecos) { const v = vis().includes(b); b.raiz.visible = v; b.esq.visible = v && est.ossos; b.el.hidden = !v; b.anima(est.mov);
+  for (const b of bonecos) { const v = vis().includes(b); b.raiz.visible = v; b.esq.visible = v && est.ossos; b.el.hidden = !v; b.anima(est.mov); b.emblema = est.emblema; b.ajusta();
     b.raiz.traverse(q => { if (!q.isSkinnedMesh) return; const m = q.material; if (b.pele.includes(q)) m.color.set(est.pele); m.flatShading = est.facetado; m.wireframe = est.malha; m.transparent = est.ossos; m.opacity = est.ossos ? .45 : 1; m.needsUpdate = true; }); }
   marca();
 }
@@ -83,7 +83,7 @@ botoes('pano', PANOS, peca); botoes('pes', PES, peca);
 botoes('cor', CORES.map(c => [...c, 'Cor']), v => { for (const b of vis()) if (b.pecas.has(est.peca)) { b.cores[est.peca] = v; b.cor(est.peca, v); } marca(); });
 botoes('mov', [['base', 'Pose base'], ['parado', 'Parado'], ['andar', 'Andar'], ['correr', 'Correr']], v => { est.mov = v; aplica(); });
 botoes('pele', PELES.map(p => [...p, 'Pele']), v => { est.pele = v; aplica(); });
-botoes('ver', [['facetado', 'Facetado'], ['malha', 'Malha'], ['ossos', 'Esqueleto']], v => { est[v] = !est[v]; aplica(); });
+botoes('ver', [['emblema', 'Emblema'], ['facetado', 'Facetado'], ['malha', 'Malha'], ['ossos', 'Esqueleto']], v => { est[v] = !est[v]; aplica(); });
 
 let largura = 0; const tam = () => { const w = palco.clientWidth, h = palco.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (w !== largura) { largura = w; enquadra(); } };
 const ro = new ResizeObserver(tam); ro.observe(palco); marca();
