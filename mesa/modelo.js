@@ -1,0 +1,34 @@
+// Modelos 3D low poly feitos por código: elipsoides, tubos e placas viram triângulos com uma cor por face.
+// A luz tem quatro tons (claro, meio, escuro, sombra), para combinar com os personagens em pixel-art. Unidade: 1 = um pixel do boneco.
+const sin = Math.sin, cos = Math.cos, PI = Math.PI, TAU = PI * 2, memo = new Map();
+const rgb = c => { let v = memo.get(c); if (!v) { const n = parseInt(c.slice(1), 16); memo.set(c, v = [n >> 16, n >> 8 & 255, n & 255]); } return v; };
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], som = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], pon = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nor = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+export class Modelo {
+  constructor(T, px, max = 90000) {
+    this.max = max; this.n = 0; const g = this.geo = new T.BufferGeometry(); this.p = new Float32Array(max * 3); this.k = new Uint8Array(max * 4); this.ap = new T.BufferAttribute(this.p, 3); this.ak = new T.BufferAttribute(this.k, 4, true); this.ap.setUsage(T.DynamicDrawUsage); this.ak.setUsage(T.DynamicDrawUsage); g.setAttribute('position', this.ap); g.setAttribute('k', this.ak); g.setDrawRange(0, 0);
+    this.mat = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { px: { value: px }, luz: { value: 1 } }, vertexShader: 'attribute vec4 k; uniform float px; varying vec4 c; varying vec3 w; void main(){ c = k; w = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position * px, 1.); }',
+      fragmentShader: `varying vec4 c; varying vec3 w; uniform float luz;
+      float bay(vec2 p){ p = mod(floor(p / 3.), 4.); float a = mod(p.x + p.y, 2.), b = mod(floor(p.x / 2.) + floor(p.y / 2.), 2.); return (a * 8. + mod(p.y, 2.) * 4. + b * 2. + mod(floor(p.y / 2.), 2.) + .5) / 16.; }
+      void main(){ if (c.a < .99 && bay(gl_FragCoord.xy) >= c.a) discard; vec3 n = normalize(cross(dFdx(w), dFdy(w))); float l = dot(n, normalize(vec3(-.5, .9, .42)));
+        vec3 q = l > .74 ? mix(c.rgb * 1.16, vec3(1., .97, .85), .2) : l > .24 ? c.rgb : l > -.2 ? c.rgb * vec3(.74, .7, .8) : c.rgb * vec3(.54, .5, .66); gl_FragColor = vec4(q * luz, 1.); }` });
+    this.malha = new T.Mesh(g, this.mat); this.malha.frustumCulled = false; this.em();
+  }
+  limpa() { this.n = 0; }
+  envia() { this.geo.setDrawRange(0, this.n); for (const [a, k] of [[this.ap, 3], [this.ak, 4]]) { a.clearUpdateRanges(); if (this.n) { a.addUpdateRange(0, this.n * k); a.needsUpdate = true; } } }
+  // onde o modelo está: posição, direção para onde olha (ângulo no chão), inclinação do focinho, escala, altura do eixo da inclinação e pontilhado
+  em(x = 0, y = 0, z = 0, gira = 0, rot = 0, esc = 1, cy = 0, pont = 1) { Object.assign(this, { x, y, z, esc, cy, a: Math.round(pont * 255), cg: cos(gira), sg: sin(gira), cr: cos(rot), sr: sin(rot) }); }
+  P([x, y, z]) { y -= this.cy; const X = (x * this.cr - y * this.sr) * this.esc, Y = (x * this.sr + y * this.cr + this.cy) * this.esc; z *= this.esc; return [this.x + X * this.cg - z * this.sg, this.y + Y, this.z + X * this.sg + z * this.cg]; }
+  tri(a, b, c, cor) { if (!cor || this.n + 3 > this.max) return; const v = rgb(cor); for (const q of [a, b, c]) { const i = this.n++, j = i * 3, m = i * 4; this.p[j] = q[0]; this.p[j + 1] = q[1]; this.p[j + 2] = q[2]; this.k[m] = v[0]; this.k[m + 1] = v[1]; this.k[m + 2] = v[2]; this.k[m + 3] = this.a; } }
+  // malha entre anéis de pontos; cor(i, j) por face
+  aneis(A, cor) { const Q = A.map(r => r.map(p => this.P(p))), n = Q[0].length; for (let i = 0; i < Q.length - 1; i++) for (let j = 0; j < n; j++) { const k = (j + 1) % n, c = cor(i, j); this.tri(Q[i][j], Q[i][k], Q[i + 1][k], c); this.tri(Q[i][j], Q[i + 1][k], Q[i + 1][j], c); } }
+  // elipsoide; o = { rot: giro no plano da frente, yaw: giro no chão, p(u, v, w): cor da face, de: latitude inicial -1..1, lados, voltas }
+  el(x, y, z, rx, ry, rz, cor, o = {}) { const { rot = 0, yaw = 0, p, de = -1, lados = 9, voltas = 6, reto } = o, c = cos(rot), s = sin(rot), cy = cos(yaw), sy = sin(yaw), A = [], U = []; const f0 = Math.asin(de); for (let i = 0; i <= voltas; i++) { const f = f0 + (PI / 2 - f0) * i / voltas, r = [], q = []; for (let j = 0; j < lados; j++) { const a = (j + (reto ? 0 : (i & 1) * .5)) / lados * TAU, u = cos(f) * cos(a), v = sin(f), w = cos(f) * sin(a), X = u * rx, Y = v * ry, Z = w * rz, X2 = X * c - Y * s, Y2 = X * s + Y * c; r.push([x + X2 * cy - Z * sy, y + Y2, z + X2 * sy + Z * cy]); q.push([u, v, w]); } A.push(r); U.push(q); }
+    this.aneis(A, p ? (i, j) => { const k = (j + 1) % lados, a = U[i][j], b = U[i][k], d = U[i + 1][k], e = U[i + 1][j]; return p((a[0] + b[0] + d[0] + e[0]) / 4, (a[1] + b[1] + d[1] + e[1]) / 4, (a[2] + b[2] + d[2] + e[2]) / 4) || cor; } : () => cor); }
+  // tubo por pontos [x, y, z, raio, largura lateral]; p(u, a, n) = cor da face, com a = -1 embaixo e 1 em cima e n = para onde a face olha
+  tubo(L, cor, p, lados = 7, ponta = 1) { const N = L.length, G = []; let s = null; for (let i = 0; i < N; i++) { const t = nor(sub(L[Math.min(N - 1, i + 1)], L[Math.max(0, i - 1)])); if (!s) s = Math.abs(t[2]) > .9 ? [1, 0, 0] : [0, 0, 1]; s = nor(som(s, t, -pon(s, t))); const u = cruz(s, t); G.push({ c: L[i], t, s, u, r: L[i][3], w: L[i][4] ?? L[i][3] }); }
+    const an = (g, e, d) => Array.from({ length: lados }, (_, j) => { const a = j / lados * TAU + PI / 2, q = som(som(g.c, g.s, cos(a) * g.w * e), g.u, sin(a) * g.r * e); return som(q, g.t, d * g.r); }), A = [], U = [], D = [], fora = g => Array.from({ length: lados }, (_, j) => { const a = (j + .5) / lados * TAU + PI / 2; return som([g.s[0] * cos(a), g.s[1] * cos(a), g.s[2] * cos(a)], g.u, sin(a)); }); if (p) { if (ponta) D.push(fora(G[0]), fora(G[0])); G.forEach(g => D.push(fora(g))); if (ponta) D.push(fora(G[N - 1]), fora(G[N - 1])); } if (ponta) { A.push(an(G[0], .02, -.8), an(G[0], .7, -.5)); U.push(0, 0); } G.forEach((g, i) => { A.push(an(g, 1, 0)); U.push(i / (N - 1)); }); if (ponta) { const g = G[N - 1]; A.push(an(g, .7, .5), an(g, .02, .8)); U.push(1, 1); }
+    const baixo = G[N >> 1].u[1] < 0 ? -1 : 1; this.aneis(A, (i, j) => (p && p((U[i] + U[i + 1]) / 2, sin((j + .5) / lados * TAU + PI / 2) * baixo, D[i][j])) || cor); }
+  // placa triangular com espessura (orelhas, barbatanas, dentes, pontas de lenço)
+  placa(a, b, c, e, cor) { const n = nor(cruz(sub(b, a), sub(c, a))), F = [a, b, c].map((q, i) => this.P(som(q, n, e * (i === 1 ? .25 : 1)))), T = [a, b, c].map((q, i) => this.P(som(q, n, -e * (i === 1 ? .25 : 1)))); this.tri(...F, cor); this.tri(...T, cor); for (let i = 0; i < 3; i++) { const k = (i + 1) % 3; this.tri(F[i], F[k], T[k], cor); this.tri(F[i], T[k], T[i], cor); } }
+}

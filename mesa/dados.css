@@ -1,0 +1,67 @@
+/* Dados: a tela 3D, o pergaminho do resultado e o painel com a bandeja */
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&display=swap');
+:root{--numero:"Shippori Mincho B1",var(--mincho)}
+#cvDados{position:fixed;left:0;top:0;z-index:28;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges;display:none}
+
+/* ---- pergaminho: abre do meio para as pontas; as varas são laca com ponteira na cor de quem rolou ---- */
+#rolos{z-index:32;gap:14px;width:min(500px,calc(100vw - 24px))}
+.rolo{border-radius:0;padding:14px 30px 13px 28px;box-shadow:0 16px 30px rgba(0,0,0,.36),inset 0 0 0 1px rgba(110,80,40,.18),inset 0 10px 14px -12px rgba(90,60,20,.5),inset 0 -10px 14px -12px rgba(90,60,20,.5);animation:rlAbre .46s cubic-bezier(.2,.85,.25,1) both}
+.rolo::before,.rolo::after{content:'';position:absolute;top:-7px;bottom:-7px;left:-6px;width:15px;border-radius:4px;z-index:2;box-shadow:0 5px 10px rgba(0,0,0,.4);
+  background:linear-gradient(180deg,var(--cor) 0 7px,#d9ac4e 7px 9px,transparent 9px calc(100% - 9px),#d9ac4e calc(100% - 9px) calc(100% - 7px),var(--cor) calc(100% - 7px)),linear-gradient(90deg,#2a1418,#7c3530 28%,#b4594a 42%,#6a2c2a 66%,#241014)}
+.rolo::after{left:auto;right:-6px}
+@keyframes rlAbre{from{clip-path:inset(-20px 47% -40px 47%);transform:translateY(-10px)}to{clip-path:inset(-30px -20px -50px -20px);transform:none}}
+.rolo.aberto{clip-path:none}
+.rolo .ret{position:relative;height:64px;align-items:flex-end}.rolo .ret::before{content:'';position:absolute;inset:4px 2px 0;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--cor) 34%,transparent),color-mix(in srgb,var(--cor) 20%,transparent) 72%,transparent 74%)}.rolo .ret canvas{position:relative}
+
+.rolo.dado{grid-template-columns:64px minmax(0,1fr) auto;column-gap:14px;min-height:112px}
+.rolo.dado .qn b{font:800 20px/1.1 var(--numero)}
+.rolo.dado .ds{font:500 13.5px/1.3 system-ui,sans-serif;font-style:normal;color:#5a4d50;margin-top:2px}
+.rolo.dado .ct{gap:5px;margin-top:8px;min-height:44px;flex-wrap:wrap}
+.rolo.dado .vg{position:relative;width:var(--t,44px);height:var(--t,44px);flex:none}
+.rolo.dado .vg::before{content:'';position:absolute;inset:22%;border:1.5px dashed rgba(60,44,50,.36);transform:rotate(45deg);transition:opacity .15s}
+.rolo.dado .vg canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;opacity:0;transform:scale(.4)}
+.rolo.dado .vg.tem::before{opacity:0}.rolo.dado .vg.tem canvas{opacity:1;transform:none;transition:transform .28s cubic-bezier(.2,1.9,.4,1),opacity .1s}
+.rolo.dado .mais{font:800 25px/1 var(--numero);color:#5d4c55;margin-left:4px;opacity:0;transform:translateX(-8px);transition:opacity .18s,transform .24s;font-variant-numeric:lining-nums}
+.rolo.dado.pronto .mais{opacity:1;transform:none}
+.rolo.dado .tt{position:relative;display:grid;place-items:center;min-width:96px;height:86px;opacity:0;transform:scale(1.9);transition:opacity .1s .12s,transform .3s cubic-bezier(.3,1.5,.5,1) .12s}
+.rolo.dado.pronto .tt{opacity:1;transform:none}
+.rolo.dado .tt b{position:relative;font:800 66px/1 var(--numero);color:#2a1f29;font-variant-numeric:lining-nums;letter-spacing:-.02em}
+.rolo.dado .tt svg{position:absolute;inset:-9px -12px;width:calc(100% + 24px);height:calc(100% + 18px);overflow:visible}
+.rolo.dado .tt svg path{fill:none;stroke:color-mix(in srgb,var(--tom,#5a4f5c) 62%,transparent);stroke-width:5.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.rolo.dado.pronto .tt svg path{stroke-dashoffset:0;transition:stroke-dashoffset .42s cubic-bezier(.4,0,.2,1) .2s}
+.rolo.dado .rs{font:600 14px/1.35 system-ui,sans-serif;margin-top:8px;color:var(--tom,#5a4f5c)!important;grid-column:2/-1}
+.rolo.dado .rs:empty{display:none}
+.rolo.tom-ok{--tom:#2b6a3c}.rolo.tom-erro{--tom:#9a2f26}.rolo.tom-crit{--tom:#8a5a08}.rolo.tom-falha{--tom:#434d78}
+.rolo.dado.tom-crit.pronto{box-shadow:0 16px 30px rgba(0,0,0,.36),0 0 0 1px #d8aa45,0 0 38px rgba(255,204,92,.62),inset 0 0 34px rgba(255,204,92,.42)}
+.rolo.dado.tom-crit.pronto .tt b{color:#8a5406;text-shadow:0 1px 0 #ffe9ad}
+.rolo.dado.tom-falha.pronto{background-color:#d6cfc4;box-shadow:0 16px 30px rgba(0,0,0,.42),inset 0 0 44px rgba(46,38,66,.34)}
+.rolo.dado .selo{right:-4px;top:-20px;width:50px;height:58px;font:800 16px/1 var(--numero);letter-spacing:1px;z-index:3;border-radius:6px}
+.rolo.dado.velho{grid-template-columns:40px minmax(0,1fr) auto;min-height:0;padding-block:8px}.rolo.velho .ret{height:38px}.rolo.velho .ret::before{inset:0}
+.rolo.dado.velho .tt{min-width:0;height:34px;padding-right:4px}.rolo.dado.velho .tt b{font-size:30px}.rolo.dado.velho .tt svg{display:none}.rolo.dado.velho .qn b{font-size:15px}.rolo.dado.velho .rs{margin-top:1px;font-size:12.5px;grid-column:2}
+.rolo.dado.curta{grid-template-columns:64px 1fr;min-height:0}
+
+/* ---- painel ---- */
+#dados{width:324px;gap:12px;padding:0 0 12px}
+#dados>*{margin-inline:14px}
+#dados .bandeja{position:relative;margin:0;height:138px;flex:none;border:0;border-radius:11px 11px 0 0;padding:0;overflow:hidden;cursor:grab;touch-action:none;
+  background:radial-gradient(85% 90% at 50% 34%,color-mix(in srgb,var(--cor) 40%,#251a2c),#17111f 78%);box-shadow:inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 6px rgba(58,28,28,.8),inset 0 0 0 7px rgba(217,172,78,.5)}
+#dados .bandeja:active{cursor:grabbing}#dados .bandeja:hover{background:radial-gradient(85% 90% at 50% 34%,color-mix(in srgb,var(--cor) 50%,#2b1f33),#1a1323 78%)}
+#dados .bandeja canvas{position:absolute;left:0;top:0;width:100%;height:112px;image-rendering:pixelated;image-rendering:crisp-edges}
+#dados .bandeja .fo{position:absolute;left:0;right:0;bottom:14px;text-align:center;font:800 17px/1 var(--numero);color:#f7ebcf;font-variant-numeric:lining-nums}
+#dados .bandeja:disabled{opacity:.55;cursor:not-allowed}
+#dados .dq{position:relative}
+#dqEst{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#dqEst button{padding:2px;height:42px;display:grid;place-items:center;background:transparent;border:1px solid transparent;border-radius:9px}
+#dqEst button:hover{background:rgba(255,255,255,.08)}#dqEst button[aria-checked=true]{background:rgba(233,196,106,.15);border-color:#e9c46a}
+#dqEst canvas{width:36px;height:36px;image-rendering:pixelated;image-rendering:crisp-edges}
+#dados .rolar{min-height:46px;border-radius:10px;font-size:16px}#dados .rolar canvas{display:none}
+#dqHist li{padding:9px 11px 10px 16px;background:rgba(255,255,255,.045)}
+#dqHist .hl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+#dqHist .hc{gap:1px;margin-top:3px;flex-wrap:wrap}#dqHist .hc canvas{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-edges}
+#dqHist .hf{font:800 16px/1 var(--numero);color:#c9c2b2;margin-left:5px;font-variant-numeric:lining-nums}
+#dqHist .hc strong{display:none}#dqHist .ht{grid-row:1/3;grid-column:2;font:800 33px/1 var(--numero);color:#f3ead6;font-variant-numeric:lining-nums}
+#dqHist li.c-crit{background:linear-gradient(90deg,rgba(233,180,70,.2),rgba(233,180,70,.05))}#dqHist li.c-crit .ht{color:#ffd77a}#dqHist li.c-falha .ht{color:#a7b1e0}
+#hCanto #dadosBtn canvas{width:36px;height:36px}
+@media(min-width:901px){#rolos{transition:left .25s}body.painel #rolos{left:calc(50% - 170px);width:min(500px,calc(100vw - 372px))}}
+@media(max-width:900px){#dados{width:auto}.rolo.dado{grid-template-columns:44px minmax(0,1fr) auto;column-gap:10px;padding-inline:20px}.rolo.dado .ret{width:44px}.rolo.dado .tt{min-width:68px}.rolo.dado .tt b{font-size:50px}#dados .bandeja{height:112px}#dados .bandeja canvas{height:88px}#dados{padding-bottom:12px}}
+@media(prefers-reduced-motion:reduce){.rolo.dado *,.rolo{transition:none!important;animation:none!important}}

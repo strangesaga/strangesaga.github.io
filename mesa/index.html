@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mesa Virtual · vila</title>
+<title>Mesa 3D</title>
+<meta name="claude:search" content="Mesa virtual de RPG de ninjas em português, com mapas isométricos em pixel art e 3D low poly. O mestre e os jogadores andam pela vila e pelas regiões, giram a câmera, rolam dados, abrem fichas, usam técnicas e fazem combates. Tem dia e noite, clima, névoa, viagens, lojas e missões. Também chamada de tabuleiro virtual ou VTT.">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%236f9a4c' d='M16 6 30 13 16 20 2 13z'/%3E%3Cpath fill='%234e6f37' d='M2 13 16 20v6L2 19z'/%3E%3Cpath fill='%23395229' d='M30 13 16 20v6l14-7z'/%3E%3C/svg%3E">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0e1420;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#e8e6df}
+#cv3{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}
 #cv{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer;touch-action:none}
 .ui{position:fixed;z-index:3;background:rgba(14,18,30,.82);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 10px;font-size:13px;user-select:none;-webkit-user-select:none;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 #tl{left:12px;top:12px;min-width:220px}
@@ -955,12 +958,15 @@ body.tatico #vez{top:64px}
 #mvLista{border-left:0;border-top:1px solid #222b42}.mvItem{min-height:44px}
 }
 </style>
-</head>
+<style>#gira{display:none;position:fixed;right:10px;top:40%;z-index:2;flex-direction:column;gap:6px}#gira button{width:44px;height:44px;font-size:20px;border-radius:10px;background:rgba(14,18,30,.82)}
+@media(max-width:900px),(pointer:coarse){#gira{display:flex}}</style>
+<link rel="stylesheet" href="./layout.css">
+<link rel="stylesheet" href="./dados.css"></head>
 <body>
-<canvas id="cv"></canvas>
+<canvas id="cv"></canvas><div id="gira"><button type="button" onclick="giraE.click()" aria-label="Girar a câmera para a esquerda">⟲</button><button type="button" onclick="giraD.click()" aria-label="Girar a câmera para a direita">⟳</button></div>
 <div id="load">Carregando a vila…</div>
 <div id="tl" class="ui" style="display:none">
-  <div class="t">Mesa Virtual · vila</div>
+  <div class="t">Mesa 3D</div>
   <div class="s" id="phase">manhã</div>
   <div id="clock">08:00</div>
   <div class="s" id="lugar"></div>
@@ -969,10 +975,10 @@ body.tatico #vez{top:64px}
   <div class="row"><button data-go="330">Amanhecer</button><button data-go="720">Meio-dia</button><button data-go="1080">Entardecer</button><button data-go="1350">Noite</button></div>
   </div>
   <div class="s" id="tempoMestre" style="display:none">A hora do dia é do mestre</div>
-  <div class="row"><button id="menuBtn" type="button" title="Menu: personagem, configurações, sair" hidden>Menu</button><button id="tada" class="on" title="Andar sobre a água (Tadayou)">Tadayou</button><button id="kino" title="Subir paredões e encostas (Kinobori)">Kinobori</button><button id="zin">＋</button><button id="zout">－</button></div>
+  <div class="row"><button id="menuBtn" type="button" title="Menu: personagem, configurações, sair" hidden>Menu</button><button id="tada" class="on" title="Andar sobre a água (Tadayou)">Tadayou</button><button id="kino" title="Subir paredões e encostas (Kinobori)">Kinobori</button><button id="zin">＋</button><button id="zout">－</button><button id="giraE" type="button" title="Girar a câmera para a esquerda (Q)" aria-label="Girar a câmera para a esquerda">⟲</button><button id="giraD" type="button" title="Girar a câmera para a direita (E)" aria-label="Girar a câmera para a direita">⟳</button></div>
   <div class="row" id="gmrow" style="display:none"><button id="convidar">Convidar jogadores</button><button id="salvar">Salvar arquivo</button><button id="abrir">Abrir arquivo</button><input type="file" id="arq" accept=".json,application/json" hidden></div>
   <div class="row" id="gjrow" style="display:none" title="Quem estiver marcado vai para o Mundo de Genjutsu; o corpo fica parado onde estava"><span class="lbl">Genjutsu</span><span id="gjtemas" class="row" style="margin:0"></span><span id="gjchips" class="row" style="margin:0"></span></div>
-  <div class="row" id="cbrow" style="display:none"><span class="lbl">Combate</span><button id="cbIniciar">Iniciar combate</button><button id="cbGrupo" title="Iniciativa em grupo: inimigos iguais rolam uma vez e agem juntos">Agrupar iguais</button><button id="npcAdd" title="Põe um inimigo no centro da tela">Pôr inimigo</button><button id="npcAddOc" title="Põe um inimigo que só você vê, até revelar">Pôr oculto</button></div>
+  <div class="row" id="cbrow" style="display:none"><span class="lbl">Combate</span><button id="cbIniciar">Iniciar combate</button><button id="cbGrupo" title="Iniciativa em grupo: inimigos iguais rolam uma vez e agem juntos">Agrupar iguais</button><button id="inBtn" title="Escolhe o grupo, a força e como ele chega; a mesa acha o lugar">Encontro…</button><button id="npcAdd" title="Um inimigo sem ficha pronta, no centro da tela">Inimigo avulso</button><button id="npcAddOc" title="Um inimigo que só você vê, até revelar">Avulso oculto</button></div>
   <div class="row" id="nvrow" style="display:none"><span class="lbl">Cena</span><button id="czBtn" title="Paleta para pôr personagens, NPCs, objetos e armadilhas">Compor</button><button id="nvBtn" title="Névoa na cena: cor, densidade, vento e visão">Névoa</button><button id="nvNota" title="Nota presa num lugar do mapa, só para o mestre">Nota</button><button id="nvPing" title="Marcar um ponto no mapa para todos">Marcar</button><button id="nvRegua" title="Medir a distância em metros">Régua</button></div>
   <div class="row" id="dgrow" style="display:none"><span class="lbl">Dungeon</span><button id="dgPrep" title="Põe portas, baús, armadilhas e inimigos desta dungeon">Preparar</button><button id="dgEsc" title="Escuridão: só se vê onde há luz">Escuro</button><button id="dgNev" title="Névoa de guerra: cada um vê o que o personagem enxerga">Névoa de guerra</button><button id="dgTudo" title="Mostra aos jogadores a dungeon inteira">Mostrar tudo</button><button id="dgComo" title="Ver como o seu personagem vê (só na sua tela)">Ver como jogador</button><button id="dgTodos" title="Chama todos os jogadores para perto de você">Levar todos</button></div>
   <div class="row" id="clrow" style="display:none"><span class="lbl">Deserto</span><button id="clAr" title="Tempestade de areia: camuflagem para todos, Concentração Dif 8, Sobrevivência e Rastrear −4">Tempestade</button><button id="clCam" title="Força da tempestade (camuflagem parcial 25% ou total 50%, p. 273)" hidden>Camuflagem parcial</button><button id="clCalor" title="Teste de Vigor para todos aqui; quem falha fica fatigado (p. 276–277)">Calor</button><button id="clFrio" title="Noite fria: teste de Vigor; quem falha fica fatigado">Noite fria</button><button id="clMir" title="Clique no mapa: quem falha em Inteligência vê um oásis que some de perto">Miragem</button><button id="clMirX" title="Tira a miragem" hidden>Tirar miragem</button><label class="clDif" title="Dif dos testes de calor, frio, areia movediça e miragem (o livro não fixa: é do mestre)">Dif <input id="clDif" type="number" min="4" max="30" value="12"></label><label class="clDif" title="No calor, quem leva cantil ou água na bolsa não precisa testar"><input id="clAgua" type="checkbox" checked> água</label></div>
@@ -1034,7 +1040,7 @@ body.tatico #vez{top:64px}
 <div id="tatBarra" class="ui" hidden role="toolbar" aria-label="Ações da vez">
   <div class="tbTopo"><b id="tbQuem"></b><span id="tbDesl"></span>
     <span class="tbPips"><span id="tbPa" title="Ação padrão: golpe, arremesso, técnica">● Padrão</span><span id="tbAm" title="Ação de movimento: deslocar-se (uma vez por rodada)">▲ Movimento</span><span id="tbPc" title="Ação parcial">◆ Parcial</span></span></div>
-  <div class="tbBts"><button id="tbGolpe" type="button" title="Golpe corpo a corpo: escolha o alvo"><b>拳</b>Golpe</button><button id="tbArma" type="button" title="Kunai, shuriken e bombas da bolsa"><b>苦</b>Arremessar</button><button id="tbTec" type="button" title="Abrir as técnicas"><b>術</b>Técnica</button><button id="tbIA" type="button" title="O inimigo faz o turno sozinho: chega perto e bate" hidden><b>自</b>Agir sozinho</button><button id="tbFim" type="button" title="Passar a vez"><b>終</b>Fim do turno</button></div>
+  <div class="tbBts"><button id="tbGolpe" type="button" title="Golpe corpo a corpo: escolha o alvo"><b>拳</b>Golpe</button><button id="tbArma" type="button" title="Kunai, shuriken e bombas da bolsa"><b>苦</b>Arremessar</button><button id="tbTec" type="button" title="Abrir as técnicas"><b>術</b>Técnica</button><button id="tbIA" type="button" title="O inimigo faz o turno sozinho, do jeito dele (no grupo, todos agem)" hidden><b>自</b><span>Agir sozinho</span></button><button id="tbAuto" type="button" title="Todos os inimigos jogam sozinhos até chegar a vez de um jogador" aria-pressed="false" hidden><b>連</b>Automático</button><button id="tbFim" type="button" title="Passar a vez"><b>終</b>Fim do turno</button></div>
   <p id="tbDica"></p>
 </div>
 <div id="tatAlvo" class="ui" hidden></div>
@@ -1066,10 +1072,11 @@ body.tatico #vez{top:64px}
 <section id="bestFicha" class="ui" hidden aria-label="Ficha do bestiário"></section>
 <div id="chars" class="ui" style="display:none"></div>
 <div id="mm" class="ui" style="display:none"><canvas id="mmc" width="512" height="256"></canvas></div>
-<div id="help" class="ui" style="display:none">Clique para andar · arraste para olhar · roda ou ＋/－ para o zoom · dois cliques em alguém abrem a ficha<br>Espaço centraliza · M mostra ou esconde o mapa · 1–6 trocam o personagem · 0 deixa só a câmera · R abre os dados · T abre as técnicas</div>
+<div id="help" class="ui" style="display:none">Clique para andar · arraste para olhar · roda ou ＋/－ para o zoom · Q e E giram a câmera · dois cliques em alguém abrem a ficha<br>Espaço centraliza · M mostra ou esconde o mapa · 1–6 trocam o personagem · 0 deixa só a câmera · R abre os dados · T abre as técnicas</div>
 <div id="toast"></div>
 <button id="dadosBtn" class="ui" type="button" style="display:none" aria-expanded="false" aria-controls="dados" title="Dados (R)"><canvas id="dadosIco" width="22" height="22"></canvas><span>Dados</span></button>
 <section id="dados" class="ui" hidden aria-label="Rolagem de dados">
+  <button type="button" class="bandeja" id="dqBandeja" title="Clique para rolar; segure para sacudir"><canvas width="162" height="56"></canvas><span class="fo" id="dqFo"></span></button>
   <div class="dq">
     <canvas id="dqRet" width="32" height="32"></canvas>
     <div class="dqn"><label for="dqNome" class="lb">Rolar como</label><input id="dqNome" maxlength="28" placeholder="Mestre" autocomplete="off"><b id="dqFixo"></b></div>
@@ -1092,6 +1099,7 @@ body.tatico #vez{top:64px}
   </div>
   <div class="campos"><label class="lb" for="dqDesc">O que é</label><input id="dqDesc" maxlength="40" placeholder="Taijutsu, Katon, Percepção…" autocomplete="off"></div>
   <label class="chk" id="dqSecRow" hidden><input type="checkbox" id="dqSec"><span id="dqSecTxt">Rolagem oculta, só você vê</span></label>
+  <div id="dqEst" role="radiogroup" aria-label="Material dos dados"></div>
   <button id="dqRolar" type="button" class="rolar"><canvas width="22" height="22"></canvas><span>Rolar 2d8</span></button>
   <div class="hh"><span>Últimas rolagens</span><button type="button" id="dqLimpa" class="ico txt">Limpar</button></div>
   <ol id="dqHist"></ol>
@@ -1103,7 +1111,7 @@ body.tatico #vez{top:64px}
   <div id="cbDica" hidden></div>
   <label class="chk" id="cbCorrida" hidden title="Corrida é uma ação completa: some ao deslocamento o resultado do teste de Atletismo">Correr: + <input id="cbCorridaIn" type="number" inputmode="numeric" min="0" max="60" value="0"> m (teste de Atletismo)</label>
   <div class="row" id="cbAcoes" hidden><button id="cbPrev" type="button" title="Volta um turno">Voltar</button><button id="cbProx" type="button" class="on">Próximo turno</button></div>
-  <div class="row" id="cbGM" hidden><button id="cbAdd" type="button">Pôr inimigo</button><button id="cbAddOc" type="button" title="Só você vê, até revelar">Pôr oculto</button><button id="cbFim" type="button">Encerrar combate</button></div>
+  <div class="row" id="cbGM" hidden><button id="cbEnc" type="button">Encontro…</button><button id="cbAdd" type="button">Avulso</button><button id="cbAddOc" type="button" title="Só você vê, até revelar">Oculto</button><button id="cbFim" type="button">Encerrar combate</button></div>
   <div id="cbZonas" hidden></div>
 </section>
 <button id="livroBtn" class="ui" type="button" style="display:none" aria-expanded="false" aria-controls="livro" title="Livro: aptidões e culinária (L)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 5.5c3-1.4 6-1.4 9 .6v13c-3-2-6-2-9-.6z" fill="#efe2c4" stroke="#3a2f33" stroke-width="1.5"/><path d="M21 5.5c-3-1.4-6-1.4-9 .6v13c3-2 6-2 9-.6z" fill="#e3d2ad" stroke="#3a2f33" stroke-width="1.5"/><path d="M15 9.5h3.5M15 12.5h3.5" stroke="#a82c24" stroke-width="1.4"/></svg><span>Livro</span></button>
@@ -1507,7 +1515,7 @@ const CENAS = {}; for (const c of (P.cenas || [])) CENAS[c.id] = c;
 const PAISES = {}, PAIS_NOME = { vento: 'o País do Vento', agua: 'o País da Água' };
 function carregaPais(k) {
   if (!PAISES[k]) PAISES[k] = (async () => {
-    const r = await fetch('pais_' + k + '.json'); if (!r.ok) throw new Error('pais_' + k + ': ' + r.status); const d = await r.json();
+    const d = (await import('./pais_' + k + '.js')).default;
     await Promise.all(d.atlas.map(async ([i, s]) => { pages[i] = await loadImg('data:image/png;base64,' + s); try { pageCtx[i] = undefined; } catch (e) {} }));
     for (const [id, c] of Object.entries(d.cenas)) if (CENAS[id]) Object.assign(CENAS[id], c);
     return true; })().catch(e => { PAISES[k] = null; throw e; });
@@ -1682,14 +1690,26 @@ let clockBase = Date.now(), clockAt = Q.has('t') ? +Q.get('t') : (Date.now() / 1
 function worldMin() { return clockAt + (Date.now() - clockBase) / 1000 * speed / 60; }
 function setClock(m, sp) { clockAt = worldMin(); clockBase = Date.now(); if (m !== undefined) clockAt = m; if (sp !== undefined) speed = sp; }
 // ---------- tela ----------
-const cv = document.getElementById('cv'); const ctx = cv.getContext('2d', { alpha: false });
+const cv = document.getElementById('cv'); const ctxTopo = cv.getContext('2d'); let ctx = ctxTopo, P3 = null;
+// a câmera gira em passos de 90°: GIRO é o lado atual e GANG o ângulo na tela (durante a volta fica entre dois lados)
+let GIRO = 0, GANG = 0, GVOLTA = null;
+function girado(x, y) { if (!GANG) return [x, y]; const c = Math.cos(GANG), s = Math.sin(GANG), m = N / 2, u = x - m, v = y - m; return [u * c - v * s + m, u * s + v * c + m]; }
+function desgirado(x, y) { if (!GANG) return [x, y]; const c = Math.cos(GANG), s = Math.sin(GANG), m = N / 2, u = x - m, v = y - m; return [u * c + v * s + m, -u * s + v * c + m]; }
+function giraV(dx, dy) { for (let i = 0; i < GIRO; i++) [dx, dy] = [-dy, dx]; return [dx, dy]; }
+function desgiraV(dx, dy) { for (let i = 0; i < GIRO; i++) [dx, dy] = [dy, -dx]; return [dx, dy]; }
+function prj(x, y) { const [a, b] = girado(x, y); return [(a - b) * 16, (a + b) * 8]; }
+function invPrj(sx, sy) { return desgirado((sy / 8 + sx / 16) / 2, (sy / 8 - sx / 16) / 2); }
+function giraCamera(d) { if (GVOLTA || !P3) return; const c = invPrj(cam.x, cam.y + 8 * (me.c ? hEff(Math.max(0, Math.min(N - 1, me.x | 0)), Math.max(0, Math.min(N - 1, me.y | 0))) : 0)); GVOLTA = { t0: performance.now(), de: GIRO, d, c, h: me.c ? hEff(me.x | 0, me.y | 0) : 0, dur: CFG.calmo ? 1 : 380 }; }
+function passoGiro(now) { if (!GVOLTA) return; const g = GVOLTA, u = Math.min(1, (now - g.t0) / g.dur), e = u * u * (3 - 2 * u); GANG = (g.de + g.d * e) * Math.PI / 2; const novo = ((g.de + (u >= .5 ? g.d : 0)) % 4 + 4) % 4; if (novo !== GIRO) GIRO = novo; if (u >= 1) { GANG = GIRO * Math.PI / 2; GVOLTA = null; refazOverlays(); }
+  const p = prj(g.c[0], g.c[1]); cam.x = p[0]; cam.y = p[1] - g.h * 8; }
+function refazOverlays() { try { for (const k in OV) ovLimpa(k); zonasMudaram(); movAtual = null; movChave = tqChave = camChave = 'x'; } catch (e) {} }
 let zoom = +(Q.get('z') || CFG.zoom || (innerWidth > 1500 ? 3 : 2)), W = 0, HH = 0;
 function resize() { W = Math.ceil(innerWidth / zoom); HH = Math.ceil(innerHeight / zoom); cv.width = W; cv.height = HH; cv.style.width = W * zoom + 'px'; cv.style.height = HH * zoom + 'px'; ctx.imageSmoothingEnabled = false; }
 resize(); addEventListener('resize', resize);
-function tw(x, y, h) { return [(x - y) * 16, (x + y) * 8 - h * 8]; }        // vértice de cima da casa
+function tw(x, y, h) { const [a, b] = prj(x + .5, y + .5); return [a, b - 8 - h * 8]; }        // vértice de cima da casa
 const cam = { x: 0, y: 0, follow: true };
 function hAt(x, y) { const xi = Math.max(0, Math.min(N - 1, x | 0)), yi = Math.max(0, Math.min(N - 1, y | 0)); return HM[xi * N + yi]; }
-function unitScreen(x, y) { const h = isWater(TM[(x | 0) * N + (y | 0)]) ? 0 : hAt(x, y); return [(x - y) * 16, (x + y) * 8 - h * 8]; }
+function unitScreen(x, y) { const h = isWater(TM[(x | 0) * N + (y | 0)]) ? 0 : hAt(x, y), [a, b] = prj(x, y); return [a, b - h * 8]; }
 { const [sx, sy] = unitScreen(me.x, me.y); cam.x = Q.has('cx') ? +Q.get('cx') : sx; cam.y = Q.has('cy') ? +Q.get('cy') : sy; }
 // ---------- luz e cor (paleta 12 bits) ----------
 function q4(v) { return Math.max(0, Math.min(15, Math.round(v * 15))); }
@@ -2169,76 +2189,47 @@ function draw() {
   if (cenaPronto) { npcComporta(now); cenaPasso(); }
   const naSalaChefe = dgPronto ? dgQuadro(now) : false;
   const wm = TIT && TIT.on && !TIT.jogando ? TIT.hora : worldMin(); const day = Math.floor(wm / DAYMIN); const tm = ((wm % DAYMIN) + DAYMIN) % DAYMIN; const dk0 = darkness(tm); let dk = scene.fx === 'genjutsu' ? 0 : aoAr() ? dk0 : 0.12 + dk0 * 0.72; if (dgPronto && scene.dg && dgEscuro()) dk = Math.max(dk, 0.9);
-  stepPlayer(dt); combateQuadro(now, dt); nevoaQuadro(); acoesPasso(dt); VTELA.length = 0;
-  if (cam.follow && me.c) { const [sx, sy] = unitScreen(me.x, me.y); cam.x += (sx - cam.x) * Math.min(1, dt * 6); cam.y += (sy - cam.y) * Math.min(1, dt * 6); }
-  const sk = fxSacode(now); const vl = Math.round(cam.x - W / 2) + sk[0], vt = Math.round(cam.y - HH / 2) + sk[1], vr = vl + W, vb = vt + HH;
-  ctx.setTransform(1, 0, 0, 1, -vl, -vt);
-  ctx.fillStyle = aoAr() ? '#8ab8d8' : '#07090f'; ctx.fillRect(vl, vt, W, HH);
+  passoGiro(now); stepPlayer(dt); combateQuadro(now, dt); nevoaQuadro(); acoesPasso(dt); VTELA.length = 0;
+  if (cam.follow && me.c && !GVOLTA) { const [sx, sy] = unitScreen(me.x, me.y); cam.x += (sx - cam.x) * Math.min(1, dt * 6); cam.y += (sy - cam.y) * Math.min(1, dt * 6); }
+  const sk = fxSacode(now), tj = CFG.calmo ? 0 : P3.treme; const vl = Math.round(cam.x - W / 2) + sk[0] + Math.round((Math.random() - .5) * 2 * tj), vt = Math.round(cam.y - HH / 2) + sk[1] + Math.round((Math.random() - .5) * tj), vr = vl + W, vb = vt + HH;
+  ctxTopo.setTransform(1, 0, 0, 1, 0, 0); ctxTopo.clearRect(0, 0, W, HH); ctxTopo.setTransform(1, 0, 0, 1, -vl, -vt);
+  P3.comeca({ vl, vt, w: W, h: HH, zoom, k: GIRO, ang: GANG, fundo: aoAr() ? '#8ab8d8' : '#07090f', now, chuva: aoAr() && /chuva|tempestade/.test(climaCena().tp), brilho: aoAr() && climaCena().tp === 'sol' ? Math.max(0, 1 - dk * 3) : 0, leve: CFG.leve }); ctx = P3.baixo.g;
   GJR.length = 0; if (scene.fx === 'genjutsu') gjChao(vl, vt, now); else if (GJ.popSc) GJ.popSc = null;
   const items = []; const unitsAt = new Map();
   const wf = Math.floor(now / 140) % 8, ff = Math.floor(now / 220) % 4, gf = Math.floor(now / 700) % 2;
   // ---- chão ----
-  if (CHAO_ON) chaoQuadro(items, vl, vt, vr, vb, wf, ff, gf); else {
-    const dmin = Math.max(0, Math.floor((vt - 24) / 8) - 1), dmax = Math.min(2 * N - 2, Math.ceil((vb + 100 * 8) / 8) + 1);
-    for (let d = dmin; d <= dmax; d++) {
-      const xs = Math.max(0, d - (N - 1), Math.floor((d + (vl - 40) / 16) / 2)), xe = Math.min(N - 1, d, Math.ceil((d + (vr + 40) / 16) / 2));
-      for (let x = xs; x <= xe; x++) {
-        const y = d - x, i = x * N + y, h = HM[i], t = TM[i]; if (t >= 98 || t === 25) continue;
-        const wx = (x - y) * 16, wy = d * 8 - h * 8;
-        if (wy - 120 > vb) continue;
-        const tree = (t === 9 || t === 34) && !ocultoDe(scene)[i] ? treeAt(x, y) : null;
-        if (tree) { const it = mkItem(tree, 0, x, y, 1, 1, wx, wy, false, d + 0.5); it.tree = 1; items.push(it); }
-        if (wy > vb + 2) continue;
-        const hr = x + 1 < N ? HM[i + N] : 0, hl = y + 1 < N ? HM[i + 1] : 0;
-        if (wy + 16 + Math.max(h - hr, h - hl, 0) * 8 < vt) continue;
-        const fk = FK[t];
-        if (hr < h) { const fs = FACE[fk + 'dir']; for (let k = 0; k < h - hr; k++) blit(ctx, fs[(k + x) % fs.length], fk === 'agua' ? ff : 0, wx, wy + 8 * k); }
-        if (hl < h) { const fs = FACE[fk + 'esq']; for (let k = 0; k < h - hl; k++) blit(ctx, fs[(k + y) % fs.length], fk === 'agua' ? ff : 0, wx, wy + 8 * k); }
-        if (t === 15 || t === 16) {
-          blit(ctx, WATER[t === 15 ? 0 : 1][(x & 1) + 2 * (y & 1)], wf, wx, wy);
-          if (x > 0 && !isWater(TM[i - N]) && HM[i - N] > h) blit(ctx, FOAM.nw, ff, wx, wy);
-          if (y > 0 && !isWater(TM[i - 1]) && HM[i - 1] > h) blit(ctx, FOAM.ne, ff, wx, wy);
-          if (x + 1 < N && !isWater(TM[i + N]) && HM[i + N] > h) blit(ctx, FOAM.se, ff, wx, wy);
-          if (y + 1 < N && !isWater(TM[i + 1]) && HM[i + 1] > h) blit(ctx, FOAM.sw, ff, wx, wy);
-        } else {
-          const v = TE[t]; const te = v[(t === 30 ? h32(x >> 2, y >> 2, 5) : h32(x, y, 1)) % v.length]; blit(ctx, te, te[7] > 1 ? wf : 0, wx, wy);      // horta: um canteiro de cada verdura; arrozal: a água brilha
-          if (FRG[t]) {
-            if (x > 0 && TM[i - N] <= 1 && HM[i - N] === h) blit(ctx, FRINGE.nw, 0, wx, wy);
-            if (y > 0 && TM[i - 1] <= 1 && HM[i - 1] === h) blit(ctx, FRINGE.ne, 0, wx, wy);
-            if (x + 1 < N && TM[i + N] <= 1 && HM[i + N] === h) blit(ctx, FRINGE.se, 0, wx, wy);
-            if (y + 1 < N && TM[i + 1] <= 1 && HM[i + 1] === h) blit(ctx, FRINGE.sw, 0, wx, wy);
-          }
-          if (t === 2) items.push({ bx0: x, by0: y, bx1: x + 1, by1: y + 1, rx0: wx - 16, ry0: wy - 8, rx1: wx + 16, ry1: wy + 24, depth: d + 0.5, grass: x * N + y, draw() { if (!grassCovered.has(this.grass)) { blit(ctx, GA[0], gf, wx, wy); blit(ctx, GA[1], gf, wx, wy); } else blit(ctx, GA[0], gf, wx, wy); } });
-        }
-        if (ovMask[i]) ovTile(i, wx, wy);
-      }
-    }
-  }
+  P3.chao(); const luzJ = []; P3.anima(now, luzJ);
+  if (!GVOLTA) { for (const c in OV) for (const i of OV[c].keys()) { if (!ovMask[i] || c !== ovPrim(i)) continue; const x = (i / N) | 0, y = i % N, [wx, wy] = tw(x, y, HM[i]); if (wx + 20 < vl || wx - 20 > vr || wy > vb + 2 || wy + 24 < vt) continue; ovTile(i, wx, wy); } }
   fxChao(now); combateChao(now);
+  P3.baixo.usado = scene.fx === 'genjutsu' || combatePronto && (combateAqui() || tec.aberto || !!sel || Object.values(OV).some(m => m.size)) || DEC.length > 0 || PRIM.length > 0 || NVA.some(f => !f.alt);
   nevoaPasse(0, vl, vt, now);                                           // névoa rasteira: cobre o chão, fica por baixo de tudo o que está de pé
   // ---- objetos estáticos ----
-  const gx0 = Math.floor((vt / 8 + vl / 16) / 2) - 20, gx1 = Math.ceil(((vb + 400) / 8 + vr / 16) / 2) + 20;
-  const gy0 = Math.floor((vt / 8 - vr / 16) / 2) - 20, gy1 = Math.ceil(((vb + 400) / 8 - vl / 16) / 2) + 20;
-  const lights = [];
+  const [gx0, gy0, gx1, gy1] = P3.janela(20, 400).map(Math.floor);
+  const lights = luzJ; ctx = P3.meio.g;
+  const doFogo = !(CENAS[scene.id] && CENAS[scene.id].pais); const [mex, mey] = unitScreen(me.x, me.y), mr = [mex - 10, mey - 30, mex + 10, mey], meuS = mey / 8 + (me.c ? hEff(me.x | 0, me.y | 0) : 0), tapa = (x0, y0, x1, y1, s) => !!me.c && s > meuS && x0 < mr[2] && x1 > mr[0] && y0 < mr[3] && y1 > mr[1] && y1 > mr[1] + 6;
+  for (const b of P3.visiveis) {
+    for (const [x, y, h, e] of b.arv) { const nm = P3.nomeDe.get(e); if (nm && P3.temArvore(nm)) { P3.arvore(nm, x, y, h, now, { tapa }); continue; } const [wx, wy] = tw(x, y, h), rx0 = wx - e[5], ry0 = wy - e[6], fw = e[3] / e[7]; if (rx0 > vr || rx0 + fw < vl || ry0 > vb || ry0 + e[4] < vt) continue; const c = girado(x + .5, y + .5); P3.objeto(e, 0, wx, wy, false, c[0], c[1], 1, 1, h, { alfa: tapa(rx0, ry0, rx0 + fw, ry0 + e[4], c[0] + c[1]) ? .45 : 1 }); }
+    for (const i of b.capim) { const x = (i / N) | 0, y = i % N, [wx, wy] = tw(x, y, HM[i]); if (wx + 40 < vl || wx - 40 > vr || wy > vb + 2 || wy + 24 < vt) continue; const c = girado(x + .5, y + .5), s = c[0] + c[1]; P3.figura(GA[0], gf, wx, wy, s - .9, HM[i], false); P3.figura(GA[1], gf, wx, wy, s + .9, HM[i], false); }
+  }
+  if (!scene.outdoor) P3.poeParedes({ explorado: DGV.on ? dgExpl : null });
   for (let cx = Math.max(0, (gx0 / CH) | 0); cx <= Math.min(NC - 1, (gx1 / CH) | 0); cx++) for (let cy = Math.max(0, (gy0 / CH) | 0); cy <= Math.min(NC - 1, (gy1 / CH) | 0); cy++) {
     for (const id of chunks[cx * NC + cy]) {
-      const o = OB[id]; if (DGV.on && !dgExpl(o.x, o.y)) continue; if (o.arv && ocultoDe(scene)[o.x * N + o.y]) continue; const [wx, wy] = tw(o.x, o.y, o.h); const e = o.e; const fw = e[3] / e[7];
-      const rx0 = wx - e[5], ry0 = wy - e[6];
+      const o = OB[id]; if (DGV.on && !dgExpl(o.x, o.y)) continue; if (P3.ehParede(o.name)) continue; if (P3.temEstatua(o.name)) { P3.estatua(o, tapa); continue; } if (o.arv && P3.temArvore(o.name)) { P3.arvore(o.name, o.x, o.y, o.h, now, { tapa }); continue; } if (doFogo && P3.temCasa(o.name)) { const c = P3.casa(o, me.c ? [mr, meuS] : null); if (!c) continue; const [X, Y, q, sc] = c; if (dk > .02) for (const l of q.luzes) P3.clareia(X + l[0], Y + l[1], 26, 1, sc + l[2] / 16); if (dk > .3 && tm > 1050 || tm < 330) { if (h32(id, day, 9) % 4 !== 0 && (tm < 1380 && tm > 330 || h32(id, day, 10) % 5 === 0)) for (const w of q.janelas) P3.clareia(X + w[0], Y + w[1], 12, .95, sc + w[2] / 16); } for (const f of q.fumaca) smoke(X + f[0], Y + f[1], id, now); if (q.poleiro && o.ex && o.ex.kind === 'predio' && !/portao/.test(o.name) && h32(id, 5, 5) % 7 === 0 && dk < .6) perched(o, X + q.poleiro[0], Y + q.poleiro[1], now); continue; } const V = P3.ancora(o), { e, wx, wy } = V; const fw = e[3] / e[7];
+      const rx0 = V.vira ? wx - (fw - e[5]) : wx - e[5], ry0 = wy - e[6];
       if (rx0 > vr || rx0 + fw < vl || ry0 > vb || ry0 + e[4] < vt) continue;
-      const bx = o.bx || 0, by = o.by || 0; const it = mkItem(e, 0, o.x + bx, o.y + by, o.fx, o.fy, wx, wy, false, o.x + bx + o.y + by + (o.fx + o.fy) / 2);
-      it.obj = o; items.push(it);
-      const vt0 = ventoDe(o); if (vt0) it.draw = () => blitVento(ctx, e, wx, wy, now, (o.x * 0.37 + o.y * 0.23), vt0);
-      if (o.name === 'rosto_obrapy') it.draw = () => desenhaObra(e, wx, wy, now, tm);
-      if (TM[o.x * N + o.y] === 25) GJR.push([e, 0, wx, wy, false, wy + 4 * (o.fx + o.fy), true]);
-      const ex = o.ex;
+      const vt0 = ventoDe(o); let vento = null; if (vt0) { const ph = o.x * 0.37 + o.y * 0.23, sv = Math.sin(now / 1250 + ph) * vt0 * (0.55 + 0.45 * Math.sin(now / 5300 + ph * 0.37)); vento = [Math.round(sv), Math.round(sv * 0.45)]; if (!vento[0] && !vento[1]) vento = null; }
+      if (o.name === 'rosto_obrapy' && !GIRO) items.push({ bx0: o.x, by0: o.y, bx1: o.x + o.fx, by1: o.y + o.fy, rx0, ry0, rx1: rx0 + fw, ry1: ry0 + e[4], depth: 0, draw: () => desenhaObra(e, wx, wy, now, tm) });
+      else P3.objeto(e, 0, wx, wy, V.vira, V.c[0], V.c[1], V.fx, V.fy, o.h, { vento, alfa: tapa(rx0, ry0, rx0 + fw, ry0 + e[4], V.c[0] + V.c[1]) ? .45 : 1 });
+      const ex = e[8] || o.ex, lx = q => V.vira ? rx0 + fw - q : rx0 + q;
       if (ex) {
-        for (const L of ex.lights) lights.push([rx0 + L[0], ry0 + L[1], 28, 1]);
-        if (ex.windows.length && dk > 0.3 && tm > 1050 || tm < 330) { if (h32(id, day, 9) % 4 !== 0 && (tm < 1380 && tm > 330 || h32(id, day, 10) % 5 === 0)) for (const w of ex.windows) lights.push([rx0 + w[0], ry0 + w[1], 12, 0.95]); }
-        for (const s of ex.smoke) smoke(rx0 + s[0], ry0 + s[1], id, now);
+        for (const L of ex.lights || []) lights.push([lx(L[0]), ry0 + L[1], 28, 1]);
+        if ((ex.windows || []).length && dk > 0.3 && tm > 1050 || tm < 330) { if (h32(id, day, 9) % 4 !== 0 && (tm < 1380 && tm > 330 || h32(id, day, 10) % 5 === 0)) for (const w of ex.windows || []) lights.push([lx(w[0]), ry0 + w[1], 12, 0.95]); }
+        for (const s of ex.smoke || []) smoke(lx(s[0]), ry0 + s[1], id, now);
         if (ex.kind === 'predio' && h32(id, 5, 5) % 7 === 0 && dk < 0.6) perched(o, rx0 + fw / 2, ry0, now);
       } else if (o.name === 'arv:lanterna_pedra_0') lights.push([wx, wy - 12, 22, 1]);
     }
   }
+  P3.acende(lights);
   if (cenaPronto) cenaQuadro(items, lights, vl, vt, vr, vb, now, dk);                    // objetos de cena: baús, armadilhas achadas, fogueiras
   if (dgPronto) dgLuzes(lights);
   // ---- aldeões ----
@@ -2261,7 +2252,7 @@ function draw() {
   for (let i = 0; i < AMB.length; i++) {
     const [k, ax, ay, r] = AMB[i]; if (ax < tx0 - 10 || ax > tx1 + 10 || ay < ty0 - 10 || ay > ty1 + 10) continue;
     if (k === 'bando' || k === 'borboleta' || k === 'vagalume' || k === 'petala') continue;
-    if (k === 'vapor') { const [sx, sy] = unitScreen(ax, ay); smoke(sx, sy + 4, i, now); continue; }
+    if (k === 'vapor') { if (P3.pertoDaQueda(ax, ay)) continue; const [sx, sy] = unitScreen(ax, ay); smoke(sx, sy + 4, i, now); continue; }
     if (k === 'cardume' || k === 'peixao') { cardume(items, i, k, ax, ay, r, now); continue; }
     const water = k === 'pato' || k === 'carpa';
     const rw = water ? faixaAgua(i, ax, ay, r, k === 'carpa' ? 0.3 : 0.45) : r; if (!rw) continue;
@@ -2297,16 +2288,13 @@ function draw() {
   grassCovered.clear(); for (const k of unitsAt.keys()) grassCovered.add(k);
   if (GJR.length) gjReflexos();
   fxItens(items, now);
-  const sorted = sortItems(items);
-  let seenMe = false; const [mex, mey] = unitScreen(me.x, me.y); const mr = [mex - 10, mey - 30, mex + 10, mey];
-  for (const it of sorted) {
-    if (it.isMe) { seenMe = true; it.draw(); continue; }
-    if (seenMe && (it.obj || it.tree) && it.rx0 < mr[2] && it.rx1 > mr[0] && it.ry0 < mr[3] && it.ry1 > mr[1] && it.ry1 > mr[1] + 6) { ctx.globalAlpha = 0.45; it.draw(); ctx.globalAlpha = 1; }
-    else it.draw();
-  }
+  for (const [q, m] of P3.clones) if (q.pu) { const U = P3.unidade(q.pu.e, { id: null }, q.x, q.y, 1, 0, false, now, false, undefined); if (U.b) { U.an = m.an; U.i = m.i; const f = P3.olha(m.olha[0], m.olha[1]); U.v = f.frente ? 'f' : 'c'; U.vira = f.frente ? !f.dir : f.dir; U.P = m; P3.gente(U, q.x, q.y, {}); } }
+  const usa = (g, f) => { const c = ctx; ctx = g; try { f(); } finally { ctx = c; } };
+  for (const it of items) { if (it.g3) P3.gente(it.g3.U, it.g3.x, it.g3.y, Object.assign(it.g3.o, it.alfa3 ? { alfa: it.alfa3 } : null)); else P3.rascunho(it, usa); if (it.g3 && it.g3.extra) P3.rascunho(Object.assign({}, it, { draw: it.g3.extra, fr3: it.g3.atras ? -3 : 1 }), usa); }
   if (scene.fx === 'genjutsu') gjParticulas(now);
   if (climaPronto) climaDesenha(now, vl, vt);                           // tempestade de areia e miragens
   // ---- céu: pássaros, borboletas, fumaça ----
+  P3.meio.usado = overlays.length > 0 || climaPronto || scene.fx === 'genjutsu' || VOO.length > 0 || NVA.some(f => f.alt) || (ac.voo && aoAr()) || AMB.length > 0 || dk > .35;
   for (const f of overlays) f(); overlays.length = 0;
   if (dk < 0.7) for (let i = 0; i < AMB.length; i++) { const a = AMB[i]; if (a[0] !== 'bando') continue; flock(i, a[1], a[2], a[3], now); }
   if (tm > 420 && tm < 1080) for (let i = 0; i < AMB.length; i++) { const a = AMB[i]; if (a[0] !== 'borboleta') continue; if (a[1] < tx0 || a[1] > tx1 || a[2] < ty0 || a[2] > ty1) continue;
@@ -2330,20 +2318,9 @@ function draw() {
         if (((now / 400 + i * 1.7) % 3) > 1.6) continue; const t = now / 1000 + i; const [sx, sy] = unitScreen(a[1] + Math.sin(t * 0.4 + i) * 2, a[2] + Math.cos(t * 0.3 + i) * 2);
         const X = Math.round(sx - vl), Y = Math.round(sy - vt - 8 - Math.sin(t) * 4); if (X > 0 && Y > 0 && X < W && Y < HH) { light[Y * W + X] = 255; ctx.fillStyle = '#ef8'; ctx.fillRect(X + vl, Y + vt, 1, 1); } }
     }
-    const img = ctx.getImageData(0, 0, W, HH); const u = new Uint32Array(img.data.buffer);
-    const sf = dk * 8, si = Math.min(7, Math.floor(sf)); const A = STEPS[si], B = STEPS[si + 1], f = sf - si;
-    const nightish = dk > 0.35, LN = LUT.dim, LL = LUT.lit;
-    for (let y = 0, p = 0; y < HH; y++) { const by = (y & 3) * 4; for (let x = 0; x < W; x++, p++) {
-      const c = u[p]; const idx = ((c & 0xf0) << 4) | ((c >> 8) & 0xf0) | ((c >> 20) & 0x0f); const b = BAY[by + (x & 3)];
-      const L = nightish ? light[p] : 0;
-      if (L) { const v = L / 255 * dk; if (v < 0.5) u[p] = (b < v * 2 ? LN : (b < f ? B : A))[idx]; else u[p] = (b < (v - 0.5) * 2 ? LL : LN)[idx]; }
-      else u[p] = (b < f ? B : A)[idx];
-    } }
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.putImageData(img, 0, 0);
   }
-  if (scene.fx === 'genjutsu') { const img = ctx.getImageData(0, 0, W, HH); const u = new Uint32Array(img.data.buffer); const G = (scene.tema || 'espiral') === 'espiral' ? LUT.gen : LUT.day;
-    for (let p = 0; p < u.length; p++) { const c = u[p]; u[p] = G[((c & 0xf0) << 4) | ((c >> 8) & 0xf0) | ((c >> 20) & 0x0f)]; }
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.putImageData(img, 0, 0); if (scene.tema === 'demonio') gjPos(now); }
+  P3.termina({ dk, noite: dk > 0.35, luz: light, gen: scene.fx === 'genjutsu' ? ((scene.tema || 'espiral') === 'espiral' ? 2 : 1) : 0, livre: scene.fx === 'genjutsu', calmo: CFG.calmo, leve: CFG.leve, sol: aoAr() && climaCena().tp === 'sol' && !climaCena().ar ? Math.max(0, Math.min(1, (tm - 390) / 90, (1050 - tm) / 60)) : 0 });
+  ctx = ctxTopo; if (scene.fx === 'genjutsu' && scene.tema === 'demonio') gjPos(now);
   ctx.setTransform(1, 0, 0, 1, -vl, -vt); if (dgPronto) dgNevoaDesenha(vl, vt, vr, vb);
   if (naSalaChefe) { ctx.fillStyle = 'rgba(120,24,14,.12)'; ctx.fillRect(vl, vt, W, HH); }
   fxDesenha(now); combateTopo(now); nevoaTopo(now); acoesTopo(now); animTopo(now); if (cenaPronto) cenaTopo(now); if (extrasPronto) extrasTopo(now);
@@ -2392,7 +2369,22 @@ function desenhaObra(e, wx, wy, now, tm) {
     if (bate) { ctx.fillStyle = '#aab'; for (let i = 0; i < 3; i++) ctx.fillRect(Math.round(sx + (k ? -8 : 6) + ((i * 7 + ((now / 60) | 0)) % 5) - 2), Math.round(sy - 15 + ((((now / 45) | 0) + i * 4) % 8)), 1, 1); } });
   const s3 = E('aldeao12_anda_frente'); if (s3) { const u = (now / 9000) % 2, v = u < 1 ? u : 2 - u; blit(ctx, s3, ((now / 130) | 0) % s3[7], x0 + 30 + v * 130, wy + 14, u >= 1); }   // um terceiro carregando pedra pela laje
 }
+function ovPrim(i) { for (const c in OV) if (OV[c].has(i)) return c; return ''; }
 function pushUnit(items, unitsAt, e, x, y, dx, dy, mv, t, side, flipOverride, isPlayer) {
+  if (P3 && e && !((NVOC.length || DGV.on) && nevoaEsconde(x, y))) return pushUnit3(items, unitsAt, e, x, y, dx, dy, mv, t, side, flipOverride);
+}
+// a mesma unidade, agora de pé no palco 3D: os ninjas são os bonecos do Provador, o resto usa o sprite da Mesa
+function pushUnit3(items, unitsAt, e, x, y, dx, dy, mv, t, side, flipOverride) {
+  const id = PU.id; PU.id = null; const U = P3.unidade(e, Object.assign({}, PU, { id }), x, y, dx, dy, mv, t, side, flipOverride), ti = (x | 0) * N + (y | 0), agua = isWater(TM[ti]) && !PU.alt, alt = PU.alt ? PU.alt + Math.round(Math.sin(t / 400 + x) * 2) : 0; let [sx, sy] = unitScreen(x, y);
+  const fw = e[3] / e[7], quadro = PU.fr != null ? PU.fr % e[7] : mv ? Math.floor(t / (PU.run ? 80 : 130)) % e[7] : Math.floor(t / 600) % e[7], jx = (PU.jx || 0) + (PU.ex || 0), jy = PU.ey || 0, fl = PU.flash, tom = PU.tom, au = PU.aura, cd = PU.caudas;
+  if (TM[ti] === 2) unitsAt.set(ti, 1); const cx0 = sx + jx, cy0 = sy + jy, base = { bx0: x - 0.3, by0: y - 0.3, bx1: x + 0.3, by1: y + 0.3, rx0: cx0 - 24, ry0: cy0 - 52, rx1: cx0 + 24, ry1: cy0 + 6, depth: x + y };
+  if (alt) { VOO.push(Object.assign(base, { draw() { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(Math.round(cx0) - 5, Math.round(cy0) - 1, 11, 2); if (!P3.gente2d(ctx, U, cx0, cy0 - alt, { tom })) blit(ctx, U.e, quadro, cx0, cy0 - alt, U.vira); } })); return; }
+  const g3 = { U, x, y, o: { jx, jy, quadro, flash: fl, tom, afunda: PU.afunda, deit: PU.deit, agua: agua && !side, alfa: PU.cinza ? 0.55 : 1 } };
+  if (au && !PU.deit) { g3.atras = 1; const e2 = U.e || e; g3.extra = () => auraBijuu(e2, quadro, cx0, cy0, U.vira, au, cd, t); base.rx0 -= 24; base.rx1 += 24; if (!tom && au >= 2) g3.o.cor2 = 1; }
+  if (PU.afunda) g3.extra = () => { const X = Math.round(cx0), Y = Math.round(cy0), f = Math.floor(t / 300) % 4; ctx.globalAlpha = 0.5; ctx.fillStyle = '#322'; ctx.fillRect(X - 6, Y - 1, 13, 3); ctx.globalAlpha = 1; ctx.fillStyle = '#a97'; ctx.fillRect(X - 5, Y, 3, 1); ctx.fillRect(X + 3, Y, 3, 1); ctx.fillStyle = '#cb9'; ctx.fillRect(X - 6 + f, Y + 1, 2, 1); ctx.fillRect(X + 4 - f, Y - 1, 2, 1); };
+  items.push(Object.assign(base, { g3, draw() {} }));
+}
+function pushUnitAntigo(items, unitsAt, e, x, y, dx, dy, mv, t, side, flipOverride, isPlayer) {
   if (!e || ((NVOC.length || DGV.on) && nevoaEsconde(x, y))) return; const ti = (x | 0) * N + (y | 0); const onWater = isWater(TM[ti]) && !PU.alt; const alt = PU.alt ? PU.alt + Math.round(Math.sin(t / 400 + x) * 2) : 0, aga = PU.aga, deit = PU.deit && !PU.alt;
   let [sx, sy] = unitScreen(x, y); const fw = e[3] / e[7];
   const frame = PU.fr != null ? PU.fr % e[7] : mv ? Math.floor(t / (PU.run ? 80 : 130)) % e[7] : Math.floor(t / 600) % e[7];
@@ -2609,9 +2601,9 @@ function clickWorld(wx, wy) {
   const pb = naCobertura ? null : hitPortalBuilding(wx, wy);
   if (pb) { if ((me.x | 0) === pb.x && (me.y | 0) === pb.y) { goScene(pb); return; }
     const p = astar(me.x | 0, me.y | 0, pb.x, pb.y); if (p && p.length) { me.path = p; cam.follow = true; sendPresence(); } return; }
-  let best = null, bd = -1;
-  for (let h = 0; h <= 100; h++) { const yy = wy + h * 8; const fx = (yy / 8 + wx / 16) / 2, fy = (yy / 8 - wx / 16) / 2; const x = Math.floor(fx), y = Math.floor(fy);
-    if (x < 0 || y < 0 || x >= N || y >= N) continue; if (hEff(x, y) === h && x + y > bd) { bd = x + y; best = [x, y]; } }
+  let best = null, bd = -1e9;
+  for (let h = 0; h <= 100; h++) { const yy = wy + h * 8; const [fx, fy] = invPrj(wx, yy); const x = Math.floor(fx), y = Math.floor(fy);
+    if (x < 0 || y < 0 || x >= N || y >= N) continue; if (hEff(x, y) === h && yy > bd) { bd = yy; best = [x, y]; } }
   if (!best) return; const goal = nearestWalkable(best[0], best[1], 7); if (!goal) return;
   const p = astar(me.x | 0, me.y | 0, goal[0], goal[1]);
   if (p && p.length) { me.path = p; cam.follow = true; sendPresence(); }
@@ -2621,12 +2613,13 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); const st = 40 / zoom * 4;
   if (k === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) { abrePainel($('dados').hidden); e.preventDefault(); return; }
   if (k === ' ') { cam.follow = true; e.preventDefault(); }
-  if (k === 'm') { const el = document.getElementById('mm'); el.style.display = el.style.display === 'none' ? '' : 'none'; }
+  if (k === 'm' && window.HUD) HUD.mini();
   if ('123456'.includes(k) && k) pick(CHARS[+k - 1]);
   if (k === '0' && MESA) pick(null);
   if (k === 'escape') { const c = document.getElementById('convite'); if (c) c.style.display = 'none'; }
   if (['w', 'arrowup'].includes(k)) { cam.follow = false; cam.y -= st; } if (['s', 'arrowdown'].includes(k)) { cam.follow = false; cam.y += st; }
   if (['a', 'arrowleft'].includes(k)) { cam.follow = false; cam.x -= st; } if (['d', 'arrowright'].includes(k)) { cam.follow = false; cam.x += st; }
+  if (k === 'q' && !e.ctrlKey && !e.metaKey) giraCamera(-1); if (k === 'e' && !e.ctrlKey && !e.metaKey) giraCamera(1);
   if (k === '+' || k === '=') setZoom(zoom + 1); if (k === '-') setZoom(zoom - 1);
 });
 // ---------- interface ----------
@@ -2636,7 +2629,7 @@ document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { setClock
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { setClock(+b.dataset.go); if (mesa && mesa.isGM) gmPublish(); });
 $('tada').onclick = () => { opt.tadayou = !opt.tadayou; $('tada').classList.toggle('on', opt.tadayou); };
 $('kino').onclick = () => { opt.kinobori = !opt.kinobori; $('kino').classList.toggle('on', opt.kinobori); };
-$('zin').onclick = () => setZoom(zoom + 1); $('zout').onclick = () => setZoom(zoom - 1);
+$('giraE').onclick = () => giraCamera(-1); $('giraD').onclick = () => giraCamera(1); $('zin').onclick = () => setZoom(zoom + 1); $('zout').onclick = () => setZoom(zoom - 1);
 const chars = $('chars');
 for (const c of CHARS) { if (EXTRAS.includes(c)) continue; const k = document.createElement('canvas'); k.width = 32; k.height = 32; k.title = c[0].toUpperCase() + c.slice(1); const e = E(`${c}_parado_frente`);
   const kc = k.getContext('2d'); kc.imageSmoothingEnabled = false; kc.drawImage(pages[e[0]], e[1], e[2], 32, 32, 0, 0, 32, 32); k.onclick = () => pick(c); k.dataset.c = c; chars.appendChild(k); }
@@ -2661,7 +2654,7 @@ async function pick(c, forca) {
 pick(me.c);
 const mmc = $('mmc'), mx = mmc.getContext('2d'); mx.imageSmoothingEnabled = false;
 mmc.addEventListener('click', e => { const r = mmc.getBoundingClientRect(); const u = (e.clientX - r.left) / r.width * 512, v = (e.clientY - r.top) / r.height * 256;
-  cam.follow = false; cam.x = (u * 4 - 1024) * 16; cam.y = v * 8 * 8; });
+  cam.follow = false; const _p = prj((v * 8 + u * 4 - 1024) / 2, (v * 8 - u * 4 + 1024) / 2); cam.x = _p[0]; cam.y = _p[1]; });
 let lastUi = 0;
 function ui(tm, wm) {
   const now = performance.now(); if (now - lastUi < 200) return; lastUi = now;
@@ -2669,7 +2662,7 @@ function ui(tm, wm) {
   mx.clearRect(0, 0, 512, 256); mx.drawImage(miniImg, 0, 0);
   mx.font = '13px serif'; mx.fillStyle = 'rgba(255,255,255,.85)'; mx.textAlign = 'center';
   for (const [t, x, y] of P.labels) mx.fillText(t, (x - y + 1024) / 4, (x + y) / 8);
-  const vx = (cam.x / 16 + 1024) / 4, vy = cam.y / 64; mx.strokeStyle = '#ffe9a0'; mx.lineWidth = 2; mx.strokeRect(vx - W / 128, vy - HH / 128, W / 64, HH / 64);
+  { mx.strokeStyle = '#ffe9a0'; mx.lineWidth = 2; mx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = invPrj(cam.x + a * W / 2, cam.y + b * HH / 2); mx.lineTo((q[0] - q[1] + 1024) / 4, (q[0] + q[1]) / 8); } mx.closePath(); mx.stroke(); }
   if (scene.outdoor && me.c) { const pu = (me.x - me.y + 1024) / 4, pv = (me.x + me.y) / 8; mx.fillStyle = '#ff5'; mx.beginPath(); mx.arc(pu, pv, 4, 0, 7); mx.fill(); }
   for (const p of peers) { const s = peerPos(p); if (s && s.s === 'vila') { mx.fillStyle = '#7cf'; mx.beginPath(); mx.arc((s.x - s.y + 1024) / 4, (s.x + s.y) / 8, 3.5, 0, 7); mx.fill(); } }
   let lab = '', bd = 70; if (scene.outdoor) for (const [t, x, y] of P.labels) { const d = Math.hypot(x - me.x, y - me.y); if (d < bd) { bd = d; lab = t; } }
@@ -2907,7 +2900,9 @@ function dentro(px, py, a, b, c) {
   const P = [px, py], d1 = s(P, a, b), d2 = s(P, b, c), d3 = s(P, c, a);
   return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
 }
-function desenhaDado(cv, f, v, cor, ang, est) {          // est: '' | 'crit' | 'falha'
+let D3 = null, estiloDado = 'laca'; try { estiloDado = localStorage.getItem('mvila:dados:estilo') || 'laca'; } catch (e) {}
+function desenhaDado(cv, f, v, cor, ang, est, px, material) {          // est: '' | 'crit' | 'falha'
+  if (D3) { const o = D3.retrato(f, v, cor, material || estiloDado, est || '', px || 32); cv.width = cv.height = o.width; cv.getContext('2d').drawImage(o, 0, 0); return cv; }
   const S = DIE; cv.width = S; cv.height = S; const x = cv.getContext('2d'); const img = x.createImageData(S, S), D = img.data;
   const base = rgb(est === 'crit' ? '#e2b54a' : est === 'falha' ? '#676b7b' : cor), B_ = [255, 255, 255], K_ = [14, 11, 20];
   const pal = [mix(base, B_, .45), base, mix(base, K_, .2), mix(base, K_, .36), mix(base, K_, .48), mix(base, K_, .6)], borda = mix(base, K_, .8);
@@ -2993,7 +2988,7 @@ function limpaRolagem(m) {
   const crit = [13, 14, 15, 16].includes(+m.crit) ? +m.crit : 15; const q = m.quem || {};
   const base = m.base != null && Number.isInteger(+m.base) && +m.base >= 0 && +m.base <= 999 ? +m.base : null;
   const aid = typeof m.aid === 'string' && /^(c:[a-z]+|n:[a-z0-9]{1,12})$/.test(m.aid) ? m.aid : null;         // quem o ataque mira (para o combate aéreo)
-  return { id: String(m.id || '').slice(0, 40) || 'r' + Date.now(), k, dados, bonus, alvo, crit, base, aid, ax: k === 'ataque' ? limpaAx(m.ax) : null, sec: m.sec ? 1 : 0, oculta: m.oculta ? 1 : 0, vazia: m.vazia ? 1 : 0, minha: m.minha ? 1 : 0, at: Number.isFinite(+m.at) ? +m.at : Date.now(),
+  return { id: String(m.id || '').slice(0, 40) || 'r' + Date.now(), est: /^[a-z]{3,12}$/.test(m.est || '') ? m.est : 'laca', k, dados, bonus, alvo, crit, base, aid, ax: k === 'ataque' ? limpaAx(m.ax) : null, sec: m.sec ? 1 : 0, oculta: m.oculta ? 1 : 0, vazia: m.vazia ? 1 : 0, minha: m.minha ? 1 : 0, at: Number.isFinite(+m.at) ? +m.at : Date.now(),
     desc: String(m.desc || '').slice(0, 40), quem: { c: CHARS.includes(q.c) ? q.c : null, n: String(q.n || 'Alguém').slice(0, 28), j: String(q.j || '').slice(0, 24), gm: q.gm ? 1 : 0, spr: /^((inimigo[0-3]|aldeao\d{1,2}|crianca\d|b_[a-z0-9_]{2,30}|npc_[a-z0-9_]{2,30})_parado_frente|plantao_parado_frente|caogr[0-2]_senta|cr:[a-z_]+_parado_frente)$/.test(q.spr) ? q.spr : null } };
 }
 
@@ -3029,32 +3024,20 @@ function mostraRolagem(r, opts) {
   mio.appendChild(qn);
   if (segredo) { const dd = document.createElement('div'); dd.className = 'ds'; dd.textContent = (mesa && mesa.isGM) ? 'Mandou uma rolagem para você, mas ela não abriu. Peça para rolar de novo.' : 'Fez uma rolagem que só o mestre vê.'; mio.appendChild(dd); el.classList.add('curta'); }
   else {
-    if (r.desc) { const dd = document.createElement('div'); dd.className = 'ds'; dd.textContent = r.desc; mio.appendChild(dd); }
-    const av = avaliar(r);
-    const conta = document.createElement('div'); conta.className = 'ct'; mio.appendChild(conta);
-    const esc = r.dados.length <= 3 ? 3 : r.dados.length <= 6 ? 2 : 1.5;
-    const cvs = r.dados.map(q => { const c = novoCv('dd'); c.style.width = c.style.height = DIE * esc + 'px'; conta.appendChild(c); return c; });
-    if (r.bonus) { const mc = numeroPixel(novoCv('md'), (r.bonus < 0 ? '-' : '+') + Math.abs(r.bonus), '#5a4f5c'); mc.style.width = mc.width * 3 + 'px'; mc.style.height = 21 + 'px'; conta.appendChild(mc); }
-    const res = document.createElement('div'); res.className = 'rs'; res.textContent = av.res; mio.appendChild(res);
-    const tot = document.createElement('div'); tot.className = 'tt'; const tc = novoCv(); tot.appendChild(tc); el.appendChild(tot);
-    const pintaTotal = () => { numeroPixel(tc, av.total < 0 ? '-' + Math.abs(av.total) : av.total, av.tom === 'crit' ? '#6d4a0c' : '#241e27'); tc.style.width = tc.width * 5 + 'px'; tc.style.height = '35px'; };
-    pintaTotal();                                     // já ocupa o lugar certo; aparece quando os dados param
-    const selo = document.createElement('div'); selo.className = 'selo'; selo.textContent = av.tom === 'crit' ? '大成功' : '大失敗'; el.appendChild(selo);
-    el.classList.add('tom-' + av.tom);
-    const estDado = () => av.tom === 'crit' ? 'crit' : av.tom === 'falha' ? 'falha' : '';
-    const cor = corDe(r.quem);
-    const fim = () => { cvs.forEach((c, i) => { desenhaDado(c, r.dados[i].f, r.dados[i].v, cor, 0, r.k === 'livre' ? '' : estDado()); c.classList.remove('gira'); c.classList.add('pousa'); });
-      el.classList.add('pronto');
-      if (av.tom === 'crit' || av.tom === 'falha') el.classList.add('selou'); };
-    if (reduzMov || document.hidden) fim();          // aba em segundo plano: mostra o resultado direto
-    else { const t0 = performance.now(), dur = 620 + Math.random() * 120, fimT = dur + 120 * (cvs.length - 1);
-      cvs.forEach(c => c.classList.add('gira'));
-      const passo = () => { const t = performance.now() - t0; if (!el.isConnected) return;
-        if (t >= fimT || document.hidden) { fim(); return; }
-        cvs.forEach((c, i) => { if (t < dur + 120 * i) desenhaDado(c, r.dados[i].f, dN(r.dados[i].f), cor, (Math.random() - .5) * 1.4, ''); else if (!c.classList.contains('pousa')) { desenhaDado(c, r.dados[i].f, r.dados[i].v, cor, 0, ''); c.classList.remove('gira'); c.classList.add('pousa'); } });
-        setTimeout(passo, 55); };
-      setTimeout(passo, 0); }                       // começa depois que a tira entra na tela
-    if (!(opts && opts.mudo)) som(av.tom);
+    const av = avaliar(r), cor = corDe(r.quem), estado = r.k !== 'livre' && (av.tom === 'crit' || av.tom === 'falha') ? av.tom : ''; el.classList.add('dado');
+    const cria = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+    const alvo = r.alvo != null && !estado ? '' : '', sub = [r.desc, r.alvo != null ? (r.k === 'ataque' ? 'defesa ' : 'dificuldade ') + r.alvo : ''].filter(Boolean).join(' · ') + alvo; if (sub) mio.appendChild(cria('div', 'ds', sub));
+    const conta = cria('div', 'ct'); mio.appendChild(conta); const n = r.dados.length, tam = n <= 3 ? 48 : n <= 6 ? 40 : 32;
+    const vagas = r.dados.map(q => { const s = cria('span', 'vg'); s.style.setProperty('--t', tam + 'px'); if (q.s < 0) conta.appendChild(cria('span', 'mais', '−')); conta.appendChild(s); return s; });
+    if (r.bonus) conta.appendChild(cria('span', 'mais', (r.bonus < 0 ? '−' : '+') + Math.abs(r.bonus)));
+    const res = cria('div', 'rs', av.res); mio.appendChild(res);
+    const tot = cria('div', 'tt'); tot.innerHTML = '<svg viewBox="0 0 120 104" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M92 13C66 2 26 6 13 34c-13 30 8 60 44 63 33 3 57-18 55-46C110 27 88 9 58 10"/></svg>'; const nt = cria('b', '', (av.total < 0 ? '−' : '') + Math.abs(av.total)); tot.appendChild(nt); el.appendChild(tot);
+    el.appendChild(cria('div', 'selo', av.tom === 'crit' ? '大成功' : '大失敗')); el.classList.add('tom-' + av.tom);
+    const parou = i => { const s = vagas[i]; if (!s || s.firstChild) return; s.appendChild(desenhaDado(novoCv(), r.dados[i].f, r.dados[i].v, cor, 0, '', tam, r.est)); requestAnimationFrame(() => s.classList.add('tem')); setTimeout(() => s.classList.add('tem'), 60); };
+    let acabou = false; const fim = () => { if (acabou) return; acabou = true; vagas.forEach((s, i) => parou(i)); el.classList.add('pronto'); if (estado) { el.classList.add('selou'); setTimeout(() => vagas.forEach((s, i) => { if (s.firstChild) desenhaDado(s.firstChild, r.dados[i].f, r.dados[i].v, cor, 0, estado, tam, r.est); }), 420); } };
+    const mudo = !!(opts && opts.mudo), dura = !reduzMov && !document.hidden && D3 && D3.rola({ id: r.id, dados: r.dados, cor, estilo: r.est, estado, meu: own, mudo: mudo || !somOn, parou, fim });
+    if (dura) setTimeout(fim, dura + 900);           // garantia: se a aba dormir no meio, o resultado aparece mesmo assim
+    else { fim(); if (!mudo) som(av.tom); }
   }
   for (const o of rolosEl.children) o.classList.add('velho');
   rolosEl.prepend(el); setTimeout(() => el.classList.add('aberto'), 900);   // garante a tira aberta mesmo se a animação travar
@@ -3081,10 +3064,10 @@ function itemHist(r) {
   if (segredo) { const d = document.createElement('div'); d.className = 'hd'; d.textContent = (mesa && mesa.isGM) ? 'Rolagem para você que não abriu' : 'Rolagem só para o mestre'; li.appendChild(d); return li; }
   const av = avaliar(r);
   if (r.desc) { const d = document.createElement('div'); d.className = 'hd'; d.textContent = r.desc; li.appendChild(d); }
-  const c = document.createElement('div'); c.className = 'hc';
-  for (const q of r.dados.slice(0, 8)) c.appendChild(desenhaDado(novoCv(), q.f, q.v, corDe(r.quem), 0, r.k !== 'livre' && (av.tom === 'crit' || av.tom === 'falha') ? av.tom : ''));
-  const f = document.createElement('span'); f.className = 'hf'; f.textContent = (r.bonus ? sinal(r.bonus) + ' ' : '') + '='; c.appendChild(f);
-  const t = document.createElement('strong'); t.textContent = av.total; c.appendChild(t); li.appendChild(c);
+  const c = document.createElement('div'); c.className = 'hc'; const est = r.k !== 'livre' && (av.tom === 'crit' || av.tom === 'falha') ? av.tom : ''; if (est) li.classList.add('c-' + est);
+  for (const q of r.dados.slice(0, 12)) c.appendChild(desenhaDado(novoCv(), q.f, q.v, corDe(r.quem), 0, est, 32, r.est));
+  if (r.bonus) { const f = document.createElement('span'); f.className = 'hf'; f.textContent = (r.bonus < 0 ? '−' : '+') + Math.abs(r.bonus); c.appendChild(f); }
+  const hl = document.createElement('div'); hl.className = 'hl'; const t = document.createElement('span'); t.className = 'ht'; t.textContent = av.total; hl.append(c, t); li.appendChild(hl);
   if (av.res) { const rs = document.createElement('div'); rs.className = 'hr t-' + av.tom; rs.textContent = av.res; li.appendChild(rs); }
   return li;
 }
@@ -3132,7 +3115,8 @@ function atualizaBotao() {
   dadosCond();
   const m = montar(), b = $('dqRolar'); b.disabled = !m; $('dqDica').hidden = !!m;
   b.querySelector('span').textContent = m ? 'Rolar ' + formula({ dados: m.dados, bonus: m.bonus }) : 'Rolar';
-  b.style.setProperty('--cor', corDe(quemRola())); desenhaDado(b.querySelector('canvas'), m && m.dados[0] ? m.dados[0].f : 8, null, corDe(quemRola()), 0, '');
+  b.querySelector('span').textContent = 'Rolar'; const cor = corDe(quemRola()), bj = $('dqBandeja'); b.style.setProperty('--cor', cor); bj.style.setProperty('--cor', cor); bj.disabled = !m; $('dqFo').textContent = m ? formula({ dados: m.dados, bonus: m.bonus }) : 'Escreva os dados';
+  if (D3 && m) D3.bandeja(bj.querySelector('canvas'), m.dados, cor, estiloDado); materiais();
 }
 function setTipo(k) {
   dadosTipo = k; for (const b of pnl.querySelectorAll('[data-k]')) { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }
@@ -3143,10 +3127,11 @@ function rolar() {
   const m = montar(); if (!m) { $('dqExpr').focus(); return; }
   const npcOc = !!(mesa && mesa.isGM && combatePronto && npcs.some(q => q.oc && q.nome === $('dqNome').value.trim()));       // rolando como um inimigo oculto: fica só com o mestre
   const marcada = !!(mesa && $('dqSec').checked), gmOculta = (marcada && mesa.isGM) || npcOc, sec = marcada && !mesa.isGM && !!gmEk;
-  const r = { id: (mesa ? mesa.cid : 'solo') + '-' + Date.now().toString(36) + dN(9999), k: m.k, dados: m.dados.map(q => ({ f: q.f, v: dN(q.f), s: q.s })), bonus: m.bonus,
+  const r = { id: (mesa ? mesa.cid : 'solo') + '-' + Date.now().toString(36) + dN(9999), est: estiloDado, k: m.k, dados: m.dados.map(q => ({ f: q.f, v: dN(q.f), s: q.s })), bonus: m.bonus,
     alvo: m.alvo, crit: m.crit, base: m.base, aid: m.k === 'ataque' ? dadosAid : null, ax: m.k === 'ataque' ? dadosAx : null, desc: $('dqDesc').value.trim().slice(0, 40), quem: quemRola(), at: Date.now(), sec: sec ? 1 : 0, oculta: gmOculta ? 1 : 0 };
+  if (innerWidth <= 900 && !pnl.hidden) abrePainel(false);      // no celular o painel sai da frente da jogada
   const lr = limpaRolagem(r); lr.minha = 1; registra(lr); mostraRolagem(lr, { own: true }); if (npcOc && !marcada) say('Rolagem só sua: esse inimigo está oculto');
-  const corpo = { k: r.k, dados: r.dados, bonus: r.bonus, alvo: r.alvo, crit: r.crit, base: r.base, aid: r.aid, ax: r.ax, desc: r.desc, quem: r.quem, at: r.at };
+  const corpo = { est: r.est, k: r.k, dados: r.dados, bonus: r.bonus, alvo: r.alvo, crit: r.crit, base: r.base, aid: r.aid, ax: r.ax, desc: r.desc, quem: r.quem, at: r.at };
   if (mesa && sec) Mesa.sealTo(gmEk, corpo).then(env => mesa.sendRoll({ sec: 1, quem: r.quem, at: r.at, rid: r.id, env })).catch(() => say('A rolagem ficou só com você: não deu para cifrar para o mestre'));
   else if (mesa && !gmOculta) mesa.sendRoll(Object.assign(corpo, { sec: 0, rid: r.id })).catch(() => {});
   if (m.k === 'ataque') { if (dadosBase != null) usarBase(null); dadosAid = null; dadosAx = null; }
@@ -3157,11 +3142,11 @@ function rolar() {
 }
 // rolagem feita pelo sistema (iniciativa, por exemplo): mesma tira de papel e o mesmo histórico da mesa
 function rolarAuto(o) {
-  const r = { id: (mesa ? mesa.cid : 'solo') + '-' + Date.now().toString(36) + dN(9999), k: o.k || 'livre', dados: o.dados.map(q => ({ f: q.f, v: dN(q.f), s: q.s || 1 })), bonus: o.bonus || 0,
+  const r = { id: (mesa ? mesa.cid : 'solo') + '-' + Date.now().toString(36) + dN(9999), est: estiloDado, k: o.k || 'livre', dados: o.dados.map(q => ({ f: q.f, v: dN(q.f), s: q.s || 1 })), bonus: o.bonus || 0,
     alvo: o.alvo == null ? null : o.alvo, crit: o.crit || 15, base: o.base == null ? null : o.base, ax: o.ax || null, desc: String(o.desc || '').slice(0, 40), quem: o.quem || quemRola(), at: Date.now(), sec: 0, oculta: 0 };
   const lr = limpaRolagem(r); lr.minha = 1; registra(lr); if (!o.quieto) mostraRolagem(lr, { own: true, mudo: o.mudo });
   if (lr.ax && ataquePronto) resolveAtaque(lr);
-  if (mesa && !o.local) mesa.sendRoll({ k: r.k, dados: r.dados, bonus: r.bonus, alvo: r.alvo, crit: r.crit, base: r.base, ax: r.ax, desc: r.desc, quem: r.quem, at: r.at, sec: 0, rid: r.id, quieto: o.quieto ? 1 : 0 }).catch(() => {});   // local: a rolagem de um inimigo oculto fica com o mestre
+  if (mesa && !o.local) mesa.sendRoll({ est: r.est, k: r.k, dados: r.dados, bonus: r.bonus, alvo: r.alvo, crit: r.crit, base: r.base, ax: r.ax, desc: r.desc, quem: r.quem, at: r.at, sec: 0, rid: r.id, quieto: o.quieto ? 1 : 0 }).catch(() => {});   // local: a rolagem de um inimigo oculto fica com o mestre
   return lr;
 }
 // a técnica deixa o ataque pronto no painel: tipo Ataque, precisão de CD, descrição e o dano base que o grau multiplica
@@ -3196,13 +3181,19 @@ for (const b of pnl.querySelectorAll('[data-b]')) b.onclick = () => { $('dqBonus
 for (const b of pnl.querySelectorAll('[data-x]')) b.onclick = () => { $('dqExpr').value = b.dataset.x; atualizaBotao(); };
 for (const id of ['dqBonus', 'dqAlvo', 'dqExpr', 'dqCrit', 'dqNome']) $(id).addEventListener('input', () => { if (id === 'dqNome') dadosQuem(); else atualizaBotao(); });
 pnl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { e.preventDefault(); rolar(); } if (e.key === 'Escape') { abrePainel(false); btn.focus(); } });
-$('dqRolar').onclick = rolar;
+$('dqRolar').onclick = rolar; $('dqBandeja').onclick = rolar;
+for (const b of [$('dqRolar'), $('dqBandeja')]) { b.addEventListener('pointerdown', () => { b.seg = setTimeout(() => D3 && D3.agita(true), 130); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { clearTimeout(b.seg); if (D3) D3.agita(false); }); }
+// material dos dados: cada um escolhe o seu, e a mesa vê
+function materiais() { const box = $('dqEst'); if (!D3) return; const cor = corDe(quemRola()), kk = cor + estiloDado + (materiais.v || 0); if (box.dataset.k === kk) return; box.dataset.k = kk; box.textContent = '';
+  for (const [id, nm] of D3.ESTILOS) { const b = document.createElement('button'); b.type = 'button'; b.title = nm; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', nm); b.setAttribute('aria-checked', id === estiloDado); b.append(desenhaDado(novoCv(), 8, 8, cor, 0, '', 36, id)); b.onclick = () => { estiloDado = id; try { localStorage.setItem('mvila:dados:estilo', id); } catch (e) {} dadosQuem(); }; box.append(b); } }
 $('dqLimpa').onclick = () => { dadosHist = []; guardaHist(); desenhaHist(); };
 $('dqBaseX').onclick = () => usarBase(null);
 const somBtn = $('dqSom'); const pintaSom = () => { somBtn.setAttribute('aria-pressed', somOn); somBtn.title = somOn ? 'Som dos dados ligado' : 'Som dos dados desligado'; somBtn.classList.toggle('off', !somOn); };
 somBtn.onclick = () => { somOn = !somOn; try { localStorage.setItem('mvila:dados:som', somOn ? '1' : '0'); } catch (e) {} pintaSom(); }; pintaSom();
 setTipo('teste'); dadosQuem(); carregaHist();
 dadosPronto = true;
+import('./dados3d.js').then(m => { const audio = () => { if (!somOn) return null; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; } catch (e) { return null; } };
+  D3 = m.criaDados({ audio, saida: saidaSom, calmo: () => reduzMov || CFG.calmo }); const refaz = () => { materiais.v = (materiais.v || 0) + 1; dadosQuem(); desenhaHist(); }; D3.aoMudar(refaz); refaz(); }).catch(e => console.warn('dados 3D indisponíveis, ficam os antigos', e));
 
 // ---------- Efeitos visuais das técnicas: partículas em pixel, cores de 12 bits ----------
 // Cada técnica lançada vira um roteiro (projétil, raio, cone, onda, coluna, explosão...) pintado com o material do
@@ -3259,7 +3250,7 @@ function rngFx(a) { a = (a | 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; l
 const agoraS = () => performance.now() / 1000;
 const easeOut = u => 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 3);
 function hChao(x, y) { const xi = x | 0, yi = y | 0; if (xi < 0 || yi < 0 || xi >= N || yi >= N) return 0; const i = xi * N + yi; return isWater(TM[i]) ? 0 : HM[i]; }
-function telaDe(x, y, z, hb) { return [(x - y) * 16, (x + y) * 8 - (hb === undefined ? hChao(x, y) : hb) * 8 - z]; }
+function telaDe(x, y, z, hb) { const [a, b] = prj(x, y); return [a, b - (hb === undefined ? hChao(x, y) : hb) * 8 - z]; }
 function pt(o) { if (PTS.length >= 2600) return null; o.t = 0; if (o.hb === undefined) o.hb = hChao(o.x, o.y); if (o.s1 === undefined) o.s1 = o.s0; PTS.push(o); return o; }
 function prim(dur, fn, chao) { PRIM.push({ t0: agoraS(), dur, fn, chao }); }
 function luzFx(x, y, z, r, dur) { if (LUZES.length < 14) LUZES.push({ x, y, z, r, t0: agoraS(), dur }); }
@@ -3362,6 +3353,9 @@ function criatura(base, x, y, hb, dx, dy, t, alfa, zx) {      // desenho de tint
 // ---------- roteiros ----------
 function fxTecnica(ev) {
   const F = EFE[ev.ef]; if (!F) return;
+  if (P3) { const un = new Map(unidades().map(u => [u.id, u])), de = posDe(ev.q), d = ev.d || (ev.a && [ev.a[0] - ev.o[0], ev.a[1] - ev.o[1]]) || [1, 0]; let ids = ev.alvos.map(a => [a[0], a[1], a[2]]); if (F.t === 'area' || !ids.length) for (const id of ev.af || []) if (id !== ev.q && !ids.some(a => a[0] === id)) { const u = un.get(id); if (u) ids.push([id, u.x, u.y]); }
+    const nd = me.c && ev.q === 'c:' + me.c ? [me.dx, me.dy] : d, spr = sprDe(ev.q, false, true); const quem = { id: ev.q, x: ev.o[0], y: ev.o[1], dx: ev.d || ev.a || ids.length ? d[0] : nd[0], dy: ev.d || ev.a || ids.length ? d[1] : nd[1], pu: { e: spr } };
+    if (P3.jutsu(ev, quem, ids.map(a => ({ id: a[0], x: a[1], y: a[2] })), { tipo: F.t })) return; }
   const R = { proj: fxProj, orbe: fxProj, raio: fxRaio, flechas: fxFlechas, lanca: fxLanca, ricochete: fxRicochete, coluna: fxColuna, cone: fxCone, onda: fxOnda,
     missil: fxMissil, explosao: fxExplosao, zona: fxZona, nuvem: fxNuvem, barreira: fxBarreira, algema: fxAlgema, meteoros: fxMeteoros, tremor: fxTremor, aura: fxAura,
     arma: fxArma, imergir: fxImergir, lamina: fxLamina, laminas: fxLaminas, neblina: fxNeblina, vacuo: fxVacuo, repelir: fxRepelir, purificar: fxPurificar, prisao: fxPrisao,
@@ -4118,7 +4112,7 @@ function fxItens(items, now) {
   for (const z of zonasVisiveis()) { if (z.s !== scene.id || (z.ef !== 'barreira' && z.ef !== 'rashoumon') || z.g.k !== 'poli') continue;
     const p = z.g.p, A = [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2], B = [(p[2][0] + p[3][0]) / 2, (p[2][1] + p[3][1]) / 2], D = [p[1][0] - p[0][0], p[1][1] - p[0][1]];
     const fatias = [-0.5, -0.375, -0.25, -0.125, 0, 0.125, 0.25, 0.375, 0.5].sort((u, v) => u * (D[0] + D[1]) - v * (D[0] + D[1]));
-    if (!zonaT0.has(z.id)) zonaT0.set(z.id, now - 1e4); const sobe = easeOut((now - zonaT0.get(z.id)) / 380);
+    if (!zonaT0.has(z.id)) zonaT0.set(z.id, now - 1e4); if (z.ef === 'rashoumon' && P3) { P3.portaoZona(z.id, A, B, zonaT0.get(z.id) + 600, now); continue; } const sobe = easeOut((now - zonaT0.get(z.id)) / 380);
     const Lm = Math.hypot(B[0] - A[0], B[1] - A[1]) * M_CASA, H = Math.round(Math.min(44, Math.max(z.ef === 'rashoumon' ? 30 : 8, Lm * 8)) * sobe), pal = MURO[z.el] || MURO.doton, alfa = z.el === 'fuuton' ? 0.55 : z.el === 'ninpou' ? 0.5 : z.el === 'suiton' ? 0.85 : 1;
     const nseg = Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 0.4));
     for (let s = 0; s < nseg; s++) { const u0 = s / nseg, u1 = (s + 1) / nseg, P0 = [A[0] + (B[0] - A[0]) * u0, A[1] + (B[1] - A[1]) * u0], P1 = [A[0] + (B[0] - A[0]) * u1, A[1] + (B[1] - A[1]) * u1];
@@ -4416,12 +4410,13 @@ function condContaTurno(id, inicio) {
   if (!L.length) delete t.cond[id]; if (foram.length) { condMudou(); condAviso(`${nomeDe(id)}: acabou ${foram.join(', ')}`, id); }
 }
 function condFimTurno(id) { if (id) condContaTurno(id, false); }
+const CONFUSO = new Map();
 function condInicioTurno(id) {
   if (!id || !ehMestre()) return; condContaTurno(id, true); condMudou(); if (ferrPronto) fumacaTurno(id); const C = condsDe(id);
   if (C.nv.sangrando > 0 && !C.ef.has('morto')) { const n = 2 * C.nv.sangrando; if (danoEm(id, n)) condAviso(`${nomeDe(id)} sangra: −${n} de Vitalidade`, id); }
   if (C.nv.chamas > 0 && !C.ef.has('morto')) { const n = C.nv.chamas; if (danoEm(id, n)) condAviso(`${nomeDe(id)} sofre o dano contínuo: −${n} de Vitalidade`, id); }
   const sa = [...C.ef].find(k => COND[k].semAcao); if (sa) condAviso(`Vez de ${nomeDe(id)}, que não pode agir: ${nomeCond(sa).toLowerCase()}`, id);
-  else if (C.ef.has('confuso')) { const r = rolarAuto({ k: 'livre', dados: [{ f: 8, s: 1 }], desc: 'Confuso: o que faz neste turno', quem: quemDe(id), local: ocultoId(id) }), v = r.dados[0].v;
+  else if (C.ef.has('confuso')) { const r = rolarAuto({ k: 'livre', dados: [{ f: 8, s: 1 }], desc: 'Confuso: o que faz neste turno', quem: quemDe(id), local: ocultoId(id) }), v = r.dados[0].v; CONFUSO.set(id, v);
     setTimeout(() => condAviso(`${nomeDe(id)} está confuso (${v}): ${v <= 2 ? 'foge' : v <= 4 ? 'ataca a criatura mais próxima' : v <= 6 ? 'não faz nada' : 'age normalmente'}`, id), 900); }
   else if (C.ef.has('tonto')) condAviso(`${nomeDe(id)} está tonto: sem ação de movimento neste turno`, id);
 }
@@ -4853,8 +4848,10 @@ const CAMPOS_N = [['vig', 'Vig', 40], ['vit', 'Vit', 999], ['cha', 'Chakra', 999
 const CAMPOS = [['agi', 'Agi'], ['esp', 'Esp'], ['arte', 'Arte'], ['ini', 'Inic.'], ['cc', 'CC'], ['cd', 'CD'], ['esq', 'ESQ'], ['lm', 'LM']];
 const COR_NPC = '#b9584e';
 const deslocM = st => 10 + Math.ceil((st.agi || 0) / 2);            // metros por ação de movimento
+function deslocDe(id) { const n = id && id.startsWith('n:') && bestPronto ? npcPorId(id) : null, b = n && n.b && bPorId(n.b); return b ? persCalc(bFicha(b, n.nc)).desl : deslocM(statsDe(id)); }
 
 // ---------- estado (do mestre; os jogadores recebem pelo estado assinado) ----------
+var INI = null;                                               // inimigos.js, ligado no fim da página
 let cmb = null, npcs = [], ficha = {}, zonas = [], nevoa = [];
 const nnum = (v, a, b, d) => { if (v === null || v === undefined || v === '') return d; v = Math.round(+v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
 const okId = v => typeof v === 'string' && (/^c:[a-z]+$/.test(v) ? CHARS.includes(v.slice(2)) : /^n:[a-z0-9]{1,12}$/.test(v));
@@ -4872,7 +4869,7 @@ function limpaNpcs(a) {
     out.push(Object.assign({ id: n.id, nome: String(n.nome || 'Inimigo').slice(0, 24), spr: nnum(n.spr, 0, 3, 0), s: okScene(n.s) ? n.s : 'vila', x: r2(+n.x), y: r2(+n.y), oc: n.oc ? 1 : 0, voo: n.voo ? 1 : 0,
       vig: nnum(n.vig, 0, 40, NPC0.vig), vit, va: nnum(n.va, -99, vit, vit), cha, ca: nnum(n.ca, -99, cha, cha), dano: nnum(n.dano, 0, 99, NPC0.dano), def: ['esq', 'ant', 'blo'].includes(n.def) ? n.def : 'esq',
       vis: typeof n.vis === 'string' && /^(inimigo[0-3]|aldeao\d{1,2}|crianca\d|cao\d|caogr\d|gato\d|galinha\d|filhote\d|cr:[a-z_]{3,30}|b_[a-z0-9_]{2,30}|npc_[a-z0-9_]{2,30})$/.test(n.vis) ? n.vis : '',
-      cp: ['p', 'v', 'r', 'g'].includes(n.cp) ? n.cp : 'p', cr: nnum(n.cr, 1, 12, 3), dr: nnum(n.dr, 0, 7, 0), vr: nnum(n.vr, 2, 15, 6), pr: nnum(n.pr, 0, 30, 4), fig: n.fig ? 1 : 0,
+      cp: ['p', 'v', 'r', 'g'].includes(n.cp) ? n.cp : 'p', cr: nnum(n.cr, 1, 12, 3), dr: nnum(n.dr, 0, 7, 0), vr: nnum(n.vr, 2, 15, 6), pr: nnum(n.pr, 0, 30, 4), fig: n.fig ? 1 : 0, gr: /^[a-z0-9]{1,14}$/.test(n.gr || '') ? n.gr : '', es: ['a', 'f', 's'].includes(n.es) ? n.es : '', f2: n.f2 ? 1 : 0,
       rota: Array.isArray(n.rota) ? n.rota.slice(0, 16).filter(okPt).map(q => [Math.floor(+q[0]), Math.floor(+q[1])]) : [], ...(n.b ? { b: String(n.b).slice(0, 30), nc: nnum(n.nc, 1, 20, 4), tat: String(n.tat || '').slice(0, 200) } : {}),
       ...(n.pod && typeof n.pod === 'object' ? { pod: Object.fromEntries(Object.entries(n.pod).filter(([k, v]) => ELEM[k] && Number.isFinite(+v)).slice(0, 6).map(([k, v]) => [k, nnum(v, 1, 10, 1)])) } : {}) }, limpaStats(n, NPC0))); }
   return out;
@@ -4970,7 +4967,9 @@ function unidades() {                                       // todos que estão 
 function controlo(id) { if (!id || /^[kp]:/.test(id)) return false; if (id.startsWith('n:')) return ehMestre(); const c = id.slice(2); if (me.c === c) return true; return ehMestre() && !vivo(c); }
 const entrada = id => cmb && cmb.ordem ? cmb.ordem.find(e => e.id === id) || null : null;
 const combateAqui = () => !!(cmb && cmb.on && cmb.s === scene.id);
-function unidadeAtiva() { if (!cmb || !cmb.on || cmb.r < 1 || (cmb.oc && !ehMestre())) return null; const e = cmb.ordem[cmb.vez]; return e ? e.id : null; }
+function unidadeAtiva() { if (!cmb || !cmb.on || cmb.r < 1 || (cmb.oc && !ehMestre())) return null; const e = cmb.ordem[cmb.vez]; if (!e) return null;
+  if (cmb.gi && e.g && combatePronto && ehMestre() && !(taticoPronto && TAT.ia) && sel && sel !== e.id) { const q = entrada(sel); if (q && q.g === e.g) return sel; }      // iniciativa em grupo: vale o que o mestre tocou
+  return e.id; }
 
 // ---------- inimigos (tokens do mestre) e a animação deles em todas as telas ----------
 const npcAnim = new Map();
@@ -4985,7 +4984,7 @@ function sincNpcs() {
   for (const id of [...npcAnim.keys()]) if (!npcs.some(n => n.id === id)) npcAnim.delete(id);
 }
 function passoNpcs(dt) {
-  for (const a of npcAnim.values()) { a.mv = false; let rem = dt * 4.5;
+  for (const a of npcAnim.values()) { a.mv = !!a.vg; let rem = dt * 4.5;
     while (rem > 0 && a.path.length) { const [tx, ty] = a.path[0]; const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy); a.mv = true;
       if (d < 1e-3) { a.path.shift(); continue; } a.dx = dx; a.dy = dy; if (d <= rem) { a.x = tx; a.y = ty; rem -= d; a.path.shift(); } else { a.x += dx / d * rem; a.y += dy / d * rem; rem = 0; } } }
 }
@@ -4995,6 +4994,7 @@ function desenhaNpcs(items, unitsAt, tagPos, now, vl, vt) {
     const n0 = items.length, v0 = VOO.length, nid = 'n:' + n.id, nmd = n.voo ? 'v' : ''; modoUnidade(nid, nmd, now);
     pushUnit(items, unitsAt, npcSprite(n, nid, mv, front, nmd, now), a.x, a.y, a.dx || 1, a.dy || 1, mv, now + n.spr * 97, false, /^(cao|caogr|gato|galinha|filhote)\d$/.test(n.vis || '') ? !front : undefined, true); const alt = PU.alt; modoPU('');
     if (items.length === n0 && VOO.length === v0) continue;               // escondido pela névoa
+    if (n.oc && !alt) items[items.length - 1].alfa3 = 0.5;
     if (n.oc) { const it = alt ? VOO[VOO.length - 1] : items[items.length - 1], d0 = it.draw.bind(it); it.draw = () => { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.5; d0(); ctx.globalAlpha = ga; }; }   // oculto: o mestre vê esmaecido
     const [sx, sy] = unitScreen(a.x, a.y); tagPos.push([n.nome, (sx - vl) * zoom, (sy - vt - (condDeita(nid) && !alt ? 14 : 31) - alt) * zoom, 'npc' + (n.oc ? ' oc' : '') + (at === 'n:' + n.id ? ' vez' : ''), condTag('n:' + n.id)]); }
   if (at && at.startsWith('c:')) for (const t of tagPos) if (t[0] === at.slice(2)) t[3] = (t[3] ? t[3] + ' ' : '') + 'vez';
@@ -5002,12 +5002,12 @@ function desenhaNpcs(items, unitsAt, tagPos, now, vl, vt) {
 function centroTela() { const g = chaoEm(cam.x, cam.y); return g ? [g[0] | 0, g[1] | 0] : [me.x | 0, me.y | 0]; }
 function novoNpc(oculto) {
   const t = tab(); if (!t) return; const [cx, cy] = centroTela(); const ocup = new Set(unidades().map(u => (u.x | 0) * N + (u.y | 0)));
-  let sp = null; for (let R = 1; R < 9 && !sp; R++) for (let dx = -R; dx <= R && !sp; dx++) for (let dy = -R; dy <= R && !sp; dy++) {
+  let sp = INI ? INI.perto(null, cx, cy, 8) : null; for (let R = 1; R < 9 && !sp; R++) for (let dx = -R; dx <= R && !sp; dx++) for (let dy = -R; dy <= R && !sp; dy++) {
     const x = cx + dx, y = cy + dy; if (walkable(x, y, hEff(x, y)) && !ocup.has(x * N + y)) sp = [x, y]; }
   if (!sp) { say('Não achei um lugar livre perto do centro da tela'); return; }
   let k = 1; while (t.npcs.some(n => n.nome === 'Inimigo ' + k)) k++;
   const n = Object.assign({ id: rid(), nome: 'Inimigo ' + k, spr: (k - 1) % 4, s: scene.id, x: sp[0] + 0.5, y: sp[1] + 0.5, oc: oculto ? 1 : 0, voo: 0 }, NPC0, { va: NPC0.vit, ca: NPC0.cha });
-  t.npcs.push(n); if (t.cmb && t.cmb.on && t.cmb.s === scene.id) t.cmb.ordem.push({ id: 'n:' + n.id, ini: null, b: n.ini, mv: 0 });
+  t.npcs.push(n); entraNpc(n);
   cbAberto = 'n:' + n.id; publicar(true); say(n.nome + (oculto ? ' entrou oculto: só você vê' : ' entrou na cena'));
 }
 function removeNpc(id) {
@@ -5016,14 +5016,18 @@ function removeNpc(id) {
 }
 function moverUnidade(id, x, y, path) {
   const t = tab(); if (!t) return;
-  if (id.startsWith('n:')) { const n = t.npcs.find(q => 'n:' + q.id === id); if (!n) return; n.x = r2(x); n.y = r2(y);
+  if (id.startsWith('n:')) { const n = t.npcs.find(q => 'n:' + q.id === id); if (!n) return; { const q = path && path.length > 1 ? path[path.length - 2] : [n.x, n.y], dx = x - q[0], dy = y - q[1]; if (Math.hypot(dx, dy) > 0.1) n.dr = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8; } n.x = r2(x); n.y = r2(y);
     const a = npcAnim.get(n.id); if (a && path && path.length) { a.path = path.slice(); a.gx = n.x; a.gy = n.y; } }
   else { const c = id.slice(2); if (me.c === c) return; (t.tokens || (t.tokens = {}))[c] = { s: scene.id, x: r2(x), y: r2(y) }; }
   publicar(true);
 }
 
 // ---------- ordem de iniciativa ----------
-function participantes() { return unidades().filter(u => (u.id.startsWith('n:') && !(npcPorId(u.id) || {}).fig) || CHARS.includes(u.id.slice(2))); }
+function entraNpc(n) {                                      // inimigo novo com a luta já aberta: entra na ordem e, se a rodada já corre, com a iniciativa rolada
+  const t = tab(); npcs = t.npcs; if (!t.cmb || !t.cmb.on || t.cmb.s !== n.s || n.fig) return; const id = 'n:' + n.id, e = { id, ini: null, b: n.ini, mv: 0, pa: 0, am: 0, pc: 0, g: grupoChave(id) };
+  const par = t.cmb.gi && t.cmb.ordem.find(q => q.g === e.g && q.ini != null); t.cmb.ordem.push(e); if (t.cmb.r < 1) return; if (par) { e.ini = par.ini; e.b = par.b; } else rolaIniDe(e, true); ordenar(t.cmb);
+}
+function participantes() { return unidades().filter(u => (u.id.startsWith('n:') && !(npcPorId(u.id) || {}).fig && (npcPorId(u.id) || {}).es !== 's') || CHARS.includes(u.id.slice(2))); }
 function ordenar(c) {
   const at = c.ordem[c.vez] ? c.ordem[c.vez].id : null;
   c.ordem.sort((a, b) => (b.ini == null ? -999 : b.ini) - (a.ini == null ? -999 : a.ini) || b.b - a.b || (c.gi && (a.g || '') !== (b.g || '') ? ((a.g || '~') < (b.g || '~') ? -1 : 1) : 0) || (a.id < b.id ? -1 : 1));
@@ -5032,12 +5036,13 @@ function ordenar(c) {
 function tiraDaOrdem(c, id) { const k = c.ordem.findIndex(e => e.id === id); if (k < 0) return; c.ordem.splice(k, 1); if (k < c.vez) c.vez--; if (c.vez >= c.ordem.length) c.vez = 0; if (!c.ordem.length) c.r = Math.min(c.r, 0); }
 function cbIniciar() {
   const t = tab(); if (!t) return;
+  for (const n of t.npcs) if (n.s === scene.id && n.es === 'a') n.es = '';
   for (const n of t.npcs) if (n.s === scene.id && (n.cp === 'v' || n.cp === 'r')) { const a = npcAnim.get(n.id); if (a) { n.x = r2(a.x); n.y = r2(a.y); a.gx = n.x; a.gy = n.y; a.path = []; } }   // quem andava para onde está
   const ps = participantes();
   t.cmb = { on: 1, s: scene.id, r: 0, vez: 0, gi: t.cbGrupo ? 1 : 0, ordem: ps.map(u => ({ id: u.id, ini: null, b: statsDe(u.id).ini, mv: 0, g: grupoChave(u.id) })) };
   sel = null; publicar(true); say(ps.length ? 'Combate! Rolem a iniciativa' : 'Combate aberto: ponha os combatentes na cena');
 }
-function cbEncerrar() { const t = tab(); if (!t || !t.cmb) return; t.cmb = null; sel = null; condFimCombate(); publicar(true); say('Fim do combate'); }
+function cbEncerrar() { const t = tab(); if (!t || !t.cmb) return; t.cmb = null; sel = null; for (const n of t.npcs) if (n.es) n.es = ''; if (INI) INI.limpaMemoria(); condFimCombate(); publicar(true); say('Fim do combate'); }
 function rolaIniDe(e, quieto) {
   const st = statsDe(e.id), pen = condPen(e.id, 'ini'); const r = rolarAuto({ k: 'ini', dados: [{ f: 8, s: 1 }], bonus: st.ini + pen.v, desc: 'Iniciativa' + (pen.v ? ` (${pen.txt})` : ''), quem: quemDe(e.id), quieto, local: ocultoId(e.id) });
   e.ini = avaliar(r).total; e.b = st.ini + pen.v;
@@ -5089,7 +5094,7 @@ function meuMovimento() {                                    // posso andar agor
 let corrida = 0;                                             // metros a mais pela Corrida (teste de Atletismo)
 function passavel(x, y, fromH) {
   if (x < 0 || y < 0 || x >= N || y >= N) return false; const i = x * N + y;
-  if (occ[i] === 1) return false; const t = TM[i]; if (t === 99) return false; if (treeAt(x, y)) return false;
+  if (occ[i] === 1 || (cenaPronto && objBloqueia(i))) return false; const t = TM[i]; if (t === 99) return false; if (treeAt(x, y)) return false;
   const h = isWater(t) ? 0 : HM[i]; if (!opt.kinobori && Math.abs(h - fromH) > 1) return false; return true;
 }
 function mapaDesloc(x0, y0, orc, ocup) {
@@ -5128,9 +5133,9 @@ function quemMove() {                                        // a unidade cujo d
 
 // ---------- chão: escolher casa e ponto sob o mouse ----------
 function chaoEm(wx, wy) {
-  let best = null, bd = -1;
-  for (let h = 0; h <= 100; h++) { const yy = wy + h * 8; const fx = (yy / 8 + wx / 16) / 2, fy = (yy / 8 - wx / 16) / 2; const x = Math.floor(fx), y = Math.floor(fy);
-    if (x < 0 || y < 0 || x >= N || y >= N) continue; if (hEff(x, y) === h && x + y > bd) { bd = x + y; best = [fx, fy, h]; } }
+  let best = null, bd = -1e9;
+  for (let h = 0; h <= 100; h++) { const yy = wy + h * 8; const [fx, fy] = invPrj(wx, yy); const x = Math.floor(fx), y = Math.floor(fy);
+    if (x < 0 || y < 0 || x >= N || y >= N) continue; if (hEff(x, y) === h && yy > bd) { bd = yy; best = [fx, fy, h]; } }
   return best;
 }
 function unidadeEm(wx, wy) {
@@ -5573,7 +5578,7 @@ function ovPreenche(cam, casas, cor, pad, borda, extra) {   // casas: Set de ín
 function ovPontos(cam, pts, cor, tracejo) {                  // pontos da borda exata, desenhados na altura de cada casa
   let i = 0;
   for (const [px, py] of pts) { i++; if (tracejo && (i % tracejo) >= tracejo / 2) continue; const x = Math.floor(px), y = Math.floor(py); if (x < 0 || y < 0 || x >= N || y >= N) continue;
-    const k = x * N + y; const v = OV[cam].get(k) || {}; (v.pts || (v.pts = [])).push((px - py) * 16 - (x - y) * 16, (px + py) * 8 - (x + y) * 8); v.pc = cor; ovPoe(cam, k, v); }
+    const k = x * N + y; const v = OV[cam].get(k) || {}; const _a = prj(px, py), _b = tw(x, y, 0); (v.pts || (v.pts = [])).push(_a[0] - _b[0], _a[1] - _b[1]); v.pc = cor; ovPoe(cam, k, v); }
 }
 function casasDe(g, folga) { const [a, b, c, d] = caixa(g), out = new Set();
   for (let x = Math.max(0, Math.floor(a - folga)); x <= Math.min(N - 1, Math.floor(c + folga)); x++) for (let y = Math.max(0, Math.floor(b - folga)); y <= Math.min(N - 1, Math.floor(d + folga)); y++)
@@ -5583,7 +5588,7 @@ function ovTile(i, wx, wy) {                                 // chamado pelo la�
   const m = ovMask[i]; if (!m) return;
   for (const cam of ['zona', 'mov', 'area', 'cam', 'alc']) { if (!(m & OVB[cam])) continue; const v = OV[cam].get(i); if (!v) continue;
     if (v.img) { ctx.globalAlpha = v.a || 1; if (v.anim) ctx.drawImage(v.anim(), wx - 16, wy); else ctx.drawImage(v.img, wx - 16, wy); ctx.globalAlpha = 1;
-      if (v.b) for (let l = 0; l < 4; l++) if (v.b & (1 << l)) ctx.drawImage(ovBorda(v.bc, l), wx - 16, wy); }
+      if (v.b) for (let l = 0; l < 4; l++) if (v.b & (1 << l)) ctx.drawImage(ovBorda(v.bc, (l + GIRO) % 4), wx - 16, wy); }
     if (v.pts) { ctx.fillStyle = v.pc; for (let j = 0; j < v.pts.length; j += 2) ctx.fillRect(Math.round(wx + v.pts[j]), Math.round(wy + v.pts[j + 1]), 1, 1); } }
 }
 const COR_EL = { ninpou: '#aaf', katon: '#f83', fuuton: '#bee', raiton: '#8ef', suiton: '#5bf', doton: '#cb8', sumi: '#556', nendo: '#edc' };
@@ -5617,7 +5622,7 @@ function atualizaOverlays() {
         ovPontos('area', contorno(g, 0.06), ruim ? '#fcc' : '#fff', 0); } } } }
   // deslocamento
   const qm = quemMove(); let mk = '';
-  if (qm) { const p = posDe(qm), lento = condsDe(qm).flag('lento'), voa = vooDe(qm); const orc = condDesl(qm, deslocM(statsDe(qm))) + (qm === 'c:' + me.c && !lento ? corrida : 0);   // lento: metade e sem Corrida
+  if (qm) { const p = posDe(qm), lento = condsDe(qm).flag('lento'), voa = vooDe(qm); const orc = condDesl(qm, deslocDe(qm)) + (qm === 'c:' + me.c && !lento ? corrida : 0);   // lento: metade e sem Corrida
     const ocup = unidades().filter(u => u.id !== qm).map(u => (u.x | 0) * N + (u.y | 0));
     mk = [qm, p.x | 0, p.y | 0, orc, opt.tadayou, opt.kinobori, voa ? 'v' : '', ocup.join('.')].join('|');
     if (!movAtual || movAtual.chave !== mk) movAtual = { id: qm, m: (voa ? mapaVoo : mapaDesloc)(p.x | 0, p.y | 0, orc, new Set(ocup)), chave: mk, orc }; }
@@ -5740,7 +5745,7 @@ function cbLinha(id, e) {
   const nm = document.createElement('div'); nm.className = 'nm'; const b = document.createElement('b'); b.textContent = nomeDe(id); nm.appendChild(b);
   const st = statsDe(id); const sub = document.createElement('span'); sub.className = 'sub'; const p = posDe(id);
   const nq = id.startsWith('n:') ? npcPorId(id) : null; if (nq && nq.oc) li.classList.add('oc');
-  sub.textContent = (nq && nq.oc ? 'Oculto · ' : '') + (vooDe(id) ? 'Voando · ' : '') + `Desloc. ${condDesl(id, deslocM(st))} m · Inic. +${st.ini}` + (p && p.s !== (cmb ? cmb.s : scene.id) ? ` · em ${nomeCena(p.s)}` : !p ? ' · fora do mapa' : ''); nm.appendChild(sub);
+  sub.textContent = (nq && nq.oc ? 'Oculto · ' : '') + (vooDe(id) ? 'Voando · ' : '') + `Desloc. ${condDesl(id, deslocDe(id))} m · Inic. +${st.ini}` + (p && p.s !== (cmb ? cmb.s : scene.id) ? ` · em ${nomeCena(p.s)}` : !p ? ' · fora do mapa' : ''); nm.appendChild(sub);
   const cv = condsDe(id).vis; if (cv.length) { const cs = document.createElement('span'); cs.className = 'cds mini'; for (const q of cv) { const i = document.createElement('i'); i.className = 'g-' + COND[q.k].g; i.textContent = COND[q.k].s; i.title = COND[q.k].n + (q.n > 1 ? ' ×' + q.n : ''); cs.appendChild(i); } nm.appendChild(cs); }
   li.appendChild(nm);
   if (e) {
@@ -5787,7 +5792,8 @@ function cbFicha(id) {
   if (ehN) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Tirar da cena'; b.onclick = () => { cbAberto = null; removeNpc(id); }; ac.appendChild(b); }
   box.appendChild(ac); return box;
 }
-function cbPosiciona() { if (!cbEl || innerWidth <= 900) return; const r = $('tl').getBoundingClientRect(), top = Math.round((r.height ? r.bottom : 0) + 8);
+function cbPosiciona() { if (!cbEl || innerWidth <= 900 || document.getElementById('hEsq')) return;      // no layout novo, a coluna da esquerda já posiciona
+  const r = $('tl').getBoundingClientRect(), top = Math.round((r.height ? r.bottom : 0) + 8);
   cbEl.style.top = top + 'px'; cbEl.style.maxHeight = Math.max(160, innerHeight - top - 96) + 'px'; }
 if (typeof ResizeObserver === 'function' && $('tl')) new ResizeObserver(() => cbPosiciona()).observe($('tl'));
 addEventListener('resize', () => cbPosiciona());
@@ -5828,7 +5834,7 @@ let cbFixo = false;
 $('cbIniciar').onclick = () => { if (cmb && cmb.on) { cbFixo = !cbFixo; cbRender(); return; } cbIniciar(); };
 $('npcAdd').onclick = () => { cbFixo = true; novoNpc(); }; $('npcAddOc').onclick = () => { cbFixo = true; novoNpc(true); };
 $('cbProx').onclick = () => cbProximo(1); $('cbPrev').onclick = () => cbProximo(-1);
-$('cbFim').onclick = () => cbEncerrar(); $('cbAdd').onclick = () => novoNpc(); $('cbAddOc').onclick = () => novoNpc(true);
+$('inBtn').onclick = $('cbEnc').onclick = () => { if (INI) INI.abre(); }; $('cbFim').onclick = () => cbEncerrar(); $('cbAdd').onclick = () => novoNpc(); $('cbAddOc').onclick = () => novoNpc(true);
 $('cbCorridaIn').oninput = () => { corrida = nnum($('cbCorridaIn').value, 0, 60, 0); movAtual = null; cbRender(); };
 
 // ---------- painel das técnicas ----------
@@ -5924,6 +5930,7 @@ function desenhaSelo(cv2, el) {
 }
 
 // ---------- tira de papel da técnica (para toda a mesa) ----------
+let TEC_PAC = null;                                          // o ataque da última técnica lançada nesta tela
 function mostraTecnica(ev, meu) {
   const F = EFE[ev.ef], Em = ELEM[ev.el], p = ev.p;
   while (rolosEl.children.length >= 3) rolosEl.lastElementChild.remove();
@@ -5950,8 +5957,9 @@ function mostraTecnica(ev, meu) {
     const base = p.dano == null ? null : F.t === 'flechas' ? (flechasUm ? p.dano * ev.alvos[0][3] + Em.dano : null) : F.t === 'varios' && ev.alvos.length > 1 ? Math.floor(p.dano / ev.alvos.length) : p.dano;
     bt.textContent = `Rolar ataque · ${F.cc ? 'CC' : 'CD'} ${sinal(pr + pen.v).replace(' ', '')}`; if (pen.v || F.pen) bt.title = [pen.v ? 'Com as condições: ' + pen.txt : '', F.pen ? `${F.pen} pela proximidade` : ''].filter(Boolean).join('; ');
     const axA = ids.map(id => { const a = ev.alvos.find(q => q[0] === id); return [id, p.dano == null ? 0 : F.t === 'flechas' ? p.dano * (a ? a[3] : 1) + Em.dano : F.t === 'varios' && ev.alvos.length > 1 ? Math.floor(p.dano / ev.alvos.length) : p.dano]; });
-    bt.onclick = e => { e.stopPropagation(); prepararAtaque({ bonus: pr + pen.v, alvo: unico ? unico.v : null, desc: `${F.n} ${Em.n} ${ev.nv}`, base, quem: ehMestre() && ev.q.startsWith('n:') ? nomeDe(ev.q) : null, aid: ids.length === 1 ? ids[0] : null,
-      ax: ids.length ? axNovo(ev.q, axA, { fx: p.fixo, ef: ev.ef, ar: F.t === 'area', pj: F.def !== 'area', cc: !!F.cc, nm: `${F.n} de ${Em.n}`, nv: ev.nv, df: p.dif }) : null }); };
+    const pac = () => ({ bonus: pr + pen.v, alvo: unico ? unico.v : null, desc: `${F.n} ${Em.n} ${ev.nv}`, base, quem: ehMestre() && ev.q.startsWith('n:') ? nomeDe(ev.q) : null, aid: ids.length === 1 ? ids[0] : null,
+      ax: ids.length ? axNovo(ev.q, axA, { fx: p.fixo, ef: ev.ef, ar: F.t === 'area', pj: F.def !== 'area', cc: !!F.cc, nm: `${F.n} de ${Em.n}`, nv: ev.nv, df: p.dif }) : null });
+    bt.onclick = e => { e.stopPropagation(); prepararAtaque(pac()); }; TEC_PAC = { q: ev.q, pac, bt };
     mio.appendChild(bt); }
   // o mestre marca a condição que a técnica deixa em quem falhou na defesa (ou em quem está na área)
   const nv = ev.nv, CT = { restringente: ['lento', 'Na área fica lento'], nuvem: ['lento', 'Quem falhou no Vigor fica lento'], desastre: ['lento', 'Na área fica lento'],
@@ -6626,13 +6634,14 @@ function gasta(c, cha, vit, motivo) {
   const F = JSON.parse(JSON.stringify(F0)); F.en.chaP += cha || 0; F.en.vitP += vit || 0; persGrava(c, F); return true;
 }
 function acoesGastaTecnica(quem, custo) {
+  if (quem && quem.startsWith('n:') && custo && ehMestre()) { danoEm(quem, custo, 'cha'); return; }
   if (!quem || !quem.startsWith('c:') || !custo) return; const c = quem.slice(2), F = persDe(c); if (!F || !podeEditar(c)) return;
   const D = persCalc(F); if (D.chaA < custo) say(`${nome(c)} ficou sem chakra suficiente (${D.chaA} de ${custo})`);
   const G = JSON.parse(JSON.stringify(F)); G.en.chaP += custo; persGrava(c, G);
 }
 // ---------- efeitos na tela ----------
 const FX_COR = { fogo: ['#ffd36b', '#ff7a33', '#fff2b0'], fumaca: ['#e8e4dc', '#c9c3b8', '#a49d92'], folhas: ['#6aa84f', '#93c47d', '#38761d'], areia: ['#e0c48a', '#c9a86a', '#a8874e'], raio: ['#fff7c2', '#ffd84a', '#ffffff'], tinta: ['#2b2b33', '#45454f', '#16161c'] };
-function puff(x, y, tipo) { const n = tipo === 'raio' ? 18 : 22; for (let i = 0; i < n; i++) { const a = rnd(i, x * 7 | 0, y * 13 | 0) * 6.283, v = 0.6 + rnd(i, 3, x | 0) * 1.6;
+function puff(x, y, tipo) { if (P3) P3.nuvem(x, y, tipo); const n = tipo === 'raio' ? 18 : 22; for (let i = 0; i < n; i++) { const a = rnd(i, x * 7 | 0, y * 13 | 0) * 6.283, v = 0.6 + rnd(i, 3, x | 0) * 1.6;
   ac.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - (tipo === 'folhas' ? 0.6 : 0.3), t0: performance.now(), dur: 650 + rnd(i, 9, 1) * 400, cor: FX_COR[tipo][i % 3], raio: tipo === 'raio' }); } }
 function acoesTopo(now) {
   // marcas dos clones (só o dono e o mestre sabem quem é cópia) e selos de Hiraishin
@@ -6826,6 +6835,7 @@ function descansar(horas, quem) {
 function acaoRecebe(msg) {
   if (msg.a === 'puff' && msg.s === scene.id && Array.isArray(msg.para) && okXY(+msg.para[0], +msg.para[1])) { const tipo = FX_COR[msg.fx] ? msg.fx : 'fumaca';
     if (Array.isArray(msg.de) && okXY(+msg.de[0], +msg.de[1])) puff(+msg.de[0], +msg.de[1], tipo); puff(+msg.para[0], +msg.para[1], tipo); if (okId(msg.q)) anima(msg.q, 'selo', msg.de ? 320 : 640); }
+  if (msg.a === 'tiro' && msg.s === scene.id && Array.isArray(msg.de) && Array.isArray(msg.para) && okXY(+msg.de[0], +msg.de[1]) && okXY(+msg.para[0], +msg.para[1])) tiroVoa([+msg.de[0], +msg.de[1]], [+msg.para[0], +msg.para[1]], String(msg.tp));
   if (msg.a === 'aviso' && typeof msg.txt === 'string') { say(msg.txt.slice(0, 200)); if (msg.fim) desfazClones(null, ['kage']); }
   if (msg.a === 'porrada' && !ehMestre() && animaPronto && okUnid(msg.de) && okUnid(msg.al)) porrada(msg.de, msg.al, Math.max(1, Math.min(4, +msg.g || 1)), !!msg.c, !!msg.cc);
   if (msg.a === 'fimTurno' && typeof tatFimPedido === 'function') tatFimPedido(msg);
@@ -6905,13 +6915,16 @@ function idDeQuem(q) {                 // de quem é uma rolagem: personagem, ou
 // ---------- porrada: o golpe que acerta ----------
 // Quem bate avança uns pixels na direção do alvo e volta; quem leva recua para trás (mais no grau 3 e no crítico), pisca e solta
 // uma estrela de impacto com faíscas; o crítico treme a tela. O mestre resolve o ataque e manda para todas as telas.
-const EMP = new Map();
+const EMP = new Map(), KUCHI3 = { b_sapo: 'sapo', b_serpente: 'cobra', b_lesma: 'lesma', b_lobo: 'cao', b_macaco: 'macaco', b_tartaruga: 'tartaruga', b_salamandra: 'salamandra', b_doninha: 'doninha', b_marisco: 'marisco', b_tubarao: 'tubarao', b_aranha: 'aranha', caogr0: 'cao_guerra', caogr1: 'cao_malhado', caogr2: 'cao_escuro' };
 function empurraPU(id, now) { const q = EMP.get(id); if (!q) return; const el = now - q.t0; if (el > q.dur) { EMP.delete(id); return; }
   const u = el / q.dur, k = q.ida ? Math.sin(Math.PI * u) : Math.pow(1 - u, 2); PU.ex = Math.round(q.vx * k); PU.ey = Math.round(q.vy * k); }
 function porrada(de, al, grau, crit, cc) {
   const pos = id => (typeof posAlvo === 'function' ? posAlvo(id) : posDe(id)); const a = pos(de), b = pos(al); if (!b || b.s !== scene.id) return;
   let vx = 1, vy = 0; if (a && a.s === scene.id) { const [ax, ay] = unitScreen(a.x, a.y), [bx, by] = unitScreen(b.x, b.y), l = Math.hypot(bx - ax, by - ay) || 1; vx = (bx - ax) / l; vy = (by - ay) / l; }
   const t = performance.now(), forte = crit || grau >= 3;
+  if (P3 && a && a.s === scene.id) { const alvo = [{ id: al, x: b.x, y: b.y }], d = [b.x - a.x, b.y - a.y], esp = de.startsWith('p:') && compDe(de) ? KUCHI3[compDe(de).vis] : null;
+    if (esp) { const dn = posDe('c:' + donoDe(de)) || a; if (P3.jutsu({ el: 'kuchi', ef: esp, o: [a.x, a.y] }, { id: null, x: a.x, y: a.y, dx: d[0], dy: d[1] }, alvo, { pula: 0.9 })) { P3.ocultos.set(de, performance.now() + 4600); return; } }
+    if (!cc && P3.jutsu({ el: 'bolsa', ef: Math.random() < .5 ? 'kunai' : 'shuriken', o: [a.x, a.y] }, { id: de, x: a.x, y: a.y, dx: d[0], dy: d[1] }, alvo, { pula: 0.3 })) { setTimeout(() => { if (typeof impactoFx === 'function') impactoFx(b.x, b.y, vx, vy, forte, crit); }, 560); return; } }
   if (cc && a) { anima(de, 'golpe'); EMP.set(de, { t0: t, dur: 260, vx: vx * 7, vy: vy * 7, ida: 1 }); }
   setTimeout(() => { const t2 = performance.now(); anima(al, 'dano'); EMP.set(al, { t0: t2, dur: forte ? 420 : 300, vx: vx * (forte ? 7 : 4), vy: vy * (forte ? 7 : 4) });
     if (typeof impactoFx === 'function') impactoFx(b.x, b.y, vx, vy, forte, crit); }, cc && a ? 120 : 0);
@@ -6928,7 +6941,7 @@ function altEase(id, alvo, now, cai) {
 const altDe = id => (ALT_.get(id) || { v: 0 }).v;
 // modo de desenho de uma unidade: altura, deitado, agachado, correndo, tremendo de medo, esmaecido se morto
 function modoUnidade(id, md, now) {
-  modoPU(md === 'v' ? '' : md, false); const C = condsDe(id), mt = parcPronto ? montariaDe(id) : null;
+  modoPU(md === 'v' ? '' : md, false); PU.id = id; { const a = ANI.get(id); PU.golpe = a ? a.t0 : 0; } const C = condsDe(id), mt = parcPronto ? montariaDe(id) : null;
   let a = Math.round(altEase(id, md === 'v' ? 34 : 0, now, C.ef.has('caido'))); PU.voa = a > 0 && !mt;
   if (mt) { const q = compDe(mt); a += selaDe(q && VIS_PARC.test(q.vis || '') ? q.vis : 'plantao'); PU.aga = false; PU.run = false; }     // montado: em cima da montaria
   PU.alt = a; PU.deit = C.flag('deita') && PU.alt === 0;
@@ -7237,7 +7250,7 @@ function spriteParc(vis, mv, front) {
 function desenhaParc(items, unitsAt, tagPos, now, vl, vt) {
   for (const u of parcTodos()) { if (u.s !== scene.id || nevoaEsconde(u.x, u.y)) continue; const vis = VIS_PARC.test(u.q.vis || '') ? u.q.vis : 'plantao';
     const lateral = /^caogr/.test(vis), front = (u.dx + u.dy) >= 0; modoUnidade(u.id, u.vo ? 'v' : '', now); if (MARIONETE[vis] && !PU.tom) PU.tom = 'madeira';
-    pushUnit(items, unitsAt, spriteParc(vis, u.mv, front), u.x, u.y, u.dx, u.dy, u.mv, now + u.slot * 61, lateral, lateral ? (u.dx - u.dy) < 0 : undefined); const alt = PU.alt; modoPU('');
+    if (P3.temBicho(vis) && !PU.deit) { if (!((P3.ocultos.get(u.id) || 0) > now)) P3.bicho(vis, u.x, u.y, u.dx, u.dy, u.mv, u.slot * 13 + u.x * 0, PU.alt); PU.id = null; } else pushUnit(items, unitsAt, spriteParc(vis, u.mv, front), u.x, u.y, u.dx, u.dy, u.mv, now + u.slot * 61, lateral, lateral ? (u.dx - u.dy) < 0 : undefined); const alt = PU.alt; modoPU('');
     if (u.meu && ac2.sel === u.slot) { const [sx, sy] = unitScreen(u.x, u.y); VOO.push({ draw() { ctx.strokeStyle = 'rgba(255,220,120,.95)'; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.ellipse(Math.round(sx), Math.round(sy), 8, 4, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); } }); }
     const [sx, sy] = unitScreen(u.x, u.y), e = spriteParc(vis, false, true), h = e ? e[6] : 20;
     if (!(u.meu && ac2.mont === u.slot)) tagPos.push([u.q.n || 'Parceiro', (sx - vl) * zoom, (sy - vt - Math.min(60, h + 4) - alt) * zoom, 'parc', condTag(u.id)]); }
@@ -7298,7 +7311,7 @@ const statsAlvo = id => statsDe(id);
 // dano base de um golpe corpo a corpo: metade da Força + dano da arma (p. 257); inimigo: o dano da ficha dele
 function danoCC(id) {
   if (id.startsWith('c:')) { const F = persDe(id.slice(2)); if (!F) return 2; const w = armaCC(F); return Math.ceil(F.at.forca / 2) + (w ? w.dano : 0); }
-  if (id.startsWith('n:')) { const n = npcPorId(id); return n ? n.dano : 4; }
+  if (id.startsWith('n:')) { const n = npcPorId(id); return !n ? 4 : INI && n.b ? INI.arsenal(n).cc.t : n.dano; }
   if (id.startsWith('p:')) { const s = compStats(id); return s.dano; }
   return 2;
 }
@@ -7524,7 +7537,7 @@ function ferrClique(wx, wy) {
   if (k === 'kunai' || k === 'shuriken') {
     if (!u || u.id === eu) { say('Toque em alguém'); return; } const n = k === 'shuriken' ? Math.min(3, bolsa(me.c, 'shuriken')) : 1; if (!gastaBolsa(me.c, k, n)) return;
     const base = Math.ceil(desMeu() / 2) + n;                                                  // Destreza ÷ 2 + dano das armas (arremesso soma)
-    anima(eu, 'golpe'); prepararAtaque({ bonus: st.cd + pen, alvo: null, desc: k === 'kunai' ? 'Kunai' : `Shuriken ×${n}`, base, aid: u.id, ax: axNovo(eu, [[u.id, base]], { nm: k === 'kunai' ? 'Kunai' : `Shuriken ×${n}` }) });
+    tiroManda([me.x, me.y], [alvoP.x, alvoP.y], k); anima(eu, 'golpe'); prepararAtaque({ bonus: st.cd + pen, alvo: null, desc: k === 'kunai' ? 'Kunai' : `Shuriken ×${n}`, base, aid: u.id, ax: axNovo(eu, [[u.id, base]], { nm: k === 'kunai' ? 'Kunai' : `Shuriken ×${n}` }) });
     return; }
   if (k === 'ktarja') {
     if (bolsa(me.c, 'kunai') < 1 || bolsa(me.c, 'tarja') < 1) { say('Precisa de kunai e de tarja na bolsa'); return; } gastaBolsa(me.c, 'kunai', 1); gastaBolsa(me.c, 'tarja', 1);
@@ -7785,7 +7798,7 @@ function fichaMonta() {
     const atr = h('div', 'atr'); for (const [k, rot] of [['agi', 'Agilidade'], ['esp', 'Espírito'], ['arte', 'Arte']]) { const q = h('div'); q.appendChild(h('b', null, st[k])); q.appendChild(h('span', null, rot)); atr.appendChild(q); } corpo.appendChild(atr);
     const dl = h('dl'); const par = (rot, val, dica) => { const dt = h('dt', null, rot); if (dica) dt.title = dica; dl.appendChild(dt); dl.appendChild(h('dd', null, val)); };
     par('Iniciativa', '+' + st.ini, '1d8 + este valor'); par('Corpo a corpo', '+' + st.cc, 'CC'); par('À distância', '+' + st.cd, 'CD'); par('Ler movimento', '+' + st.lm, 'LM');
-    const df = defesaDe(id), dsl = condDesl(id, deslocM(st));
+    const df = defesaDe(id), dsl = condDesl(id, deslocDe(id));
     par('Esquiva', df.auto ? '—' : df.v, df.auto ? df.txt : `Dificuldade para acertá-lo: 9 + ESQ ${st.esq}` + (df.txt ? ` (${df.txt})` : '')); par('Deslocamento', dsl + ' m', 'Por rodada: 10 m + metade da Agilidade' + (dsl !== deslocM(st) ? ' (lento: metade)' : '')); corpo.appendChild(dl);
     const pods = Object.entries(st.pod || {}).filter(([el]) => ELEM[el]);
     if (pods.length) { const l = h('div', 'lin'); l.appendChild(h('span', 'rt', 'Poderes')); for (const [el, nv] of pods) l.appendChild(h('span', 'pod', `${ELEM[el].n} ${nv}`)); corpo.appendChild(l); }
@@ -8407,14 +8420,26 @@ function cenaQuadro(items, lights, vl, vt, vr, vb, now, dk) {
     if (T.cat === 'luz' && (o.on || o.t === 'chamas') && e[8] && e[8].luz) for (const L of e[8].luz) lights.push([rx0 + L[0], ry0 + L[1], o.t === 'tocha' ? 30 : 38, 1]);
   }
 }
+// armas de arremesso no ar: um risco rápido do braço até o alvo, igual em todas as telas
+const TIROS = [];
+function tiroVoa(de, para, tp) { const d = Math.hypot(para[0] - de[0], para[1] - de[1]), t = performance.now(); for (let k = 0; k < (tp === 'shuriken' || tp === 'senbon' ? 3 : 1); k++) TIROS.push({ de, para: [para[0] + (k ? (k - 1.5) * .5 : 0), para[1] - (k ? (k - 1.5) * .5 : 0)], tp, t0: t + k * 55, dur: 110 + d * 26 }); if (TIROS.length > 24) TIROS.splice(0, TIROS.length - 24); }
+function tiroManda(de, para, tp) { tiroVoa(de, para, tp); if (mesa) mesa.sendEvent({ k: 'acao', a: 'tiro', de: [r2(de[0]), r2(de[1])], para: [r2(para[0]), r2(para[1])], tp, s: scene.id }).catch(() => {}); }
+function tirosDesenha(now, vl, vt) {
+  for (let i = TIROS.length - 1; i >= 0; i--) { const q = TIROS[i], u = (now - q.t0) / q.dur; if (u >= 1) { TIROS.splice(i, 1); continue; } if (u < 0) continue; const P = v => { const [sx, sy] = unitScreen(q.de[0] + (q.para[0] - q.de[0]) * v, q.de[1] + (q.para[1] - q.de[1]) * v); return [sx, sy - 14 - Math.sin(v * Math.PI) * (q.tp === 'flecha' ? 9 : 4)]; };
+    const a = P(u), b = P(Math.min(1, u + .04)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, X = Math.round(a[0]), Y = Math.round(a[1]);
+    if (q.tp === 'shuriken') { const g = (now / 40 | 0) % 2; ctx.fillStyle = '#dfe6ee'; for (const [x, y] of g ? [[0, -2], [0, 2], [-2, 0], [2, 0], [0, 0]] : [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]]) ctx.fillRect(X + x, Y + y, 1, 1); continue; }
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 6; k < 20 && k * 1.2 < u * 60; k++) ctx.fillRect(Math.round(a[0] - dx * k), Math.round(a[1] - dy * k), 1, 1);
+    const n = q.tp === 'flecha' ? 9 : q.tp === 'senbon' ? 5 : 6; for (let k = 0; k < n; k++) { ctx.fillStyle = q.tp === 'flecha' ? (k < 2 ? '#e8eef4' : k > 6 ? '#efe6cf' : '#8a6238') : k < 3 ? '#e8eef4' : q.tp === 'senbon' ? '#b9c4cf' : '#7a2f2a'; ctx.fillRect(Math.round(a[0] - dx * k), Math.round(a[1] - dy * k), 1, q.tp === 'kunai' && k < 3 ? 2 : 1); } }
+}
 // balões de fala e contagens, por cima de tudo
 const BALOES = []; const FALAS = new Map();               // id da unidade -> { txt, ate }
 function cenaTopo(now) {
   const lista = BALOES.splice(0);
   for (const [id, f] of FALAS) { if (Date.now() > f.ate) { FALAS.delete(id); continue; } const p = posDe(id); if (!p || p.s !== scene.id) continue; lista.push({ x: p.x, y: p.y, txt: f.txt, alto: 1 }); }
-  const vl = Math.round(cam.x - W / 2), vt = Math.round(cam.y - HH / 2);
+  const vl = Math.round(cam.x - W / 2), vt = Math.round(cam.y - HH / 2); if (TIROS.length) tirosDesenha(now, vl, vt);
   ctx.font = '6px system-ui,sans-serif'; ctx.textBaseline = 'middle';
   for (const b of lista) { const [sx, sy] = unitScreen(b.x, b.y); const x = Math.round(sx), y = Math.round(sy - (b.alto ? 40 : 18));
+    if (b.txt === '!') { const Y = y - 3; ctx.fillStyle = '#241e27'; ctx.fillRect(x - 3, Y - 15, 6, 10); ctx.fillRect(x - 3, Y - 5, 6, 5); ctx.fillStyle = '#ffd23e'; ctx.fillRect(x - 2, Y - 14, 4, 8); ctx.fillRect(x - 2, Y - 4, 4, 3); ctx.fillStyle = '#fff3b0'; ctx.fillRect(x - 2, Y - 14, 1, 8); continue; }
     const linhas = quebra(b.txt, b.conta ? 6 : 28).slice(0, 4); const w = Math.min(130, Math.max(...linhas.map(l => ctx.measureText(l).width)) + 8), hh = linhas.length * 7 + 5;
     ctx.fillStyle = b.conta ? '#a82c24' : '#efe6cf'; ctx.fillRect(x - w / 2, y - hh, w, hh); if (!b.conta) { ctx.fillRect(x - 1, y, 3, 2); ctx.fillRect(x, y + 2, 1, 1); }
     ctx.fillStyle = b.conta ? '#fff' : '#241e27'; ctx.textAlign = 'center'; linhas.forEach((l, i) => ctx.fillText(l, x, y - hh + 5.5 + i * 7)); }
@@ -8425,7 +8450,7 @@ function quebra(t, n) { const out = []; let l = ''; for (const w of String(t).sp
 
 // ---------- clique em objetos ----------
 function objEm(wx, wy) {
-  let best = null, bd = -1;
+  let best = null, bd = -1e9;
   for (const o of objs()) { if (o.s !== scene.id || !objVisivel(o)) continue; const T = OBJ_T[o.t]; const h = HM[o.x * N + o.y] || 0, [ox, oy] = tw(o.x, o.y, h);
     if (T.cat === 'bomba') { if (Math.abs(wx - ox) < 5 && wy > oy - 5 && wy < oy + 9 && o.x + o.y > bd) { bd = o.x + o.y; best = o; } continue; }
     const e = E(sprObj(o)); if (!e) continue; const lx = Math.floor(wx - (ox - e[5])), ly = Math.floor(wy - (oy - e[6]));
@@ -8729,29 +8754,14 @@ function cenaEvento(msg) {
 // ---------- NPCs: comportamento, visual e sentinelas ----------
 // cp: 'p' parado · 'v' vaga perto do ponto · 'r' patrulha a rota · 'g' monta guarda (cone de visão)
 const DIR8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
-function npcComporta(now) {
-  const t = Date.now() / 1000, emLuta = s => !!(cmbAt() && cmbAt().on && cmbAt().s === s);
-  for (const n of npcs) { if (n.s !== scene.id || !n.cp || n.cp === 'p' || n.cp === 'g' || emLuta(n.s)) continue; const a = npcAnim.get(n.id); if (!a || a.path.length) continue;
-    let x, y, dx, dy, mv = false;
-    if (n.cp === 'v') { const w = wander(n.id, n.x, n.y, n.cr || 3, t / 2, 31, false); [x, y, dx, dy, mv] = w; }
-    else if (n.cp === 'r' && n.rota && n.rota.length >= 2) { const R = rotaDe(n); const d = (t * 1.6 + (h32(n.id.length, n.id.charCodeAt(0), 7) % 97)) % (2 * R.L), dd = d > R.L ? 2 * R.L - d : d; const q = along(R, dd); x = q[0]; y = q[1]; dx = (d > R.L ? -1 : 1) * q[2]; dy = (d > R.L ? -1 : 1) * q[3]; mv = true; }
-    else continue;
-    a.mv = mv && Math.hypot(x - a.x, y - a.y) > 0.002; if (Math.hypot(dx, dy) > 1e-3) { a.dx = dx; a.dy = dy; } a.x = x; a.y = y; }
-}
-const ROTAS = new Map();
-function rotaDe(n) { const k = n.id + JSON.stringify(n.rota); let R = ROTAS.get(n.id); if (R && R.k === k) return R; const pts = n.rota.map(p => [p[0] + 0.5, p[1] + 0.5]), cum = [0]; let L = 0;
-  for (let i = 1; i < pts.length; i++) { L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); cum.push(L); } R = { k, pts, cum, L: Math.max(L, 0.01) }; ROTAS.set(n.id, R); return R; }
+function npcComporta(now) { if (INI) INI.comporta(now); }
 const cmbAt = () => { const t = tab(); return t ? t.cmb : cmb; };
-const VIGIA = new Map();                      // sentinela:personagem -> hora do último teste
-setInterval(() => { if (!ehMestre() || !cenaPronto) return;
-  for (const n of npcs) { if (n.cp !== 'g') continue; const [fx, fy] = DIR8[n.dr || 0], fl = Math.hypot(fx, fy), alc = n.vr || 6;
-    for (const u of unidades()) { if (!u.id.startsWith('c:')) continue; const p = posDe(u.id); if (!p || p.s !== n.s) continue; const vx = p.x - n.x, vy = p.y - n.y, d = Math.hypot(vx, vy);
-      if (d > alc || d < 0.2) continue; if ((vx * fx + vy * fy) / (d * fl) < Math.cos(Math.PI / 4)) continue;
-      const k = n.id + ':' + u.id, ult = VIGIA.get(k) || 0; if (Date.now() - ult < 20000) continue; VIGIA.set(k, Date.now());
-      const c = u.id.slice(2), F = persDe(c), D = F && persCalc(F); const fur = D ? (D.per.furtividade || 0) : 0;
-      const a = rolarAuto({ k: 'teste', dados: [{ f: 8 }, { f: 8 }], bonus: fur, desc: 'Furtividade: passar pela sentinela', quem: quemDe(u.id), local: 1, quieto: 1 }), b = rolarAuto({ k: 'teste', dados: [{ f: 8 }, { f: 8 }], bonus: n.pr || 4, desc: 'Prontidão: ' + n.nome.slice(0, 26), quem: quemDe('n:' + n.id), local: 1, quieto: 1 });
-      const ta = avaliar(a).total, tb = avaliar(b).total;
-      say(tb >= ta ? `${n.nome} viu ${nome(c)} (Prontidão ${tb} contra Furtividade ${ta})` : `${nome(c)} passou por ${n.nome} sem ser visto (${ta} contra ${tb})`); } } }, 1000);
+// Furtividade de quem passa contra a Prontidão de quem vigia: as duas rolagens ficam só com o mestre
+function furtivoContra(uid, n) {
+  const c = uid.slice(2), F = persDe(c), D = F && persCalc(F), fur = D ? (D.per.furtividade || 0) : 0;
+  const a = rolarAuto({ k: 'teste', dados: [{ f: 8 }, { f: 8 }], bonus: fur, desc: 'Furtividade: passar sem ser visto', quem: quemDe(uid), local: 1, quieto: 1 }), b = rolarAuto({ k: 'teste', dados: [{ f: 8 }, { f: 8 }], bonus: n.pr || 4, desc: 'Prontidão: ' + n.nome.slice(0, 26), quem: quemDe('n:' + n.id), local: 1, quieto: 1 });
+  return [avaliar(a).total, avaliar(b).total];
+}
 // visual de cada NPC: corpo de ninja, morador, criança, bicho ou criatura
 function npcBase(n) { return n && n.vis && E(n.vis + '_parado_frente') ? n.vis : 'inimigo' + (n ? n.spr : 0); }
 function npcSprite(n, nid, mv, front, md, now) {
@@ -8849,6 +8859,8 @@ function czPoe(P0, x, y, sem) {
     if (me.c === c) { if (scene.id !== scene.id) return; me.x = sp[0] + 0.5; me.y = sp[1] + 0.5; me.path = []; sendPresence(); }
     else if (online) { if (mesa) mesa.sendEvent({ k: 'cena', a: 'leva', c, s: scene.id, x: sp[0] + 0.5, y: sp[1] + 0.5 }).catch(() => {}); say(`${nome(c)} vai para lá`); }
     else { (t.tokens || (t.tokens = {}))[c] = { s: scene.id, x: sp[0] + 0.5, y: sp[1] + 0.5 }; tokens = t.tokens; publicar(true); say(`${nome(c)} vai começar ali`); } return; }
+  if (P0.k === 'npc' && P0.b && INI && bPorId(P0.b) && !sem) { const b = bPorId(P0.b), sp = INI.perto(b, x, y, 4); if (!sp) { say(b.x.agua ? `${b.n} só na água` : 'Não há lugar livre aqui'); return; } if (t.npcs.length >= 80) { say('Limite de 80 NPCs na mesa'); return; }
+    const L = INI.criaComTudo(b, P0.nc || CPZ.bnc || ncGrupo(), sp[0], sp[1], Object.assign({ oc: CPZ.oc ? 1 : 0, dr: CPZ.dr }, P0.unico ? { nome: P0.nome } : {}, P0.vis ? { vis: P0.vis } : {}, P0.gr ? { gr: P0.gr } : {})); publicar(true); return L[0]; }
   if (P0.k === 'npc' && P0.b && bestPronto && bPorId(P0.b) && !sem) { const b = bPorId(P0.b), nc = P0.nc || CPZ.bnc || ncGrupo(), base = bNpc(b, nc, x, y);
     let nm = P0.unico ? P0.nome : b.n; if (!P0.unico) { let k = 1; while (t.npcs.some(n => n.nome === `${b.n} ${k}`)) k++; nm = `${b.n} ${k}`; }
     const n = czPoe({ k: 'npc', nome: nm, vis: P0.vis || b.vis, chave: '' }, x, y, Object.assign(base, { nome: nm.slice(0, 24), vis: P0.vis || b.vis, b: b.id, id: rid(), s: scene.id, oc: CPZ.oc ? 1 : 0, dr: CPZ.dr, fig: 0 }));
@@ -8861,10 +8873,10 @@ function czPoe(P0, x, y, sem) {
     if (P0.animal || P0.morador) Object.assign(base, { vit: P0.animal ? 12 : 15, cha: 0, cc: 4, cd: 2, dano: P0.animal ? 2 : 1, esq: 3, ini: 4 });
     const n = Object.assign({ id: rid(), nome: nm.slice(0, 24), spr: P0.spr || 0, vis: P0.vis || '', s: scene.id, x: sp[0] + 0.5, y: sp[1] + 0.5, oc: CPZ.oc ? 1 : 0, voo: 0, dr: CPZ.dr, cp: P0.morador || P0.animal ? 'v' : 'p', cr: 3, fig: P0.morador || P0.animal ? 1 : 0 }, base, { va: base.vit, ca: base.cha }, sem || {});
     if (sem) { n.x = sp[0] + 0.5; n.y = sp[1] + 0.5; }
-    t.npcs.push(n); if (t.cmb && t.cmb.on && t.cmb.s === scene.id && !P0.morador && !P0.animal) t.cmb.ordem.push({ id: 'n:' + n.id, ini: null, b: n.ini, mv: 0 }); publicar(true); return n; }
+    t.npcs.push(n); if (t.cmb && t.cmb.on && t.cmb.s === scene.id && !P0.morador && !P0.animal) entraNpc(n); publicar(true); return n; }
   if (P0.k === 'obj') { const T = OBJ_T[P0.t]; const o = Object.assign({ id: rid(), t: P0.t, s: scene.id, x, y, d: CPZ.dr % 4 >= 2 ? 1 : 0, oc: T.cat === 'rec' || T.cat === 'luz' ? (CPZ.oc ? 1 : 0) : 0, st: 'f', du: T.du || 0, mk: T.mk || 8, dn: T.dn || 0, ar: 1, det: 0, on: 1, tr: P0.t === 'cofre' ? 24 : 0 }, sem || {});
     const [no] = limpaObjs([o]); if (!no) return null; (t.obj || (t.obj = [])).push(no); if (t.obj.length > 320) { say('Limite de 320 objetos na mesa'); t.obj.pop(); return null; } publicar(true); return no; }
-  if (P0.k === 'grupo') { for (const q of P0.itens) { const px = x + q.dx, py = y + q.dy; if (!okXY(px, py)) continue; if (q.b) czPoe({ k: 'npc', b: q.b }, px, py); else if (q.n) czPoe({ k: 'npc', nome: q.n.nome, vis: q.n.vis, spr: q.n.spr, chave: '' }, px, py, Object.assign({}, q.n, { id: rid(), s: scene.id, x: px + 0.5, y: py + 0.5, oc: CPZ.oc ? 1 : q.n.oc })); else czPoe({ k: 'obj', t: q.o.t }, px, py, Object.assign({}, q.o, { id: rid(), s: scene.id, x: px, y: py })); } }
+  if (P0.k === 'grupo') { const gr = 'g' + rid(); for (const q of P0.itens) { const px = x + q.dx, py = y + q.dy; if (!okXY(px, py)) continue; if (q.b) czPoe({ k: 'npc', b: q.b, gr }, px, py); else if (q.n) czPoe({ k: 'npc', nome: q.n.nome, vis: q.n.vis, spr: q.n.spr, chave: '' }, px, py, Object.assign({}, q.n, { id: rid(), s: scene.id, x: px + 0.5, y: py + 0.5, oc: CPZ.oc ? 1 : q.n.oc, gr: q.n.gr ? gr : '', es: '', f2: 0 })); else czPoe({ k: 'obj', t: q.o.t }, px, py, Object.assign({}, q.o, { id: rid(), s: scene.id, x: px, y: py })); } }
 }
 function czRotaFim() { const n = tab().npcs.find(q => q.id === CPZ.rota); CPZ.rota = null; if (n && (!n.rota || n.rota.length < 2)) { n.cp = 'p'; say('A rota precisa de pelo menos 2 pontos'); } publicar(true); czRender(); }
 function czApaga() { const L = czItensSel(); if (!L.length) return; czDesfazPonto(); const t = tab();
@@ -9110,8 +9122,9 @@ function bFicha(b, nc0) {
 }
 function bStats(b, nc) {
   const F = bFicha(b, nc), D = persCalc(F), st = D.stats;
-  const dano = Math.max(D.bonus.forca, ...D.armas.map(a => a.t), ...D.poderes.map(p => p.t));
-  return { agi: st.agi, esp: st.esp, arte: st.arte, ini: st.ini, cc: st.cc, cd: st.cd, esq: st.esq, lm: st.lm, vig: st.vig, vit: Math.min(999, D.vit * (b.x.chefe ? 3 : 1)), cha: b.x.sem_chakra || b.x.fera && !b.x.veneno && !b.x.agua ? 0 : D.cha, dano, pod: D.pod || {}, pr: D.per.prontidao || 0, def: b.def, voo: b.x.voo ? 1 : 0 };
+  const danoV = Math.max(D.bonus.forca, ...D.armas.map(a => a.t), ...D.poderes.map(p => p.t));     // como era: o maior número da ficha, até o do ninjutsu
+  const dano = Math.max(D.bonus.forca, ...F.inv.armas.map((w, i) => /^(Shuriken|Senbon|Arco curto|Besta leve)$/.test(w.n) ? 0 : D.armas[i].t));     // golpe de perto: só o que se usa de perto
+  return { agi: st.agi, esp: st.esp, arte: st.arte, ini: st.ini, cc: st.cc, cd: st.cd, esq: st.esq, lm: st.lm, vig: st.vig, vit: Math.min(999, D.vit * (b.x.chefe ? 3 : 1)), cha: b.x.sem_chakra || b.x.fera && !b.x.veneno && !b.x.agua ? 0 : D.cha, dano, danoV, pod: D.pod || {}, pr: D.per.prontidao || 0, def: b.def, voo: b.x.voo ? 1 : 0 };
 }
 const ncGrupo = () => { const L = CHARS.map(c => persDe(c)).filter(F => F && F.id && F.id.nome).map(F => F.nc); return L.length ? Math.round(L.reduce((a, b2) => a + b2, 0) / L.length) : 4; };
 // um inimigo do bestiário entrando na cena (pela paleta)
@@ -9225,7 +9238,7 @@ function dgVisRefaz(force) {
 function dgNevoaDesenha(vl, vt, vr, vb) {
   if (!DGV.on || !DGV.vis) return; const hm = 0;
   for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) { const i = x * N + y; if (DGV.vis[i]) continue; const ex = DGV.expl[i];
-    const h = TM[i] === 99 ? 0 : HM[i], wx = (x - y) * 16, wy = (x + y) * 8 - h * 8; if (wx + 16 < vl || wx - 16 > vr || wy + 16 < vt || wy - 40 > vb) continue;
+    const h = TM[i] === 99 ? 0 : HM[i], [wx, wy] = tw(x, y, h); if (wx + 16 < vl || wx - 16 > vr || wy + 16 < vt || wy - 40 > vb) continue;
     ctx.fillStyle = ex ? 'rgba(6,8,14,.58)' : '#06080e'; ctx.beginPath(); ctx.moveTo(wx, wy - (ex ? 0 : 34)); ctx.lineTo(wx + 16.5, wy + 8 - (ex ? 0 : 34)); ctx.lineTo(wx + 16.5, wy + 8); ctx.lineTo(wx, wy + 16.5); ctx.lineTo(wx - 16.5, wy + 8); ctx.lineTo(wx - 16.5, wy + 8 - (ex ? 0 : 34)); ctx.closePath(); ctx.fill(); }
 }
 // escuridão da dungeon: mais escuro que a noite; as luzes de cena e as tochas viram poças de luz
@@ -9262,8 +9275,8 @@ function dgPrepara(id, forca) {
   const t = tab(); const c = CENAS[id]; if (!t || !c || !c.dg) return; czDesfazPonto();
   t.obj = (t.obj || []).filter(o => o.s !== id); t.npcs = (t.npcs || []).filter(n => n.s !== id);
   for (const o of limpaObjs((c.din || []).map(o => Object.assign({ oc: 0, st: 'f', ar: 1, det: 0, on: 1 }, o, { s: id })))) t.obj.push(o);
-  const nc = ncGrupo();
-  for (const [b, x, y, d, oc, ex] of (c.bichos || [])) { const B0 = bPorId(b); if (!B0) continue; const n = Object.assign(bNpc(B0, Math.max(2, Math.min(20, nc + (d || 0))), x, y), { id: rid(), s: id, x: x + 0.5, y: y + 0.5, oc: oc ? 1 : 0, voo: 0, spr: 0, dr: 0 }, ex && typeof ex === 'object' ? { cp: ex.cp, rota: ex.rota, dr: ex.dr || 0 } : {});
+  npcs = t.npcs; objOccK = ''; if (id === scene.id) objOccRefaz(); const nc = ncGrupo(), zn = t.obj.filter(o => o.s === id && o.t === 'zona');
+  for (const [b, xx, yy, d, oc, ex] of (c.bichos || [])) { const B0 = bPorId(b); if (!B0) continue; const [x, y] = INI && id === scene.id ? INI.ajeita(B0, xx, yy, zn) : [xx, yy]; const n = Object.assign(bNpc(B0, Math.max(2, Math.min(20, nc + (d || 0))), x, y), { id: rid(), s: id, x: x + 0.5, y: y + 0.5, oc: oc ? 1 : 0, voo: 0, spr: 0, dr: 0 }, ex && typeof ex === 'object' ? { cp: ex.cp, rota: ex.rota, dr: ex.dr || 0 } : {});
     let k = 1; while (t.npcs.some(q => q.nome === `${B0.n} ${k}`)) k++; n.nome = `${B0.n} ${k}`.slice(0, 24); t.npcs.push(limpaNpcs([n])[0]); }
   const D = t.dgs || (t.dgs = {}); D[id] = Object.assign(D[id] || {}, { prep: 1 }); publicar(true);
   say(`${c.nome}: ${(c.din || []).length} objetos e ${(c.bichos || []).length} inimigos no lugar${forca ? ' (salas reiniciadas)' : ''}`); dgUI();
@@ -9787,11 +9800,13 @@ let ENC_ULT = null;
 function viagemEncontro() {
   const v = tab().viagem, pais = v ? MUNDO[viagemTrecho(v).b].pais : paisDe(), L = ENC[pais], e = sorteia(L.map(q => [q, q[0]]));
   ENC_ULT = e; let txt;
-  if (e[1] === 'b') { const B = bPorId(e[2]); txt = `Encontro: ${e[3] > 1 ? e[3] + ' × ' : ''}${B ? B.n : e[2]}`; } else txt = 'Na estrada: ' + e[2];
+  if (e[1] === 'b') { ENC_ULT.enc = INI ? INI.viagem(e[2]) : null; const B = bPorId(e[2]); txt = 'Encontro: ' + (ENC_ULT.enc ? ENC_ULT.enc.txt : `${e[3] > 1 ? e[3] + ' × ' : ''}${B ? B.n : e[2]}`); } else txt = 'Na estrada: ' + e[2];
   if (v) viagemMuda(q => { q.log.push(`Dia ${q.dia}: ${txt}`); }); avisoMesa(txt); viagemUI();
 }
 function viagemPoeEncontro() {
-  const e = ENC_ULT; if (!e || e[1] !== 'b' || !cenaPronto) return; const pcs = unidades().filter(u => u.id.startsWith('c:'));
+  const e = ENC_ULT; if (!e || e[1] !== 'b' || !cenaPronto) return;
+  if (INI) { const q = e.enc || INI.viagem(e[2]), ids = INI.poe(q.L, { forma: q.forma }); if (ids.length) say(q.forma === 'bote' ? `${ids.length} de emboscada: só você vê, até atacarem` : `${ids.length} no mapa`); return; }
+  const pcs = unidades().filter(u => u.id.startsWith('c:'));
   const cx = pcs.length ? pcs.reduce((s, u) => s + u.x, 0) / pcs.length : scene.centro ? scene.centro[0] : N / 2, cy = pcs.length ? pcs.reduce((s, u) => s + u.y, 0) / pcs.length : scene.centro ? scene.centro[1] : N / 2;
   let k = 0; for (let i = 0; i < e[3] * 4 && k < e[3]; i++) { const a = i * 2.4, r = 4 + (i % 3), x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
     if (!walkable(x, y, hEff(x, y))) continue; czPoe({ k: 'npc', b: e[2] }, x, y); k++; }
@@ -10041,11 +10056,6 @@ setInterval(() => { if (!ambLig) return; const A = ambAlvo(), t = actx.currentTi
   if (AMBS.vento) AMBS.vento.fl.frequency.setTargetAtTime(320 + 260 * (0.5 + 0.5 * Math.sin(Date.now() / 3700)), t, 1.5);
   if (AMBS.fogo && A.fogo) AMBS.fogo.g.gain.setValueAtTime(A.fogo * (Math.random() < 0.25 ? 2.2 : 0.6), t); }, 400);
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (CFG.amb) ambCria(); if (actx && actx.state === 'suspended') actx.resume(); }, { once: false, passive: true });
-// celular: o quadro do topo começa dobrado (hora e lugar); um toque abre o resto
-{ const tl = $('tl'), bt = document.createElement('button'); bt.id = 'tlDobra'; bt.type = 'button'; bt.setAttribute('aria-label', 'Mostrar ou esconder os controles'); tl.prepend(bt);
-  const pinta = () => { const m = tl.classList.contains('mini'); bt.textContent = m ? '▾' : '▴'; bt.setAttribute('aria-expanded', String(!m)); };
-  if (window.matchMedia && matchMedia('(max-width:900px)').matches) tl.classList.add('mini'); pinta();
-  bt.onclick = e => { e.stopPropagation(); tl.classList.toggle('mini'); pinta(); }; }
 extrasPronto = true;
 
 // ---------- editor de sprite: cada jogador desenha o próprio personagem ----------
@@ -10058,16 +10068,23 @@ const SPR_MAN0 = {}, SPR_ON = new Map(), SPR_SEQ = {};          // entradas orig
 const spNomes = c => SP_POSES.flatMap(([p]) => SP_LADOS.map(l => `${c}_${p}_${l}`));
 const okPng = p => p === null || (typeof p === 'string' && p.length < 160000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(p));
 const _visDe = visDe; visDe = function (c) { return SPR_ON.has(c) ? c : _visDe(c); };   // personagem criado na mesa com sprite próprio usa o próprio
-// ----- aplicar uma folha: vira uma página nova do atlas e as entradas do personagem passam a apontar para ela -----
+// ----- aplicar uma folha: ela entra na vaga do personagem e as entradas dele passam a apontar para lá -----
+// todas as folhas moram numa página só do atlas, com uma vaga de 256×256 por personagem: o palco 3D lê no máximo seis páginas
+const SPR_COL = Math.ceil(Math.sqrt(CHARS.length)); let sprPag = -1;
+function sprVaga(c, img) {
+  if (sprPag < 0) { const k = document.createElement('canvas'); k.width = k.height = SPR_COL * SPW; k.versao = 0; sprPag = pages.length; pages.push(k); }
+  const k = pages[sprPag], i = CHARS.indexOf(c), x = (i % SPR_COL) * SPW, y = Math.floor(i / SPR_COL) * SPW, g = k.getContext('2d', { willReadFrequently: true });
+  g.clearRect(x, y, SPW, SPW); g.drawImage(img, 0, 0, SPW, SPW, x, y, SPW, SPW); k.versao++; pageCtx[sprPag] = undefined; return [sprPag, x, y];
+}
 async function sprAplica(c, png) {
   if (!CHARS.includes(c)) return; const seq = SPR_SEQ[c] = (SPR_SEQ[c] || 0) + 1;
   const v0 = _visDe(c); for (const n of spNomes(c)) if (!(n in SPR_MAN0)) SPR_MAN0[n] = MAN[n] || null;
   if (!png) { for (const n of spNomes(c)) { if (SPR_MAN0[n]) MAN[n] = SPR_MAN0[n]; else delete MAN[n]; } SPR_ON.delete(c); spRefaz(c); return; }
   let img; try { img = await loadImg(png); } catch (e) { return; } if (seq !== SPR_SEQ[c] || img.width < SPW || img.height < SPW) return;
-  const k = document.createElement('canvas'); k.width = k.height = SPW; k.getContext('2d').drawImage(img, 0, 0);
-  const pi = pages.length; pages.push(k); const o0 = SPR_MAN0[`${c}_parado_frente`] || MAN[`${v0}_parado_frente`];
+  const [pi, vx, vy] = sprVaga(c, img); const o0 = SPR_MAN0[`${c}_parado_frente`] || MAN[`${v0}_parado_frente`];
   SP_POSES.forEach(([p, , fr], r) => SP_LADOS.forEach((l, f) => { const n = `${c}_${p}_${l}`, o = SPR_MAN0[n] || o0;
-    MAN[n] = [pi, f * 128, r * SPQ, fr * SPQ, SPQ, o && o[3] / o[7] === SPQ ? o[5] : 16, o && o[4] === SPQ ? o[6] : 27, fr]; }));
+    MAN[n] = [pi, vx + f * 128, vy + r * SPQ, fr * SPQ, SPQ, o && o[3] / o[7] === SPQ ? o[5] : 16, o && o[4] === SPQ ? o[6] : 27, fr]; }));
+  if (P3) for (const n of spNomes(c)) P3.nomeDe.set(MAN[n], n);                // o palco precisa do nome para escolher frente ou costas quando a câmera gira
   SPR_ON.set(c, png); spRefaz(c);
 }
 function spRefaz(c) {                                            // retratos e botões que guardam o desenho antigo
@@ -10324,7 +10341,7 @@ async function mvVai(x, y, n) {                                  // atalho: o pe
 }
 mvC.addEventListener('click', e => {                             // tocar no mapa fora dos lugares: a câmera vai até lá
   const r = mvC.getBoundingClientRect(), u = MV_R[0] + (e.clientX - r.left) / r.width * MV_R[2], v = MV_R[1] + (e.clientY - r.top) / r.height * MV_R[3];
-  if (scene.id !== 'vila') return; cam.follow = false; cam.x = (u * 4 - 1024) * 16; cam.y = v * 8 * 8; mvAbre(false);
+  if (scene.id !== 'vila') return; cam.follow = false; const _p = prj((v * 8 + u * 4 - 1024) / 2, (v * 8 - u * 4 + 1024) / 2); cam.x = _p[0]; cam.y = _p[1]; mvAbre(false);
 });
 $('mvFecha').onclick = () => mvAbre(false);
 $('aldBtn').onclick = () => mvAbre(mvEl.hidden);
@@ -10366,7 +10383,7 @@ if (!MESA && Q.get('explorar')) setTimeout(() => { if (typeof TIT !== 'undefined
 // mostra a chance de acerto e o dano, Arremessar, Técnica e Fim do turno. Longe do alvo, o Golpe anda até ele e ataca.
 // O mestre marca as ações gastas quando resolve ataques e técnicas; nos inimigos, "Agir sozinho" faz o turno inteiro.
 var taticoPronto = false;
-const TAT = { on: (() => { try { return localStorage.getItem('mvila:tatico') !== '0'; } catch (e) { return true; } })(), mira: null, chave: '', ia: null };
+const TAT = { on: (() => { try { return localStorage.getItem('mvila:tatico') !== '0'; } catch (e) { return true; } })(), mira: null, chave: '', ia: null, auto: false, parar: false, parou: '' };
 const tatO = $('tatOrdem'), tatB = $('tatBarra'), tatA = $('tatAlvo');
 const P2D8 = Array.from({ length: 17 }, (_, s) => (s < 2 ? 0 : (8 - Math.abs(s - 9)) / 64));
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -10393,7 +10410,7 @@ function chanceGolpe(at, alvo) {
     return p;
   } catch (e) { return null; }
 }
-const tatPerto = (a, b) => distU(a, b) <= 1.6;
+const tatPerto = (a, b) => INI ? INI.colado(a.x, a.y, b.x, b.y) : distU(a, b) <= 1.6;        // perto de verdade: sem parede no meio e a no máximo 2 m de altura
 // mover a unidade da vez por um caminho (o próprio boneco anda; os outros, o mestre move) e esperar chegar
 async function tatAnda(at, path) {
   if (!path.length) return; const fim = path[path.length - 1];
@@ -10414,7 +10431,7 @@ async function tatGolpe(alvo) {
   if (tatPerto(pa, pb)) { tatAtaca(at, alvo); return; }
   if (!movAtual || movAtual.id !== at) { say(tatGasto(at).mv ? 'Longe demais, e você já se deslocou nesta rodada' : 'Longe demais para o golpe'); return; }
   let best = null;
-  for (const [k, d] of movAtual.m.dist) { const x = (k / N) | 0, y = k % N; if (Math.hypot(x + 0.5 - pb.x, y + 0.5 - pb.y) <= 1.6 && (!best || d < best[1])) best = [k, d]; }
+  for (const [k, d] of movAtual.m.dist) { const x = (k / N) | 0, y = k % N; if (tatPerto({ x: x + 0.5, y: y + 0.5 }, pb) && (!best || d < best[1])) best = [k, d]; }
   if (!best) { say(`Não dá para chegar até ${nomeDe(alvo)} neste turno (${movAtual.orc} m)`); return; }
   await tatAnda(at, caminhoAte(movAtual.m, best[0]));
   if (tatPerto(posDe(at), posDe(alvo))) tatAtaca(at, alvo);
@@ -10424,24 +10441,37 @@ function tatFim() {
   if (ehMestre()) cbProximo(1); else if (mesa) mesa.sendEvent({ k: 'acao', a: 'fimTurno', c: me.c }).catch(() => {});
 }
 function tatFimPedido(msg) { if (ehMestre() && typeof msg.c === 'string' && unidadeAtiva() === 'c:' + msg.c) cbProximo(1); }
-// o turno inteiro de um inimigo: chega perto de quem está mais próximo e bate; sem ninguém ao alcance, só se aproxima
-async function tatIA(id) {
-  if (!ehMestre() || unidadeAtiva() !== id || TAT.ia) return; TAT.ia = id; tatRender(true);
-  try {
-    const p = posDe(id); if (!p) return;
-    const vivos = cmb.ordem.map(e => e.id).filter(q => q.startsWith('c:') && posDe(q) && posDe(q).s === scene.id && !['inconsciente', 'morto', 'morrendo'].some(k => condsDe(q).ef.has(k)));
-    if (!vivos.length) { say(`${nomeDe(id)} não tem em quem bater`); return; }
-    vivos.sort((a, b) => distU(p, posDe(a)) - distU(p, posDe(b))); const alvo = vivos[0], pb = posDe(alvo);
-    if (!tatPerto(p, pb) && !tatGasto(id).mv && !condMov(id).msg) {
-      const orc = condDesl(id, deslocM(statsDe(id))), ocup = new Set(unidades().filter(u => u.id !== id).map(u => (u.x | 0) * N + (u.y | 0)));
-      const m = mapaDesloc(p.x | 0, p.y | 0, orc, ocup); let best = null;
-      for (const [k, d] of m.dist) { const x = (k / N) | 0, y = k % N, r = Math.hypot(x + 0.5 - pb.x, y + 0.5 - pb.y), sc = r <= 1.6 ? d / 1000 : 100 + r; if (!best || sc < best[1]) best = [k, sc]; }
-      if (best && best[0] !== m.k0) await tatAnda(id, caminhoAte(m, best[0]));
-    }
-    if (tatPerto(posDe(id), posDe(alvo)) && !tatGasto(id).pa && !condsDe(id).flag('semAcao') && !condsDe(id).flag('semAtq')) { tatAtaca(id, alvo); await espera(3400); }
-    else say(`${nomeDe(id)} se aproxima de ${nomeDe(alvo)}`);
-  } finally { TAT.ia = null; if (unidadeAtiva() === id) cbProximo(1); tatRender(true); }
+// o turno dos inimigos mora em inimigos.js; daqui saem as mãos dele: rolar, lançar técnica, sumir, chamar névoa
+function npcGolpe(id, al, o) {
+  const cc = o.cc ? 'cc' : 'cd', pen = condPen(id, cc); anima(id, 'golpe'); tatMarca(id, 'pa');
+  rolarAuto({ k: 'ataque', dados: [{ f: 8, s: 1 }, { f: 8, s: 1 }], bonus: statsDe(id)[cc] + pen.v, desc: o.nm, base: al.length === 1 ? al[0][1] : null, quem: quemDe(id), ax: axNovo(id, al, o) });
 }
+async function npcTecnica(id, el, ef, nv, alvo, pt) {
+  const antes = Object.assign({}, tec), F = EFE[ef], p = posDe(alvo); if (!p) return false;
+  Object.assign(tec, { quem: id, el, ef, nv, nvAlc: false, nvTam: false, forma: 'meia', alvos: F.t === 'area' ? [] : [alvo], flechas: F.t === 'flechas' ? { [alvo]: nv } : {}, ponto: null, dir: null, fixo: false });
+  if (F.t === 'area') { aponta(pt || [p.x, p.y]); tec.fixo = true; }
+  const volta = () => { Object.assign(tec, antes, { alvos: antes.alvos || [], flechas: antes.flechas || {} }); tqUI(); };
+  if (F.t === 'cadeia') for (const u of unidades()) if (tec.alvos.length < maxAlvos() && u.id[0] !== 'n' && !tec.alvos.includes(u.id) && !condsDe(u.id).flag('semDef') && Math.hypot(u.x - p.x, u.y - p.y) * M_CASA <= 9) tec.alvos.push(u.id);
+  if (F.t === 'cadeia' && !tqEstado().pronto) tec.alvos = [alvo];
+  if (!tqEstado().pronto) { volta(); return false; }
+  TEC_PAC = null; try { lancarTecnica(); } finally { volta(); }
+  await espera(900); const q = TEC_PAC; TEC_PAC = null; if (!q || q.q !== id) return true; const a = q.pac(); q.bt.disabled = true; q.bt.textContent = 'Ataque rolado';
+  rolarAuto({ k: 'ataque', dados: [{ f: 8, s: 1 }, { f: 8, s: 1 }], bonus: a.bonus, alvo: a.alvo, desc: a.desc, base: a.base, quem: quemDe(id), ax: a.ax }); return true;
+}
+const npcMaos = {
+  golpe: npcGolpe, tecnica: npcTecnica, tiro: (id, u, tp) => { const p = posDe(id); if (p) { tiroManda([p.x, p.y], [u.x, u.y], tp); anima(id, 'golpe'); } }, explode,
+  nuvem: (x, y, tipo) => { puff(x, y, tipo); if (mesa) mesa.sendEvent({ k: 'acao', a: 'puff', de: null, para: [r2(x), r2(y)], fx: tipo, s: scene.id }).catch(() => {}); },
+  teleporta(id, x, y) { const n = tab().npcs.find(q => 'n:' + q.id === id), a = n && npcAnim.get(n.id); if (!n) return; n.x = r2(x); n.y = r2(y); if (a) { a.x = a.gx = n.x; a.y = a.gy = n.y; a.path = []; } publicar(true); },
+  nevoeiro(id) { const p = posDe(id), t = tab(); t.nevoa = (t.nevoa || []).concat([{ id: rid(), s: scene.id, k: 'area', c: [r2(p.x), r2(p.y)], r: 6, cor: '#cdd', d: 80, alt: 1, dir: 1, vel: 1, esc: 3, vis: 0, oc: 0, fu: id, tt: 4, exp: Date.now() + 60000 }]).slice(-12); publicar(true); },
+  fumaca(id, x, y) { npcMaos.nuvem(x, y, 'fumaca'); ferrRecebe({ a: 'fumaca', x, y, s: scene.id, de: id }); },
+  levanta(id) { condTira(id, 'caido'); tatMarca(id, 'am'); }, fala(id, txt) { const m = { k: 'cena', a: 'fala', u: id, txt }; cenaEvento(m); if (mesa && !ocultoId(id)) mesa.sendEvent(m).catch(() => {}); },
+  corrida(id) { const n = npcPorId(id), b = n && n.b && bPorId(n.b), bo = b ? persCalc(bFicha(b, n.nc)).per.atletismo || 0 : statsDe(id).agi || 0; const r = avaliar(rolarAuto({ k: 'teste', dados: [{ f: 8, s: 1 }, { f: 8, s: 1 }], bonus: bo + condPen(id, 'per').v, desc: 'Corrida: Atletismo', quem: quemDe(id), local: ocultoId(id), quieto: 1 })); return r.tom === 'falha' ? 0 : Math.max(0, Math.min(40, r.total)); },
+foca(id, ja, alvo) { const p = posDe(id); if (!p || p.s !== scene.id) return; const [ax, ay] = unitScreen(p.x, p.y), [bx, by] = alvo ? unitScreen(alvo.x, alvo.y) : [ax, ay], fora = (x, y) => Math.abs(x - cam.x) > W / 2 - 44 || Math.abs(y - cam.y) > HH / 2 - 60;     // quem ataca e o alvo ficam os dois na tela
+    if (!ja && !fora(ax, ay) && !fora(bx, by)) return; const x0 = cam.x, y0 = cam.y, x1 = (ax + bx) / 2, y1 = (ay + by) / 2 - 8, t0 = performance.now(), k = npcMaos.camK = (npcMaos.camK || 0) + 1; cam.follow = false;
+    const vai = now => { if (npcMaos.camK !== k || cam.follow) return; const u = Math.min(1, Math.max(0, now - t0) / 380), s = u * u * (3 - 2 * u); cam.x = x0 + (x1 - x0) * s; cam.y = y0 + (y1 - y0) * s; if (u < 1) requestAnimationFrame(vai); }; requestAnimationFrame(vai); },
+  voltaCam() { if (me.c && unidadeAtiva() === 'c:' + me.c) cam.follow = true; },
+  foraDaOrdem(id) { const t = tab(); if (t && t.cmb) tiraDaOrdem(t.cmb, id); }, olha(nid, dx, dy) { const a = npcAnim.get(nid), n = npcPorId('n:' + nid); if (a && !a.path.length) { a.dx = dx; a.dy = dy; if (n) a.dr0 = n.dr; } }, confuso: id => CONFUSO.get(id) || 8
+};
 // ---------- desenho das barras ----------
 function tatOrdemUI(gm) {
   tatO.textContent = ''; const r = document.createElement('span'); r.className = 'toR'; r.textContent = `Rodada ${cmb.r}`; tatO.appendChild(r);
@@ -10462,15 +10492,15 @@ function tatBarraUI(at, gm) {
   $('tbDesl').textContent = movAtual && movAtual.id === at ? `${movAtual.orc} m para andar` : g.mv ? 'já se deslocou' : condMov(at).msg ? condMov(at).msg : '';
   for (const [k, on] of [['tbPa', g.pa], ['tbAm', g.am], ['tbPc', g.pc]]) $(k).classList.toggle('gasto', on);
   $('tbGolpe').disabled = g.pa || !!TAT.ia; $('tbGolpe').classList.toggle('on', TAT.mira === 'golpe');
-  $('tbArma').hidden = !mio || !ferrPronto; $('tbTec').disabled = !!TAT.ia; $('tbIA').hidden = !(gm && at.startsWith('n:')); $('tbIA').disabled = !!TAT.ia; $('tbFim').disabled = !!TAT.ia;
-  $('tbDica').textContent = TAT.ia ? `${nomeDe(at)} está agindo…` : TAT.mira === 'golpe' ? 'Escolha o alvo: perto, ataca; longe, anda até ele e ataca. Esc cancela.' : '';
+  $('tbArma').hidden = !mio || !ferrPronto; $('tbTec').disabled = !!TAT.ia; $('tbIA').hidden = $('tbAuto').hidden = !(gm && at.startsWith('n:')); $('tbIA').lastElementChild.textContent = TAT.ia ? 'Parar' : 'Agir sozinho'; $('tbAuto').classList.toggle('on', !!TAT.auto); $('tbAuto').setAttribute('aria-pressed', !!TAT.auto); $('tbFim').disabled = !!TAT.ia;
+  $('tbDica').textContent = TAT.ia ? `${nomeDe(TAT.ia.length > 2 ? TAT.ia : at)} está agindo…` : TAT.mira === 'golpe' ? 'Escolha o alvo: perto, ataca; longe, anda até ele e ataca. Esc cancela.' : '';
 }
 function tatRender(forca) {
   if (!tatO) return; const ativo = tatAtivo(), gm = ehMestre(), at = ativo ? tatMinha() : null;
   $('tatLiga').hidden = !(combateAqui() && cmb.r >= 1) || TAT.on;
   if (!ativo) { tatO.hidden = true; tatB.hidden = true; tatA.hidden = true; TAT.mira = null; document.body.classList.remove('tatico', 'tatVez'); return; }
   document.body.classList.add('tatico');
-  const ch = [cmb.r, cmb.vez, cmb.ordem.map(e => [e.id, e.mv, e.pa, e.am, e.pc, (condVida(e.id) || {}).va].join(':')).join(','), at, TAT.mira, TAT.ia, movAtual ? movAtual.orc : '', gm].join('|');
+  const ch = [cmb.r, cmb.vez, cmb.ordem.map(e => [e.id, e.mv, e.pa, e.am, e.pc, (condVida(e.id) || {}).va].join(':')).join(','), at, TAT.mira, TAT.ia, TAT.auto, movAtual ? movAtual.orc : '', gm].join('|');
   if (!forca && ch === TAT.chave) return; TAT.chave = ch;
   tatO.hidden = false; tatOrdemUI(gm);
   tatB.hidden = !at; document.body.classList.toggle('tatVez', !!at); if (at) tatBarraUI(at, gm); else TAT.mira = null;
@@ -10492,7 +10522,7 @@ if (tatB) {
   $('tbGolpe').onclick = () => { TAT.mira = TAT.mira === 'golpe' ? null : 'golpe'; tatRender(true); };
   $('tbArma').onclick = () => { TAT.mira = null; ac.menu = ac.menu === 'ferr' ? null : 'ferr'; acoesUI(); tatRender(true); };
   $('tbTec').onclick = () => { TAT.mira = null; const at = tatMinha(); abreTecnicas(true); if (at) tqEscolheQuem(at); tatRender(true); };
-  $('tbIA').onclick = () => { const at = tatMinha(); if (at) tatIA(at); };
+  $('tbIA').onclick = () => { if (TAT.ia) { TAT.parar = true; say('Para depois desta ação'); } else if (INI) INI.joga(); }; $('tbAuto').onclick = () => { if (INI) INI.auto(); };
   $('tbFim').onclick = tatFim;
   $('tatLiga').onclick = () => { TAT.on = true; try { localStorage.setItem('mvila:tatico', '1'); } catch (e) {} tatRender(true); };
   addEventListener('keydown', e => { if (e.key === 'Escape' && TAT.mira) { TAT.mira = null; tatRender(true); } });
@@ -10936,6 +10966,8 @@ function telaCfg(c) {
   mm.append(cb, tth('span', null, 'Menos movimento: sem tremor de tela e sem o passeio da câmera aqui no título')); ca.append(mm);
   const am = tth('label', 'tt-chk'); const ca2 = tth('input'); ca2.type = 'checkbox'; ca2.checked = CFG.amb; ca2.onchange = () => { CFG.amb = ca2.checked; grava(); };
   am.append(ca2, tth('span', null, 'Som ambiente: vento, chuva, mar e fogueira conforme o lugar e o clima')); ca.append(am);
+  const cr = tth('p', 'tt-dica'), lk = (t, u) => { const a = tth('a', null, t); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.style.color = 'inherit'; return a; };      // a licença dos modelos da comunidade pede este crédito à vista
+  cr.append('Créditos: estátuas do Vale do Fim adaptadas de ', lk('Valley Of The End', 'https://sketchfab.com/3d-models/valley-of-the-end-cba6fe75daf641a3810ec8b95544327c'), ', de ', lk('jmartinez20592', 'https://sketchfab.com/JMARTZ504'), ', ', lk('CC-BY 4.0', 'http://creativecommons.org/licenses/by/4.0/'), '.'); ca.append(cr);
   const l = tth('div', 'tt-linha'); l.append(op('Pronto', null, () => vai('menu'), 'p')); ca.append(l); c.append(ca);
 }
 
@@ -11010,10 +11042,24 @@ if (tituloLigado()) tituloAbre();
 if (Q.get('ui') === '0') ['tl', 'chars', 'mm', 'help', 'dadosBtn', 'tecBtn', 'combate', 'nevoa', 'ficha', 'persBtn', 'pers', 'acoes', 'livroBtn', 'livro'].forEach(id => $(id).style.display = 'none');
 if (Q.get('dados') === '1') abrePainel(true);
 if (Q.get('go')) { const [gx, gy] = Q.get('go').split(',').map(Number); const g = nearestWalkable(gx | 0, gy | 0, 7); const p = g && astar(me.x | 0, me.y | 0, g[0], g[1]); if (p) me.path = p; }
+try { INI = (await import('./inimigos.js')).criaInimigos(Object.assign({ get N() { return N; }, get HM() { return HM; }, get TM() { return TM; }, get WL() { return WL; }, get occ() { return occ; }, get scene() { return scene; }, get npcs() { return npcs; }, get cmb() { return cmb; }, anim: npcAnim, CHARS, EFE, ELEM, PERMITE, TAT, CORPO,
+  isWater, treeAt, hEff, edgeBlocked, objBloqueia, linhaLivre, objs, objCat: o => (OBJ_T[o.t] || {}).cat, zonas: zonasVisiveis, unidades, posDe, statsDe, condsDe, condMov, condDesl, condVida, condPen, defesaDe, defesaEscolhida, armado, montariaDe, vooDe, camuflagem, npcPorId, nomeDe, bPorId, bFicha, bStats, bNpc, persCalc, tab, publicar, say, limpaNpcs, rid, ncGrupo,
+  bDanoVelho: (b, nc) => bStats(b, nc).danoV, nFichas: () => CHARS.filter(c => { const F = persDe(c); return F && F.id && F.id.nome; }).length || 1, desloc: deslocDe, ehMestre, cmbAt, caminhoAte, tatGasto, tatMarca, tatRender, anda: tatAnda, espera, cbProximo, iniciar: cbIniciar, entra: entraNpc, tqCalc, formaDe, naForma, h32, miniatura, aviso: condAviso, desfazPonto: czDesfazPonto,
+  centro: centroTela, paisDe, aoAr, neva: () => climaPronto && climaCena().tp === 'neve', furtivo: furtivoContra, oculto: () => !cenaPronto, arrasta: id => !!(CPZ.drag && CPZ.sel.has('n:' + id)) }, npcMaos)); }
+catch (e) { console.error(e); say('Os inimigos não carregaram: ' + (e && e.message || e)); }
+try { P3 = (await import('./palco3d.js')).criaPalco({ cv, get N() { return N; }, get HM() { return HM; }, get TM() { return TM; }, get OB() { return OB; }, get scene() { return scene; }, MAN, pages, proprio: c => SPR_ON.has(c), TE, FK, FACE, WATER, FOAM: { nw: FOAM.nw, ne: FOAM.ne, se: FOAM.se, sw: FOAM.sw }, FRINGE: { nw: FRINGE.nw, ne: FRINGE.ne, se: FRINGE.se, sw: FRINGE.sw }, FRG, LUTS: [...STEPS, LUT.dim, LUT.lit, LUT.gen], mata: [...new Set([...TL, ...THI, ...TMATA, ...BAMBU])].map(e => Object.keys(MAN).find(n => MAN[n] === e)), isWater, chaoTe, treeAt, prj, inv: invPrj, gira: giraV, desgira: desgiraV, girado, M_CASA,
+  nivel: (x, y) => hEff(Math.max(0, Math.min(N - 1, x | 0)), Math.max(0, Math.min(N - 1, y | 0))),
+  plano(x, y, r) { r = Math.min(12, Math.ceil(r)); const h = hEff(Math.max(0, Math.min(N - 1, x | 0)), Math.max(0, Math.min(N - 1, y | 0))); for (let a = Math.max(0, (x | 0) - r); a <= Math.min(N - 1, (x | 0) + r); a++) for (let b = Math.max(0, (y | 0) - r); b <= Math.min(N - 1, (y | 0) + r); b++) if (hEff(a, b) !== h) return false; return true; } }); }
+catch (e) { const el = document.getElementById('err'); el.style.display = 'block'; el.textContent = 'Este navegador não abriu a cena 3D: ' + (e && e.message || e); console.error(e); return; }
+// o que o layout (layout.js) precisa saber da mesa
+window.MESA_HUD = { combate: () => combateAqui(), versao: () => (me.c && SPR_SEQ[me.c]) || 0, retrato: (cv2, c) => retrato(cv2, c),
+  eu() { if (!me.c) return null; const F = persDe(me.c), d = F && persCalc(F); return { c: me.c, nome: nome(me.c), vit: d && d.vitA, vitM: d && d.vit, cha: d && d.chaA, chaM: d && d.cha }; },
+  ceu() { const tm = ((worldMin() % DAYMIN) + DAYMIN) % DAYMIN, tp = aoAr() ? climaCena().tp : 'sol'; return tp === 'sol' && darkness(tm) > .5 ? 'lua' : tp; } };
 requestAnimationFrame(draw);
 if (Q.has('teste')) window.__t = s => eval(s);          // só para testes automatizados (#teste=1)
 })();
 
 </script>
+<script src="./layout.js"></script>
 </body>
 </html>

@@ -1,0 +1,103 @@
+// Animais do Kuchiyose em 3D low poly, sem olhos, como os rostos dos personagens. Cada um olha para +x, com os pés na altura 0; z é o lado do corpo.
+const sin = Math.sin, cos = Math.cos, PI = Math.PI, mix = (a, b, u) => a + (b - a) * u, cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, LADOS = [-1, 1];
+const DENTE = '#ffffee', GOELA = '#772233', LINGUA = '#ee6677', CREME = '#ffeebb';
+// perna de dois ossos: quadril, pé e quanto o joelho dobra (positivo = para a frente)
+const perna = (M, hx, hy, hz, fx, fy, fz, b, w, cor, pe = cor) => { const L = Math.hypot(fx - hx, fy - hy) || 1; M.tubo([[hx, hy, hz, w * 1.4], [(hx + fx) / 2 + (hy - fy) / L * b, (hy + fy) / 2 + (fx - hx) / L * b, (hz + fz) / 2, w * 1.05], [fx, fy + w, fz, w * .85]], cor, null, 6); if (pe) M.el(fx + w * .8, fy + w * .7, fz, w * 1.6, w * .75, w * 1.1, pe, { lados: 7, voltas: 4 }); };
+
+// ===== sapo =====
+const VERDE = '#77aa44', PINTA = '#ee8833';
+export function sapo(M, T, { salto = 0, agacha = 0, boca = 0, papo = 0 } = {}) {
+  const y = 2 - agacha * 3.5, V = VERDE, S = salto > .5; for (const s of LADOS) {
+    if (S) { M.tubo([[-8, 8, s * 7, 5], [-17, 4, s * 9, 3.2], [-25, 2, s * 8, 2]], V); M.tubo([[-25, 2, s * 8, 1.6], [-34, -1, s * 9, 1.2, 2.8]], V); M.tubo([[8, 8, s * 8, 2.8], [16, 5, s * 9, 2], [21, 7, s * 9, 1.4, 2.4]], V); }
+    else { M.el(-9, 6.8, s * 10, 8.5, 6.8, 4.6, V, { rot: .35 }); M.tubo([[-13, 2.2, s * 12, 2.2], [0, 1.4, s * 14.5, 1.4, 3]], V); M.el(2.5, 1, s * 15, 3, 1, 3.4, V, { lados: 7, voltas: 4 }); M.tubo([[7, 9 + y * .3, s * 8.5, 3], [10.5, 5, s * 11, 2.2], [9.5, 1.6, s * 10.5, 1.7]], V); M.el(12, 1, s * 10.8, 3.8, 1, 3, V, { lados: 7, voltas: 4 }); M.el(-11, 11, s * 12.4, 2.6, 1.8, 1.4, PINTA, { lados: 6, voltas: 4 }); }
+    M.el(8, 20.4 + y, s * 6.6, 4.3, 3.7, 3.9, V); for (const [a, b, c, w] of [[-9, 14.6, 5.5, 2.8], [-1, 18, 5, 2.2], [-4, 13.5, 10, 2]]) M.el(a, b + y, s * c, w, w * .7, w, PINTA, { rot: .4, lados: 6, voltas: 4 }); }
+  M.el(-2, 9 + y, 0, 14.5, 9.6, 12.5, V, { rot: .3, lados: 10 }); M.el(4, 7 + y, 0, 10.5, 6.4, 11, CREME, { rot: .2 }); M.el(-12, 13 + y, 0, 2.4, 1.6, 2.4, PINTA, { rot: .9, lados: 6, voltas: 4 });
+  M.el(9, 11 + y - papo - boca * 2.6, 0, 9.4, 4.2 + papo * 2.6, 9.8, CREME); if (boca > .1) { M.el(11.5, 12.6 + y - boca, 0, 8.4, 1.2 + 2.6 * boca, 9, GOELA); M.el(12, 10.6 + y - boca * 1.4, 0, 6, 1.6, 4, LINGUA); } M.el(8, 15.2 + y + boca * 1.4, 0, 11, 5.6, 11.5, V, { rot: .06 + boca * .22, lados: 10 });
+}
+
+// ===== cobra =====
+const AMBAR = '#dd9944', FAIXA = '#664433';
+export const cabCobra = (e, bote) => [mix(19, 12, e) + bote * 23, mix(4.4, 32, e) - bote * 16];
+export function cobra(M, T, { ergue = 0, bote = 0, anda = 1 } = {}) {
+  const [cx, cy] = cabCobra(ergue, bote), N = 54, L = []; for (let i = 0; i <= N; i++) { const u = i / N, w = 4.3 * Math.min(1, .16 + u * 2.2), a = [-33 + u * 52, w * .95, sin(u * 12 - T * 9 * anda) * 6 * (1 - u * .35), w]; let b; if (u < .64) { const q = u / .64, an = q * 4.6 * PI + 1.2, R = 16 - q * 7; b = [-6 + cos(an) * R, 3.4 + q * 7, sin(an) * R * .95, w]; } else { const q = (u - .64) / .36, s = sin(T * 3) * 1.2; b = [mix(mix(-2, -15 + s + bote * 15, q), mix(-10 + bote * 16, cx, q), q), mix(mix(10, 21, q), mix(37 - bote * 14, cy, q), q), mix(5, 0, q), w * (1 + .35 * sin(q * PI) ** 2), w * (1 + 1.1 * sin(q * PI) ** 3 * (1 - bote * .6))]; } if (!b[4]) b[4] = b[3]; a[4] = a[3]; L.push(a.map((v, k) => mix(v, b[k], ergue))); }
+  M.tubo(L, AMBAR, (u, a, n) => (ergue > .5 && u > .66 ? n[0] * (1 - bote) - n[1] * (bote + .2) > .55 : n[1] < -.6) ? '#ffeecc' : Math.floor(u * 27) % 3 === 0 ? FAIXA : 0, 8, 0); const b = cl(bote * 2 + (ergue > .8 ? .2 * (sin(T * 5) > .6) : 0)), y = cy; M.el(cx + 3.4, y - 1.6 - b * 3, 0, 6.4, 1.7, 4, AMBAR, { rot: -b * .5, yaw: 0 }); if (b > .3) { M.el(cx + 3.6, y - .6, 0, 5.4, 1 + b * 2, 3.6, GOELA); for (const s of LADOS) M.placa([cx + 7.4, y + .6, s * 1.8], [cx + 8, y - 4.2, s * 1.8], [cx + 6, y + .6, s * 1.8], .5, DENTE); }
+  M.el(cx + 3.4, y + 1.7 + b, 0, 7.4, 3.2, 5, AMBAR, { rot: b * .35 - .1 }); M.el(cx - .5, y + 4 + b * .6, 0, 3.4, 1.5, 3, FAIXA, { rot: b * .35, lados: 7, voltas: 4 }); if (sin(T * 7) > .2 && b < .4) for (const s of LADOS) M.tubo([[cx + 9, y, 0, .5], [cx + 13, y - .4, 0, .5], [cx + 15.5, y + .4, s * 1.6, .4]], LINGUA, null, 4, 0);
+}
+
+// ===== lesma =====
+const BANANA = '#e6bb55';
+export function lesma(M, T, { ergue = 0, boca = 0 } = {}) {
+  const w = sin(T * 5), e = ergue * 9; M.tubo([[-23 - w * 1.5, 1.2, 0, .9, 2], [-12, 1.4, w, 1.3, 7.4], [2, 1.4, -w, 1.3, 9], [15 + w, 1.4, 0, 1.4, 6.4]], CREME); M.tubo([[-22 - w * 1.5, 2.4, 0, 1.2], [-14, 4.8 + w * .5, 0, 3.8, 4.8], [-4, 7 - w * .4, 0, 6.2, 7.4], [7, 7.6 + e * .3, 0, 6.2, 7], [14 + w * .7, 11.4 + e, 0, 5, 5.2]], BANANA, (u, a) => a > -.2 && a < .25 && Math.floor(u * 9) % 2 ? '#c99c48' : 0, 9); M.el(0, 11.5 + e * .1, 0, 8.4, 4.6, 6.4, '#d8a94c', { rot: -.1 });
+  for (const s of LADOS) { for (const [a, b, c, q] of [[-14, 7, 3, 1.6], [-5, 12.4, 4.6, 1.9], [4, 14.4, 3.2, 1.5], [1, 10, 6.6, 1.6]]) M.el(a, b + e * .1, s * c, q, q * .7, q, '#996633', { lados: 6, voltas: 4 }); const X = 14 + w * .7, Y = 14 + e, q = sin(T * 3 + s) * 1.5; M.tubo([[X, Y, s * 2, 1.5], [X + 2 + q, Y + 9.5, s * 4, .9]], BANANA, null, 6); M.el(X + 2.2 + q, Y + 10.6, s * 4.2, 1.6, 1.6, 1.6, '#d8a94c', { lados: 7, voltas: 4 }); M.tubo([[X + 3, Y - 4, s * 2, 1], [X + 7.5, Y - 5.5 + w * .5, s * 2.8, .8]], BANANA, null, 5); } if (boca > .1) M.el(18 + w * .7, 11 + e, 0, 1.6, 2.4 * boca, 2.2, GOELA, { lados: 7, voltas: 4 });
+}
+
+// ===== cães: o ninja é pequeno; o de guerra é o mesmo corpo, maior e com sela de couro =====
+export const PELOS = { caramelo: ['#dd9955', '#ffeecc'], cinza: ['#9999aa', '#ddddee'], preto: ['#55556e', '#bb8855'], areia: ['#ddbb77', '#ffeecc'], malhado: ['#e6e6d8', '#ffeedd'], breu: ['#5e5080', '#7a6a99'] };
+export function cao(M, T, { pelo = 'caramelo', corre = 0, anda = 0, salto = 0, boca = 0, cab = 0, lenco = '#dd4444', guerra = 0, deita = 0, orelha = 1 } = {}) {
+  const [r, c2] = PELOS[pelo], man = pelo === 'malhado' ? '#886050' : 0, f = T * (corre ? 15 : 8), A = 8 * corre + 4 * anda, by = corre * 1.6 * sin(f + .6) - deita * 4 + (1 - corre) * .4 * sin(T * 4), H = 12.5, w = 1.8 + guerra * .35;
+  const pe = (hx, fa, tras) => { if (salto) return tras ? [hx - 9 * salto, 2 - salto * 3] : [hx + 8 * salto, 5 * salto + 1]; const q = fa + (tras ? 0 : PI * (corre ? .8 : 1)); return [hx + cos(q) * A + deita * (tras ? 3 : 5), Math.max(0, -sin(q)) * (A * .6)]; };
+  for (const s of LADOS) { const d = s < 0 ? (anda ? PI : .7) : 0, a = pe(-8, f + d, 1), b = pe(7, f + d, 0); perna(M, -8, H - 1 + by, s * 3.2, a[0] - 1, a[1], s * 3.8, -2.4, w * 1.1, r, c2); M.el(-8, H - 1 + by, s * 3, 4, 5, 2.6, man && s > 0 ? man : r); perna(M, 7, H - 2 + by, s * 3.2, b[0], b[1], s * 3.6, .5, w, r, c2); }
+  const ry = sin(T * (corre ? 10 : 7)) * 2, q = corre || salto ? 0 : 1; M.tubo(q ? [[-11, H + 2 + by, 0, 1.7], [-16, H + 7 + by, ry * .5, 2.3], [-14, H + 12 + by, ry, 2], [-10.5, H + 12.5 + by, ry * 1.2, .9]] : [[-11, H + 2 + by, 0, 1.7], [-17, H + 4 + by + ry * .5, ry * .3, 2.2], [-24, H + 5 + by + ry, ry * .6, .9]], r, man && (u => u > .7 ? man : 0));
+  M.tubo([[-9, H + .6 + by, 0, 4.8, 4.6], [-1, H + .2 + by, 0, 4.4, 4.4], [6, H + .8 + by, 0, 5.8, 5.2]], r, (u, a) => a < -.75 ? c2 : man && u > .3 && u < .6 && a > .1 ? man : 0, 8); M.el(9.4, H - .6 + by, 0, 3.6, 4.8, 4, c2);
+  if (guerra) { M.tubo([[-8, H + 2.2 + by, 0, 4.2, 5.2], [-1, H + 2 + by, 0, 4, 5.2], [4.4, H + 2.8 + by, 0, 4.6, 5.8]], '#993344', (u, a) => a < .3 ? '#ddaa55' : 0, 8); M.tubo([[-7, H + 5.4 + by, 0, 1.4, 3.4], [2, H + 5.6 + by, 0, 1.4, 3.4]], '#bb5544', null, 6); M.el(11.6, H + 1 + by, 0, 1.8, 3, 2.8, '#aaaabb', { lados: 7, voltas: 4 }); }
+  const hy = H + 10.4 + by + cab, hx = 14 + (corre || salto ? 3 : 0), ha = -cab * .06, D = (a, b, z = 0) => [hx + a * cos(ha) - b * sin(ha), hy + a * sin(ha) + b * cos(ha), z]; M.tubo([[7.5, H + 2.6 + by, 0, 4.6], [hx - 1, hy - 1.5, 0, 3.7]], r, null, 8); if (lenco) { const a = [8.6, H + 4 + by, 0], b = [mix(8.6, hx - 1, .42), mix(H + 4 + by, hy - 1.5, .42), 0]; M.tubo([[...a, 5], [...b, 4.8]], lenco, null, 8, 0); if (guerra) for (let i = 0; i < 7; i++) { const g = i / 7 * PI * 2, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; M.el(m[0] - sin(g) * 3.4, m[1] + sin(g) * 3, cos(g) * 5, .9, .9, .9, '#ffffff', { lados: 5, voltas: 3 }); } else M.placa([7, H + 7.6 + by, 1.6], [0 - A * .4, H + 8 + by + ry * .6, 3], [7, H + 5.6 + by, -1], .5, lenco); }
+  M.el(...D(0, 0), 5, 4.6, 4.5, r, { rot: ha, p: man ? (u, v, z) => z > .15 && v > -.1 ? man : 0 : null }); const b = boca * 3; if (b > .4) { M.tubo([[...D(2.6, -2.6), 1.5, 2], [...D(7.6, -2.8 - b), .9, 1.4]], c2, null, 6); M.tubo([[...D(3.2, -1.8), 1.2, 1.7], [...D(7.4, -1.6 - b * .5), .4 + b * .32, 1.3]], GOELA, null, 6); for (const s of LADOS) M.placa([...D(8, -1.6, s * 1)], [...D(8, -3.6, s * 1)], [...D(6.8, -1.6, s * 1)], .35, DENTE); } M.tubo([[...D(2.4, -.9), 2.6, 2.7], [...D(8.6, -1), 1.6, 1.7]], c2, (u, a) => a > .8 && u < .8 ? r : 0, 7); M.el(...D(9.8, -.2), 1.1, 1, 1.2, '#332233', { lados: 6, voltas: 4 });
+  for (const s of LADOS) if (orelha) M.placa([...D(1.4, 3.2, s * 2.2)], [...D(-.8, 9.6, s * 3.6)], [...D(-2.8, 2.6, s * 3.2)], 1, r); else M.tubo([[...D(-1, 3.4, s * 3.4), 1.6, 1], [...D(-2.4 - A * .15, -.4, s * 5.2), 2, 1], [...D(-2.8 - A * .25, -4, s * 5), 1.2, .8]], man || r, null, 6);
+}
+
+// ===== macaco =====
+const PELOM = '#a88466', CARA = '#ffc9a8';
+export function macaco(M, T, { corre = 0, salto = 0, bastao = null, mao = [9, 15], mao2 = [8, 11], boca = 0, agacha = 0 } = {}) {
+  const r = PELOM, f = T * 14, by = corre * 1.3 * Math.abs(sin(f)) - agacha * 3 + (1 - corre) * .4 * sin(T * 4), k = sin(T * 5) * 2; M.tubo([[-4, 8 + by, 0, 1.5], [-10, 6 + by, k * .3, 1.4], [-16, 10 + by + k * .5, k * .6, 1.3], [-16, 17 + by + k, k, 1.3], [-11, 19 + by + k, k, 1]], r, null, 6);
+  for (const s of LADOS) { const p = salto ? (s > 0 ? [5, 6] : [-4, 4]) : [cos(f + (s < 0 ? PI : 0)) * 7 * corre + s * -1.5, Math.max(0, -sin(f + (s < 0 ? PI : 0))) * 5 * corre]; perna(M, -1, 9 + by, s * 3.2, p[0], p[1], s * 4.6, 2.6, 2, r, CARA); }
+  M.tubo([[-1, 9.5 + by, 0, 5, 5.2], [.5, 16 + by, 0, 5, 5.6]], r, null, 8); M.el(2.4, 12.4 + by, 0, 3.6, 5, 4, CREME); M.tubo([[-.4, 18 + by, 0, 4.6, 5.4], [.6, 20.4 + by, 0, 4.2, 4.8]], '#6644aa', null, 8, 0); M.placa([-4, 20.5 + by, 1.6], [-14 - corre * 4, 20 + by + k * .6, 3 + k * .5], [-4, 17.5 + by, -1.6], .6, '#6644aa');
+  const br = (m, s) => { const o = [1, 17 + by, s * 5.4], z = s * (m === mao ? 2 : 2), L = Math.hypot(m[0] - 1, m[1] - o[1]) || 1, e = [(1 + m[0]) / 2 + (o[1] - m[1]) / L * -3, (o[1] + m[1]) / 2 - 3, s * 6.6]; M.tubo([[...o, 2.6], [...e, 2], [m[0], m[1], z, 1.7]], r, null, 6); M.el(m[0], m[1], z, 2.2, 2.1, 1.9, CARA, { lados: 7, voltas: 4 }); }; br(mao, 1); br(mao2, -1);
+  const y = 25 + by; M.el(2, y, 0, 6.2, 6, 6, r); for (const [a, b, z] of [[-1, 9.4, 1.5], [2.4, 8.6, -1], [-3.4, 7.4, -1.4]]) M.placa([a - 1.6, y + 3.6, z - 1], [a - 1.6, y + b, z], [a + 2, y + 4.4, z + 1], 1.1, r); for (const s of LADOS) M.el(.6, y - .4, s * 6.2, 1.8, 2.7, 1.4, CARA, { lados: 7, voltas: 4 }); M.el(5, y + .6, 0, 3.8, 3.6, 4.4, CARA); M.el(6.4, y - 2.6, 0, 3.8, 2.4 + boca * .5, 3.6, '#ffe2c4'); if (boca) M.el(8.6, y - 3, 0, 2, .6 + 1.4 * boca, 2.2, GOELA, { lados: 7, voltas: 4 }); M.el(6.4, y + 2.6, 0, 2.4, 1, 4, r, { lados: 7, voltas: 4 });
+  if (bastao != null) { const L = 19, c = cos(bastao), s = sin(bastao), P = u => [mao[0] + c * L * u, mao[1] + s * L * u, 0]; M.tubo([-.8, -.68, -.68, 0, .86, .86, 1].map(u => [...P(u), 1.1]), '#bb6644', u => u < .3 || u > .78 ? '#ffcc55' : 0, 6, 0); }
+}
+
+// ===== tartaruga =====
+const CASCO = ['#aa7744', '#c08d55', '#8a6040'], PELET = '#88b377';
+export function tartaruga(M, T, { casco = 0, giro = 0, anda = 0 } = {}) {
+  const u = 1 - casco, f = T * 6, by = u * 3, c = cos(giro), s = sin(giro); if (u > .1) { for (const l of LADOS) for (const [x, d] of [[-9, l > 0 ? 0 : PI], [9, l > 0 ? PI : 0]]) { const p = [x * u + cos(f + d) * 3 * anda, Math.max(0, -sin(f + d)) * 2 * anda]; M.tubo([[x * u * .8, 6 + by * .7, l * 8 * u, 3.1 * u], [p[0] + 1, p[1] + 2, l * (6 + 5.5 * u), 2.9 * u]], PELET, null, 7); } M.tubo([[-12, 5 + by, 0, 2], [-20 * u, 3 + by, 0, .7]], PELET, null, 6); const X = 11 + 9 * u, Y = 7 + by + 6 * u; M.tubo([[8, 6 + by, 0, 3.4], [X - 2, Y - 1, 0, 2.9]], PELET, null, 7); M.el(X + 1, Y, 0, 5.4, 4.4, 4.6, PELET); M.tubo([[X + 3, Y - 1.2, 0, 2.4, 2.8], [X + 6.6, Y - 1.6, 0, 1.3, 1.5]], '#a8c98f', null, 7); }
+  M.el(0, 5.6 + by, 0, 15, 3.6, 13.4, CREME, { yaw: giro, lados: 12, voltas: 5 }); M.el(0, 5.6 + by, 0, 15.6, 12.6, 14, CASCO[0], { de: 0, lados: 12, voltas: 5, reto: 1, yaw: giro, p: (a, v, w) => { const k = Math.floor((Math.atan2(w, a) / PI + 1) * 6 + .01); return v < .3 ? k % 2 ? '#e0b070' : CASCO[2] : v > .93 ? CASCO[1] : CASCO[(k + (v > .75 ? 2 : v > .55 ? 1 : 0)) % 3]; } });
+}
+
+// ===== salamandra =====
+const NOITE = '#75658c', AMARELO = '#ffcc44';
+export function salamandra(M, T, { anda = 0, incha = 0, boca = 0 } = {}) {
+  const f = T * 8, w = sin(T * 4); for (const s of LADOS) for (const [x, d] of [[-9, s > 0 ? 0 : PI], [8, s > 0 ? PI : 0]]) { const p = [x + 3 + cos(f + d) * 4 * anda, Math.max(0, -sin(f + d)) * 2.5 * anda]; M.tubo([[x, 6, s * 5, 2.6], [x + 1, 6, s * 11, 2], [p[0], p[1] + 1.2, s * 13, 1.5]], NOITE, null, 6); M.el(p[0] + 1.6, p[1] + .9, s * 13.6, 3, .9, 2.4, NOITE, { lados: 7, voltas: 4 }); }
+  M.tubo([[-39, 2.6, w * 7, .8], [-30, 3.4, w * 4, 2.2, 1.6], [-20, 5, w * 1.4, 3.9, 3.2], [-10, 7, 0, 5, 5.6], [-1, 7 + incha * 2, 0, 5.6 + incha * 4, 6.8 + incha * 3], [8, 8 + incha, 0, 5 + incha * 2.4, 6.2 + incha * 2]], NOITE, (u, a) => a < -.7 ? '#ddaa66' : 0, 9); for (const [x, y, z, q] of [[-28, 5.4, 0, 1.6], [-20, 8.6, 1, 2], [-12, 11.6, -2, 2.3], [-5, 11.6 + incha * 5, 3.4, 2.5], [-3, 12 + incha * 5, -3.6, 2.1], [4, 12 + incha * 4, .6, 2.4], [-9, 8.6, 5, 2], [2, 9 + incha * 2, 6.2 + incha * 3, 2.1]]) M.el(x, y, z + w * (x < -15 ? (-x - 15) * .22 : 0), q * 1.3, q * .38, q * 1.15, AMARELO, { lados: 6, voltas: 4 });
+  const y = 9 + incha; if (boca > .1) { M.el(16.5, y - 2.6 - boca * 2.4, 0, 8.4, 1.8, 7.4, '#ddaa66', { rot: -.22 * boca }); M.el(16.5, y - 1.4, 0, 7.6, .8 + 2.6 * boca, 6.8, GOELA); } else M.el(15.6, y - 1.6, 0, 9, 2.6, 7.6, '#ddaa66'); M.el(15, y + .8 + boca * 1.6, 0, 10, 4.2, 8.2, NOITE, { rot: .18 * boca, lados: 10 }); for (const s of LADOS) { M.el(10.5, y + 4.6 + boca, s * 3.4, 2.8, .8, 2, AMARELO, { lados: 6, voltas: 4 }); }
+}
+
+// ===== doninha com foice =====
+const FULVO = '#cc8a55', CLARO = '#ffeecc';
+const foice = (M, x, y, z, a, L = 12) => { const c = cos(a), s = sin(a), X = x + c * L, Y = y + s * L, P = []; M.tubo([[x - c * 5, y - s * 5, z, .9], [X, Y, z, .9]], '#885544', null, 6); for (let i = 0; i <= 9; i++) { const u = i / 9, b = a + PI / 2 - u * 2.1; P.push([X + cos(b) * 8.5 - cos(a + PI / 2) * 8.5, Y + sin(b) * 8.5 - sin(a + PI / 2) * 8.5, z, 2.3 * (1 - u) + .3, .6]); } M.tubo(P, '#ccddee', null, 6, 0); };
+const cabD = (M, x, y) => { M.el(x, y, 0, 4.2, 3.5, 3.6, FULVO); M.tubo([[x + 1.6, y - .7, 0, 2.3], [x + 6, y - 1.2, 0, 1.1]], CLARO, null, 7); M.el(x + 7, y - .8, 0, .8, .7, .8, '#332233', { lados: 5, voltas: 3 }); for (const s of LADOS) M.el(x - 1.4, y + 3, s * 2.4, 1.6, 1.8, 1.1, FULVO, { lados: 6, voltas: 4 }); };
+export function doninha(M, T, { corre = 0, pe = 0, arma = 1.9 } = {}) {
+  const f = T * 18, r = FULVO; if (pe) { const by = .5 * sin(T * 5); M.tubo([[-3, 2.6, 0, 1.8], [-10, 2.6, by * 2, 2.3], [-15, 7 + by * 3, by * 4, 2.1], [-15.5, 13 + by * 3, by * 5, .9]], r, u => u > .8 ? '#664044' : 0); for (const s of LADOS) M.el(1, 1.3, s * 2.6, 3.8, 1.3, 1.7, r, { lados: 7, voltas: 4 }); M.tubo([[-2, 4, 0, 4], [-1.6, 10, 0, 3.4], [.6, 16 + by, 0, 2.9]], r, null, 8); M.tubo([[.6, 5, 0, 2.6], [.8, 10, 0, 2.3], [2, 15 + by, 0, 2]], CLARO, null, 7); foice(M, 6, 11 + by, 0, arma, 13); M.tubo([[1, 14 + by, 2.6, 1.6], [3, 10.4 + by, 3.6, 1.4], [6, 11.6 + by, 1, 1.3]], r, null, 6); M.tubo([[1, 14 + by, -2.6, 1.6], [3, 9.4 + by, -3.4, 1.4], [5.4, 9 + by, -1, 1.3]], r, null, 6); cabD(M, 3, 20 + by); return; }
+  const ar = 3.4 * sin(f) * corre; for (const s of LADOS) for (const [x, d] of [[-8, s * .35], [6, PI + s * .35]]) M.tubo([[x, 5, s * 2, 1.8], [x + cos(f + d) * 5 * corre, Math.max(0, -sin(f + d)) * 3 * corre + 1, s * 2.4, 1.2]], r, null, 6); M.tubo([[-10, 6, 0, 1.8], [-17, 7 + ar * .5, 0, 2.3], [-24, 7 - ar * .6, 0, .8]], r, u => u > .75 ? '#664044' : 0); M.tubo([[-9, 6, 0, 3], [-2, 8 + ar, 0, 3.3], [6, 7, 0, 3.2], [11, 10, 0, 2.6]], r, (u, a) => a < -.6 ? CLARO : 0, 8); foice(M, 16, 9, 1, -.5, 7); cabD(M, 12.5, 12);
+}
+
+// ===== marisco =====
+const CONCHA = ['#dd99bb', '#f3c3d6', '#a06f99'];
+export function marisco(M, T, { abre = 0 } = {}) {
+  const A = abre * .85, hx = -13, hy = 7, p = (u, v, w) => { const k = Math.floor((Math.atan2(w, u) / PI + 1) * 11 + .01); return Math.abs(v) < .2 ? CONCHA[2] : k % 2 ? CONCHA[1] : 0; }, o = { de: 0, lados: 22, voltas: 6, reto: 1, p }; if (abre > .05) { M.el(0, 7, 0, 13, 2.2, 13, '#ee8899', { lados: 12, voltas: 4 }); M.tubo([[-8, 8, 0, 2.4, 4], [7, 8.6 + abre, 0, 2.6, 8]], '#ff99aa', null, 8); if (abre > .3) M.el(4, 11.4 + abre * 1.2, 0, 3.8, 3.8, 3.8, '#f4f0ff', { lados: 10, voltas: 7 }); }
+  M.el(0, 7, 0, 14.5, -6.6, 15, CONCHA[0], o); const c = cos(A), s = sin(A); M.el(hx + 13 * c, hy + 13 * s, 0, 14.5, 9.6, 15, CONCHA[0], { ...o, rot: A }); M.el(hx, hy, 0, 2.4, 2.6, 5, CONCHA[2], { lados: 8, voltas: 4 });
+}
+
+// ===== tubarão =====
+const ACOT = '#8fa9b8', BRANCO = '#f4f8f8';
+export function tubarao(M, T, { boca = 0, nada = 1 } = {}) {
+  const w = sin(T * 11) * nada, y = 11, rz = w * 5; M.placa([-26, y + 1, w * 2.6], [-39, y + 14, rz * 1.1], [-32, y, rz * .8], 1, ACOT); M.placa([-26, y - 1, w * 2.6], [-36, y - 9, rz * 1.1], [-32, y, rz * .8], 1, ACOT); for (const s of LADOS) { M.placa([6, y - 3, s * 6], [-7, y - 9, s * 19], [-3, y - 3, s * 6], 1.1, ACOT); M.placa([-14, y - 2, s * 3], [-19, y - 5, s * 8], [-18, y - 1.6, s * 3], .7, ACOT); } M.placa([5, y + 6, 0], [-8, y + 19, 0], [-6, y + 5, 0], 1.3, ACOT); M.placa([-15, y + 3, w * .6], [-22, y + 8.6, w * 1.6], [-20, y + 2, w * 1.4], .8, ACOT);
+  M.tubo([[-32, y, rz * .8, 1.2, .9], [-22, y, w * 2, 3.6, 2.6], [-9, y, 0, 7.2, 5.6], [4, y, 0, 8.4, 7], [15, y + 1 + boca, 0, 6.2, 6], [25, y + 2.4 + boca * 2.4, 0, 2.6, 3]], ACOT, (u, a) => a < -.25 ? BRANCO : 0, 10); for (const s of LADOS) for (let i = 0; i < 3; i++) M.tubo([[5 + i * 2, y - 2, s * (6.9 - i * .15), .5], [6 + i * 2, y + 3, s * (6.5 - i * .15), .5]], '#4e6076', null, 4, 0);
+  if (boca > .1) { M.tubo([[10, y - 4, 0, 3, 5], [18, y - 6 - boca * 4, 0, 1.6, 3.2]], BRANCO, null, 8); M.tubo([[11, y - 2.6, 0, 2.6, 4.4], [20, y - 2.6 - boca * 1.6, 0, 1 + boca * 2.6, 3]], GOELA, null, 8); for (const s of LADOS) for (let i = 0; i < 4; i++) { const X = 13 + i * 2.8, Z = s * (4.8 - i * .8); M.placa([X, y - 1.4 + i * .5, Z], [X + .8, y - 4.6 + i * .5, Z], [X + 1.8, y - 1.4 + i * .5, Z], .4, DENTE); M.placa([X - 1, y - 4.6 - i * boca, Z * .8], [X - .2, y - 1.8 - i * boca, Z * .8], [X + .8, y - 4.8 - i * boca, Z * .8], .4, DENTE); } }
+}
+
+// ===== aranha =====
+const QUITINA = '#96625f', JUNTA = '#ffaa66';
+export function aranha(M, T, { anda = 0, ergue = 0, boca = 0 } = {}) {
+  const f = T * 14, by = 1 + .6 * sin(T * 5) + ergue * 3; for (const s of LADOS) for (let i = 0; i < 4; i++) { const x = [21, 9, -7, -19][i], z = [12, 20, 20, 14][i], d = i * PI + (s < 0 ? PI : 0), dx = cos(f + d) * 3.5 * anda, dy = Math.max(0, -sin(f + d)) * 4 * anda + (i === 0 ? ergue * 16 : 0), h = [5 - i * 1.7, 10 + by, s * 4], k = [mix(h[0], x + dx, .52), 21 + by * .5 + (i === 0 ? ergue * 8 : 0), s * mix(4, z, .58)], p = [x + dx, dy + .8, s * z]; M.tubo([[...h, 1.8], [...k, 1.4]], QUITINA, null, 6); M.el(...k, 1.8, 1.8, 1.8, JUNTA, { lados: 6, voltas: 4 }); M.tubo([[...k, 1.3], [mix(k[0], p[0], .7), mix(k[1], p[1], .55), mix(k[2], p[2], .8), 1.1], [...p, .6]], QUITINA, null, 6); }
+  M.el(-13, 14.6 + by, 0, 12, 9.4, 10.4, QUITINA, { rot: .2, lados: 12, voltas: 8, p: (u, v, w) => v > .35 && Math.abs(w) < .34 ? '#ff7744' : v > -.05 && v < .25 && Math.abs(w) > .5 ? JUNTA : 0 }); M.el(3, 10.6 + by, 0, 6.6, 4.8, 6, QUITINA); M.el(10, 10.4 + by, 0, 5, 4.3, 4.8, '#a8726c'); for (const s of LADOS) { M.tubo([[12, 8.4 + by, s * 2, 1.6], [14.4, 6.6 + by, s * (2.2 + boca), 1.2], [14 + boca, 3.4 + by, s * 1.2, .5]], CREME, null, 6); M.tubo([[12, 9 + by, s * 3.4, 1], [16.5, 8 + by, s * 4.4, 1], [17, 4.6 + by + sin(T * 9 + s), s * 4, .7]], QUITINA, null, 5); }
+}
