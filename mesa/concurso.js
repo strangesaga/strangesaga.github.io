@@ -1,6 +1,7 @@
 // Desafios da cozinha: o Concurso Culinário (a aba do Livro, o palco e as notas) e a caixa do Ingrediente Surpresa.
 // O estado mora com o mestre e chega igual a todas as telas; o palco em 3D (arena.js) só mostra. As notas vêm dos quatro testes de cada prato.
-import { Pixel, ANIM } from './pixel.js';
+import { Pixel } from './pixel.js';
+import { fonteDe } from './gestos.js';
 import * as DP from './despensa.js';
 
 // quem julga o quê, na ordem em que as notas saem: o olho vem primeiro e o sabor fica para o fim
@@ -40,7 +41,7 @@ export const RIVAIS = [
   rv('Tomoji', 'adulto', '#ddaa88', { base: 'raspada', preso: 'coque' }, '#dddddd', { yukata: { t: '#776655', g: '#eeeedd', f: '#443333' }, haori: { t: '#aa7744', g: '#eeddbb' }, zori: {} }),
   rv('Okiku', 'gordo', '#ffccaa', { base: 'cheia', franja: 'repartida', tras: 'curta' }, '#884422', { yukata: { t: '#dd8855', g: '#eeeedd', f: '#994433' }, zori: {}, lenco: { t: '#4466aa' } }),
 ];
-const memoR = []; export const fonteRival = a => { a = (a | 0) % RIVAIS.length; if (memoR[a]) return memoR[a]; const o = RIVAIS[a], b = new Pixel(o.corpo); b.pele = o.pele; b.limpaCabelo(); for (const k in o.op) b.poeCabelo(k, o.op[k]); b.cabelo.cor = o.cor; b.placa = 'sem'; for (const k in o.p) b.veste(k, o.p[k]); b.muda(); return memoR[a] = { quadro: (an, i, vira) => b.quadro('f', ANIM[an] ? an : 'parado', i % (ANIM[an] || ANIM.parado).q.length, !!vira), passos: an => { const A = ANIM[an] || ANIM.parado; return A.q.map(q => q.ms || A.ms); } }; };
+const memoR = []; export const fonteRival = a => { a = (a | 0) % RIVAIS.length; if (memoR[a]) return memoR[a]; const o = RIVAIS[a], b = new Pixel(o.corpo); b.pele = o.pele; b.limpaCabelo(); for (const k in o.op) b.poeCabelo(k, o.op[k]); b.cabelo.cor = o.cor; b.placa = 'sem'; for (const k in o.p) b.veste(k, o.p[k]); b.muda(); return memoR[a] = fonteDe(b); };
 
 const CSS = `
 .arLb[hidden]{display:none!important}.arLb{position:absolute;left:0;top:0;pointer-events:none;display:grid;justify-items:center;gap:3px;will-change:transform}.arLb span{font:600 14px/1.2 var(--mincho);background:var(--washi);color:var(--sumi);padding:3px 10px 4px;border-radius:3px;box-shadow:0 2px 7px rgba(0,0,0,.28);white-space:nowrap;border-bottom:3px solid var(--cc,#6b6070);max-width:180px;overflow:hidden;text-overflow:ellipsis}.arLb small{font:600 11.5px/1.2 system-ui;background:rgba(36,30,39,.78);color:#f6eed9;padding:2px 8px 3px;border-radius:9px;white-space:nowrap}.arLb small:empty{display:none}
@@ -96,7 +97,7 @@ export function criaConcurso(H) {
   // cada um aparece com o nome; depois a tela fica no que está acontecendo
   async function entra() {
     limpa(); rodando = 1; const jaFoi = K.f === 'juri', rapido = jaFoi || entrou === K.id; entrou = K.id; E.vai('geral', .01); som(rapido ? 'pagina' : 'gongo'); E.plateia(rapido ? .4 : 1); texto('Concurso Culinário', TEMAS[K.t][1]); await dorme(rapido ? 250 : 900);
-    for (let i = 0; i < K.p.length; i++) { LB[i].hidden = false; if (!rapido) { som('pop', { i }); E.pula(i, 1, .4); await dorme(300); } } for (let i = 0; i < K.p.length; i++) sincroniza(i, 1);
+    for (let i = 0; i < K.p.length; i++) { LB[i].hidden = false; if (!rapido) { som('pop', { i }); E.pula(i, 1, .4); E.pose(i, 'coz_ola', 1200); await dorme(300); } } for (let i = 0; i < K.p.length; i++) sincroniza(i, 1);
     if (jaFoi && visto === K.id) { for (let i = 0; i < K.p.length; i++) { E.abre(i); K.p[i].nt.forEach((n, j) => E.poeNota(i, j, n)); } rodando = 0; return depois(1); } rodando = 0; atualiza();
   }
   function sincroniza(i, ja) { const q = K.p[i]; if (q.ok && q.r) { const novo = !E.P[i].prato; E.prato(i, q.r, ja ? 1 : 0); estado(i, 'pronto'); if (novo && !ja) E.plateia(.6); } else if (K.f === 'cozinha') { E.cozinhando(i, 1); estado(i, 'cozinhando'); } }
