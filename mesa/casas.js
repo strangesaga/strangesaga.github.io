@@ -3,6 +3,8 @@
 // Medidas: x e z em pixels de parede (uma casa do mapa = 16), y em pixels de altura; a frente olha para +z; o centro da base é a origem.
 import { ICONES } from './letreiros.js';
 import { arvore } from './arvores.js';
+import { montaVentoAgua } from './casas2.js';
+import { montaMoveis } from './moveis.js';
 const max = Math.max, min = Math.min, abs = Math.abs, fl = Math.floor;
 const int = h => parseInt(h.slice(1), 16), P5 = s => s.split(' ').map(c => int('#' + c));
 const acaso = s => { let a = 7; for (const c of s) a = Math.imul(a ^ c.charCodeAt(0), 2654435761) >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
@@ -415,10 +417,12 @@ const rocha = (o, x, z, R, h, p, musgo) => { const n = 7, r = o.r, g = r() * 6, 
 CASAS['arv:pedra_g_0'] = [1, 1, (o, v) => { rocha(o, -1, 0, 11, 14 + v % 3 * 2, M.pedra, v % 2); if (v > 1) rocha(o, 9, 5, 4, 5, M.pedra); }, 4]; CASAS['arv:pedra_m_0'] = [1, 1, (o, v) => { rocha(o, 0, 0, 7.5, 8 + v % 3, M.pedra, v % 2); if (v === 3) rocha(o, -6, 5, 3, 3, M.pedra); }, 4]; CASAS['arv:pedra_p_0'] = [1, 1, (o, v) => { rocha(o, -1, 0, 4, 4, M.pedra); rocha(o, 5, 3, 2.6, 2.6, M.pedra); }, 2];
 for (const [i, L] of [[0, [C.roxo, C.branco, C.anil]], [1, [C.vermelho, C.mostarda, C.rosa]]]) CASAS['arv:flores_' + i] = [1, 1, (o, v) => { const r = o.r; for (let k = 0; k < 6; k++) { const x = o.n(-7, 7), z = o.n(-7, 7), h = 4 + r() * 3 | 0, c = L[(v + k) % 3]; o.linha([x, 0, z], [x, h, z], C.folha, 1); o.linha([x - 1, 1, z], [x - 1, 2, z], C.folha[3], 1); o.bloco(x - 1, z - 1, x + 1, z + 1, h, h + 2, c, 3); } }, 3];
 CASAS['arv:cogumelo_0'] = [1, 1, (o, v) => { const c = um(v, C.vermelho, M.barro, C.mostarda); for (const [x, z, h, R] of [[-3, 0, 5, 3], [3, 2, 3, 2.2], [1, -5, 4, 2]]) { o.poste(x, z, 0, h, M.creme, 1, 3); o.roda(x, z, R * .35, R, h - 1, h + 2, F => { F.ret(0, 0, F.w, F.h, c[2]); F.px(F.w / 2, 1, C.branco[4]); }, { n: 6, topo: c[3] }); } }, 3];
+montaVentoAgua({ CASAS, C, M, T, P5, Folha, Obra, rocha, varanda, sob });
+montaMoveis({ CASAS, C, M, T, P5, Folha, Obra, sob });
 const LADOS = { py: 0, mx: 1, my: 2, px: 3 }, PADRAO = /^(.*)(py|px|my|mx)$/;
 export const NOMES = Object.keys(CASAS);
-const SEM = /^(.*)_(x|y)$/, acha = new Map();
-export const partes = n => { let r = acha.get(n); if (r === undefined) { const m = PADRAO.exec(n), q = SEM.exec(n); r = CASAS[n] ? [n, 0] : m && CASAS[m[1]] ? [m[1], LADOS[m[2]]] : q && CASAS[q[1]] ? [q[1], q[2] === 'y' ? 0 : 3] : null; acha.set(n, r); } return r; };
+const SEM = /^(.*)_(x|y|n|w|px|py|mx|my)$/, VIRA = { y: 0, n: 0, py: 0, x: 3, w: 3, px: 3, mx: 1, my: 2 }, acha = new Map();
+export const partes = n => { let r = acha.get(n); if (r === undefined) { const m = PADRAO.exec(n), q = SEM.exec(n); r = CASAS[n] ? [n, 0] : m && CASAS[m[1]] ? [m[1], LADOS[m[2]]] : q && CASAS[q[1]] ? [q[1], VIRA[q[2]]] : null; acha.set(n, r); } return r; };
 export const temCasa = n => !!partes(n);
 export const variasDe = n => CASAS[n][3] || 3;
 export const medida = n => CASAS[n];

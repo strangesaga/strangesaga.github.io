@@ -4,20 +4,21 @@
 // Medidas em pixels do mapa: uma casa tem 16√2. Frente = +x, cima = +y, lado = z. Desenhos próprios, sem copiar personagem nenhum.
 const { sin, cos, PI, abs, min, max, hypot, floor, atan2, sqrt } = Math, TAU = PI * 2, LADO = 16 * Math.SQRT2;
 const mix = (a, b, u) => a + (b - a) * u, cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, suave = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }, sai = u => 1 - (1 - cl(u)) ** 3, LADOS = [-1, 1];
-const acaso = (i, s = 0) => { let h = Math.imul(i | 0, 374761393) + Math.imul(s | 0, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+export const acaso = (i, s = 0) => { let h = Math.imul(i | 0, 374761393) + Math.imul(s | 0, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const nor = a => { const l = hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], pon = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 // cor que brilha sozinha: o alfa 253 avisa o sombreador para não escurecer; o 254 tira o contorno
-const brilha = (M, f) => { const a = M.a; if (a > 250) M.a = 253; f(); M.a = a; }, fino = (M, f) => { const a = M.a; if (a > 250) M.a = 254; f(); M.a = a; };
+export const brilha = (M, f) => { const a = M.a; if (a > 250) M.a = 253; f(); M.a = a; };
+export const fino = (M, f) => { const a = M.a; if (a > 250) M.a = 254; f(); M.a = a; };
 
 // curva que passa pelos pontos, cortada em n partes do mesmo comprimento
-function curva(K, n) {
+export function curva(K, n) {
   const F = [], m = K.length - 1; for (let i = 0; i < m; i++) { const a = K[max(0, i - 1)], b = K[i], c = K[i + 1], d = K[min(m, i + 2)]; for (let j = 0; j < 8; j++) { const t = j / 8, t2 = t * t, t3 = t2 * t; F.push(b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t3))); } } F.push(K[m]);
   return reparte(F, n);
 }
 function reparte(F, n) { const S = [0]; for (let i = 1; i < F.length; i++) S.push(S[i - 1] + hypot(F[i][0] - F[i - 1][0], F[i][1] - F[i - 1][1], F[i][2] - F[i - 1][2])); const T = S[S.length - 1], R = []; let j = 0; for (let i = 0; i <= n; i++) { const s = T * i / n; while (j < F.length - 2 && S[j + 1] < s) j++; const u = (s - S[j]) / (S[j + 1] - S[j] || 1); R.push(F[j].map((v, k) => mix(v, F[j + 1][k], cl(u)))); } return R; }
 
 // corpo roliço por anéis: R = centros, W(i) = [meia-largura, meia-altura], cor(i, j, cima, lado); guia(i) = vetor de lado desejado, ou nada
-function corpo(M, R, W, lados, cor, guia) {
+export function corpo(M, R, W, lados, cor, guia) {
   const n = R.length, A = [], Q = []; let s = null; for (let i = 0; i < n; i++) {
     // o lado vem do rumo do corpo; no pescoço ele gira aos poucos até a barriga olhar para a frente, sem dar nó
     const t = nor([0, 1, 2].map(k => R[min(n - 1, i + 1)][k] - R[max(0, i - 1)][k])), l = hypot(t[0], t[2]), g = guia && guia(i), reto = v => { const d = pon(v, t); return nor(v.map((q, k) => q - t[k] * d)); }; let q = l > .2 ? [-t[2] / l, 0, t[0] / l] : s || [0, 0, 1], k = 1; if (g) { q = g; k = .3; } q = reto(q); if (!s || k === 1 && l > .2) s = q; else { const a = reto(s), c = pon(a, q), d = pon(cruz(a, q), t), an = atan2(d, c) * (g ? k : 1), b = cruz(t, a); s = nor(a.map((v, m) => v * cos(an) + b[m] * sin(an))); } const u = cruz(s, t), [w, h] = W(i), r = []; for (let j = 0; j < lados; j++) { const a = (j + .5) / lados * TAU, x = cos(a) * w, y = sin(a) * h; r.push(M.P([R[i][0] + s[0] * x + u[0] * y, R[i][1] + s[1] * x + u[1] * y, R[i][2] + s[2] * x + u[2] * y])); } A.push(r); Q.push({ c: R[i], t, s, u, w, h }); }
@@ -111,9 +112,10 @@ export function cobra(M, t, { ergue = 0, bote: b = 0, anda = 1, pele: pl = 'amba
 
 // ============================== golens ==============================
 // junta: põe o que vem dentro num ponto do pai, girando em z (para a frente), y (no chão) e x (para o lado)
-const junta = (F, [x, y, z], rz = 0, ry = 0, rx = 0) => { const a = cos(rz), b = sin(rz), c = cos(ry), d = sin(ry), e = cos(rx), f = sin(rx); return p => { let [X, Y, Z] = p; let u = Y * e - Z * f, w = Y * f + Z * e; Y = u; Z = w; u = X * a - Y * b; w = X * b + Y * a; X = u; Y = w; u = X * c - Z * d; w = X * d + Z * c; return F([u + x, Y + y, w + z]); }; }, raiz = p => p;
+export const junta = (F, [x, y, z], rz = 0, ry = 0, rx = 0) => { const a = cos(rz), b = sin(rz), c = cos(ry), d = sin(ry), e = cos(rx), f = sin(rx); return p => { let [X, Y, Z] = p; let u = Y * e - Z * f, w = Y * f + Z * e; Y = u; Z = w; u = X * a - Y * b; w = X * b + Y * a; X = u; Y = w; u = X * c - Z * d; w = X * d + Z * c; return F([u + x, Y + y, w + z]); }; };
+export const raiz = p => p;
 // bloco de pedra: cada face é repartida em quadradinhos de ~4 px, com a cor sorteada; topo = quanto a face de cima abre ou fecha
-function bloco(M, F, [x, y, z], [w, h, l], cor, { topo = 1, topoz = topo, g = 4.2, s = 0 } = {}) {
+export function bloco(M, F, [x, y, z], [w, h, l], cor, { topo = 1, topoz = topo, g = 4.2, s = 0 } = {}) {
   const X = w / 2, Y = h / 2, Z = l / 2, V = (a, b, c) => { const k = (b + 1) / 2, kx = mix(1, topo, k), kz = mix(1, topoz, k); return M.P(F([x + a * X * kx, y + b * Y, z + c * Z * kz])); }, faces = [[0, (u, v) => V(1, v, -u), l, h], [1, (u, v) => V(-1, v, u), l, h], [2, (u, v) => V(u, 1, -v), w, l], [3, (u, v) => V(u, -1, v), w, l], [4, (u, v) => V(u, v, 1), w, h], [5, (u, v) => V(-u, v, -1), w, h]];
   for (const [f, q, a, b] of faces) { const na = max(1, Math.round(a / g)), nb = max(1, Math.round(b / g)); for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { const c = typeof cor === 'function' ? cor(f, i, j, na, nb, s) : cor, u0 = i / na * 2 - 1, u1 = (i + 1) / na * 2 - 1, v0 = j / nb * 2 - 1, v1 = (j + 1) / nb * 2 - 1, A = q(u0, v0), B = q(u1, v0), C = q(u1, v1), D = q(u0, v1); M.tri(A, B, C, c); M.tri(A, C, D, c); } }
 }
@@ -148,7 +150,7 @@ const casca = s => (u, a) => { const r = acaso(floor(u * 9) + floor((a + 1) * 2.
 const ramo = (M, K, s, lados = 7, n = 9) => M.tubo(curva(K.map(p => p.length > 3 ? p : [...p, 3]), n), CASCA[0], casca(s), lados);
 function tufo(M, x, y, z, r, s, vento = 0) { M.el(x, y, z, r * 1.08, r * .82, r, FOLHA[1], { lados: 8, voltas: 5, p: (u, v, w) => { const q = acaso(floor((u + 1) * 5) + floor((v + 1) * 6) * 13 + floor((w + 1) * 5) * 29 + s * 7, 3); return FOLHA[v < -.35 ? (q < .6 ? 3 : 1) : q < .4 ? 0 : q < .66 ? 1 : q < .9 ? 2 : 4]; } }); const n = floor(r * 1.7); for (let i = 0; i < n; i++) { const a = acaso(i, s) * TAU, b = acaso(i, s + 1) * 1.7 - .5, c = cos(b), d = [cos(a) * c, sin(b), sin(a) * c], e = r * (1.02 + .2 * acaso(i, s + 2)), k = 2 + acaso(i, s + 3) * 1.6, p = [x + d[0] * e * 1.05 + vento, y + d[1] * e * .8, z + d[2] * e]; M.placa([p[0] - d[2] * k * .6, p[1] - .6, p[2] + d[0] * k * .6], [p[0] + d[0] * k * 1.2, p[1] + d[1] * k + .6, p[2] + d[2] * k * 1.2], [p[0] + d[2] * k * .6, p[1] - .6, p[2] - d[0] * k * .6], .35, FOLHA[i % 5]); } }
 // dois ossos até o alvo; dobra: para que lado o cotovelo sai
-function braco(o, p, l1, l2, dobra) { let d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]], L = hypot(...d); const m = l1 + l2 - .5; if (L > m) { d = d.map(v => v * m / L); L = m; } const n = d.map(v => v / L), a = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = sqrt(max(0, l1 * l1 - a * a)), k = pon(dobra, n), b = nor(dobra.map((v, i) => v - n[i] * k)); return [o.map((v, i) => v + n[i] * a + b[i] * h), o.map((v, i) => v + d[i])]; }
+export function braco(o, p, l1, l2, dobra) { let d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]], L = hypot(...d); const m = l1 + l2 - .5; if (L > m) { d = d.map(v => v * m / L); L = m; } const n = d.map(v => v / L), a = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = sqrt(max(0, l1 * l1 - a * a)), k = pon(dobra, n), b = nor(dobra.map((v, i) => v - n[i] * k)); return [o.map((v, i) => v + n[i] * a + b[i] * h), o.map((v, i) => v + d[i])]; }
 /* o = { fase, anda, dir: [x, y, z] do punho direito, esq: idem, urro 0..1, murcha 0..1 } */
 export function golemMadeira(M, t, { fase = 0, anda = 0, dir = null, esq = null, urro = 0, murcha = 0, incl = 0 } = {}) {
   const resp = sin(t * 1.4) * .8, Y = resp * .6 - anda * abs(cos(fase)) * 2, mv = sin(t * 1.1) * .8, X = incl * 9, viva = murcha < .6;

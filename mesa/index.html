@@ -1534,7 +1534,11 @@ async function getScene(id) {
     ob.push(o); ch[((x / CH) | 0) * nc + ((y / CH) | 0)].push(o.id);
     const lv = ex && ex.livre;                                           // portões: a passagem fica livre
     if (bloq) for (let a = x; a < x + Math.max(1, Math.round(fx)); a++) for (let b = y; b < y + Math.max(1, Math.round(fy)); b++) { if (lv && a - x >= lv[0] && a - x < lv[2] && b - y >= lv[1] && b - y < lv[3]) continue; oc[a * n + b] = 1; } }
+  for (const o of ob) { if (!o.ex || o.ex.kind !== 'predio' || o.x + o.fx >= n || o.y + o.fy >= n) continue; let q = 99, w = 99; for (let a = 0; a < o.fx; a++) q = Math.min(q, h2[(o.x + a) * n + o.y + o.fy]); for (let b = 0; b < o.fy; b++) w = Math.min(w, h2[(o.x + o.fx) * n + o.y + b]); q = Math.max(q, w);
+    if (q - o.h < 2) continue; const t = h2[n * n + (o.x + (o.fx >> 1)) * n + o.y + o.fy]; for (let a = o.x; a < o.x + o.fx; a++) for (let b = o.y; b < o.y + o.fy; b++) { h2[a * n + b] = q; h2[n * n + a * n + b] = t; } o.h = q; }
   for (const q of (c.npcs || [])) if (!q[4]) oc[q[1] * n + q[2]] = 1;            // quem passeia (q[4] = raio) não prende a casa
+  { const L = ob.filter(o => /^ponte_corda/.test(o.name)).sort((a, b) => a.x - b.x || a.y - b.y); for (let i = 0; i < L.length;) { let j = i; while (j + 1 < L.length && L[j + 1].x - L[j].x < 4 && Math.abs(L[j + 1].y - L[j].y) < 4) j++;
+    const A = L[i], B = L[j], m = j > i ? (B.y - A.y) / (B.x - A.x || 1) : 0; for (let k = i; k <= j; k++) { const o = L[k], a = L[k - 1], b = L[k + 1], des = Math.max(-.6, Math.min(.6, A.y + m * (o.x - A.x) - o.y)); o.va = [des.toFixed(2), m.toFixed(2), k > i && o.x - a.x < 2 ? (a.h - o.h) / 2 : 0, k < j && b.x - o.x < 2 ? (b.h - o.h) / 2 : 0, h32(o.x, o.y, 3) % 3].join(':'); } i = j + 1; } }
   SCN[id] = { id, nome: c.nome, N: n, HM: h2.slice(0, n * n), TM: h2.slice(n * n, 2 * n * n), OB: ob, occ: oc, chunks: ch, NC: nc, WL: wl, amb: c.amb, outdoor: false, reg: !!c.reg, saidas: c.saidas, entrada: c.entrada, centro: c.centro, npcs: c.npcs || [], fx: c.fx || null, tema: c.tema || null, marcos: c.marcos || null , dg: c.dg || null, din: c.din || [], bichos: c.bichos || [] };
   return SCN[id];
 }
@@ -2206,7 +2210,7 @@ function draw() {
   // ---- objetos estáticos ----
   const [gx0, gy0, gx1, gy1] = P3.janela(20, 400).map(Math.floor);
   const lights = luzJ; ctx = P3.meio.g;
-  const doFogo = !(CENAS[scene.id] && CENAS[scene.id].pais); const [mex, mey] = unitScreen(me.x, me.y), mr = [mex - 10, mey - 30, mex + 10, mey], meuS = mey / 8 + (me.c ? hEff(me.x | 0, me.y | 0) : 0), tapa = (x0, y0, x1, y1, s) => !!me.c && s > meuS && x0 < mr[2] && x1 > mr[0] && y0 < mr[3] && y1 > mr[1] && y1 > mr[1] + 6;
+  const [mex, mey] = unitScreen(me.x, me.y), mr = [mex - 10, mey - 30, mex + 10, mey], meuS = mey / 8 + (me.c ? hEff(me.x | 0, me.y | 0) : 0), tapa = (x0, y0, x1, y1, s) => !!me.c && s > meuS && x0 < mr[2] && x1 > mr[0] && y0 < mr[3] && y1 > mr[1] && y1 > mr[1] + 6;
   for (const b of P3.visiveis) {
     for (const [x, y, h, e] of b.arv) { const nm = P3.nomeDe.get(e); if (nm && P3.temArvore(nm)) { P3.arvore(nm, x, y, h, now, { tapa }); continue; } const [wx, wy] = tw(x, y, h), rx0 = wx - e[5], ry0 = wy - e[6], fw = e[3] / e[7]; if (rx0 > vr || rx0 + fw < vl || ry0 > vb || ry0 + e[4] < vt) continue; const c = girado(x + .5, y + .5); P3.objeto(e, 0, wx, wy, false, c[0], c[1], 1, 1, h, { alfa: tapa(rx0, ry0, rx0 + fw, ry0 + e[4], c[0] + c[1]) ? .45 : 1 }); }
     for (const i of b.capim) { const x = (i / N) | 0, y = i % N, [wx, wy] = tw(x, y, HM[i]); if (wx + 40 < vl || wx - 40 > vr || wy > vb + 2 || wy + 24 < vt) continue; const c = girado(x + .5, y + .5), s = c[0] + c[1]; P3.figura(GA[0], gf, wx, wy, s - .9, HM[i], false); P3.figura(GA[1], gf, wx, wy, s + .9, HM[i], false); }
@@ -2214,7 +2218,7 @@ function draw() {
   if (!scene.outdoor) P3.poeParedes({ explorado: DGV.on ? dgExpl : null });
   for (let cx = Math.max(0, (gx0 / CH) | 0); cx <= Math.min(NC - 1, (gx1 / CH) | 0); cx++) for (let cy = Math.max(0, (gy0 / CH) | 0); cy <= Math.min(NC - 1, (gy1 / CH) | 0); cy++) {
     for (const id of chunks[cx * NC + cy]) {
-      const o = OB[id]; if (DGV.on && !dgExpl(o.x, o.y)) continue; if (P3.ehParede(o.name)) continue; if (P3.temEstatua(o.name)) { P3.estatua(o, tapa); continue; } if (o.arv && P3.temArvore(o.name)) { P3.arvore(o.name, o.x, o.y, o.h, now, { tapa }); continue; } if (doFogo && P3.temCasa(o.name)) { const c = P3.casa(o, me.c ? [mr, meuS] : null); if (!c) continue; const [X, Y, q, sc] = c; if (dk > .02) for (const l of q.luzes) P3.clareia(X + l[0], Y + l[1], 26, 1, sc + l[2] / 16); if (dk > .3 && tm > 1050 || tm < 330) { if (h32(id, day, 9) % 4 !== 0 && (tm < 1380 && tm > 330 || h32(id, day, 10) % 5 === 0)) for (const w of q.janelas) P3.clareia(X + w[0], Y + w[1], 12, .95, sc + w[2] / 16); } for (const f of q.fumaca) smoke(X + f[0], Y + f[1], id, now); if (q.poleiro && o.ex && o.ex.kind === 'predio' && !/portao/.test(o.name) && h32(id, 5, 5) % 7 === 0 && dk < .6) perched(o, X + q.poleiro[0], Y + q.poleiro[1], now, sc + (q.poleiro[2] || 0) / 16); continue; } const V = P3.ancora(o), { e, wx, wy } = V; const fw = e[3] / e[7];
+      const o = OB[id]; if (DGV.on && !dgExpl(o.x, o.y)) continue; if (P3.ehParede(o.name)) continue; if (P3.temEstatua(o.name)) { P3.estatua(o, tapa); continue; } if (o.arv && P3.temArvore(o.name)) { P3.arvore(o.name, o.x, o.y, o.h, now, { tapa }); continue; } if (P3.temCasa(o.name)) { const c = P3.casa(o, me.c ? [mr, meuS] : null); if (!c) continue; const [X, Y, q, sc] = c; if (dk > .02) for (const l of q.luzes) P3.clareia(X + l[0], Y + l[1], 26, 1, sc + l[2] / 16); if (dk > .3 && tm > 1050 || tm < 330) { if (h32(id, day, 9) % 4 !== 0 && (tm < 1380 && tm > 330 || h32(id, day, 10) % 5 === 0)) for (const w of q.janelas) P3.clareia(X + w[0], Y + w[1], 12, .95, sc + w[2] / 16); } for (const f of q.fumaca) smoke(X + f[0], Y + f[1], id, now); if (q.poleiro && o.ex && o.ex.kind === 'predio' && !/portao/.test(o.name) && h32(id, 5, 5) % 7 === 0 && dk < .6) perched(o, X + q.poleiro[0], Y + q.poleiro[1], now, sc + (q.poleiro[2] || 0) / 16); continue; } const V = P3.ancora(o), { e, wx, wy } = V; const fw = e[3] / e[7];
       const rx0 = V.vira ? wx - (fw - e[5]) : wx - e[5], ry0 = wy - e[6];
       if (rx0 > vr || rx0 + fw < vl || ry0 > vb || ry0 + e[4] < vt) continue;
       const vt0 = ventoDe(o); let vento = null; if (vt0) { const ph = o.x * 0.37 + o.y * 0.23, sv = Math.sin(now / 1250 + ph) * vt0 * (0.55 + 0.45 * Math.sin(now / 5300 + ph * 0.37)); vento = [Math.round(sv), Math.round(sv * 0.45)]; if (!vento[0] && !vento[1]) vento = null; }
@@ -2373,8 +2377,8 @@ function pushUnit(items, unitsAt, e, x, y, dx, dy, mv, t, side, flipOverride, is
 // a mesma unidade, agora de pé no palco 3D: os ninjas são os bonecos do Provador, o resto usa o sprite da Mesa
 const LUZ_GIG = [];
 function pushUnit3(items, unitsAt, e, x, y, dx, dy, mv, t, side, flipOverride) {
-  const gi = !PU.alt && P3.temGigante(P3.nomeDe.get(e)); if (gi) { const id = PU.id, a = id && ANI.get(id), n = PU.npc, o = { golpe: a && a.k === 'golpe' ? a.t0 : 0, dano: a && a.k === 'dano' ? a.t0 : 0, morta: PU.deit || !!PU.cinza, funda: !!PU.afunda, f2: n && n.f2, ex: PU.jx + PU.ex, ey: PU.ey, meio: PU.cinza ? .55 : 1 }, [bx, by] = unitScreen(x, y); PU.id = null;      // cobra gigante ou golem
-    items.push({ bx0: x - .3, by0: y - .3, bx1: x + .3, by1: y + .3, rx0: bx - 20, ry0: by - 50, rx1: bx + 20, ry1: by + 6, depth: x + y, draw() {}, b3(al) { o.alfa = al * o.meio; P3.gigante(id || 'g' + Math.round(x) + ',' + Math.round(y), gi, x, y, dx, dy, mv, o); } }); if (gi === 'guardiao' && !o.morta) LUZ_GIG.push([bx, by - 28, 26, .55]); return; }
+  const gi = P3.temGigante(P3.nomeDe.get(e)); if (gi && (!PU.alt || gi === 'falcao' || gi === 'abutre')) { const id = PU.id, a = id && ANI.get(id), n = PU.npc, o = { alto: PU.alt, golpe: a && a.k === 'golpe' ? a.t0 : 0, dano: a && a.k === 'dano' ? a.t0 : 0, morta: PU.deit || !!PU.cinza, funda: !!PU.afunda, f2: n && n.f2, ex: PU.jx + PU.ex, ey: PU.ey, meio: PU.cinza && /^(cobra|dunas|guardiao)$/.test(gi) ? .55 : 1 }, [bx, by] = unitScreen(x, y); PU.id = null;      // cobra gigante, golem, falcão, cão ou máquina
+    items.push({ bx0: x - .3, by0: y - .3, bx1: x + .3, by1: y + .3, rx0: bx - 20, ry0: by - 50 - PU.alt, rx1: bx + 20, ry1: by + 6, depth: x + y, draw() {}, b3(al) { o.alfa = al * o.meio; P3.gigante(id || 'g' + Math.round(x) + ',' + Math.round(y), gi, x, y, dx, dy, mv, o); } }); if (gi === 'guardiao' && !o.morta) LUZ_GIG.push([bx, by - 28, 26, .55]); return; }
   const tb = !PU.alt && P3.temBichinho(P3.nomeDe.get(e)); if (tb) { const ch = PU.ch || PU.id || 'b' + Math.round(x * 4) + ',' + Math.round(y * 4), o = { ex: (PU.jx || 0) + (PU.ex || 0), ey: PU.ey || 0, fixo: !!PU.id, deit: PU.deit, meio: PU.cinza ? 0.55 : PU.flash ? 0.6 : 1 }, [bx, by] = unitScreen(x, y), i0 = (x | 0) * N + (y | 0); PU.id = PU.ch = null; if (TM[i0] === 2) unitsAt.set(i0, 1); if (!P3.naTela(bx, by)) return;      // bichinho: modelo 3D pequeno
     items.push({ bx0: x - 0.3, by0: y - 0.3, bx1: x + 0.3, by1: y + 0.3, rx0: bx - 12, ry0: by - 24, rx1: bx + 12, ry1: by + 4, depth: x + y, draw() {}, b3(al) { o.alfa = al * o.meio; P3.bichinho(ch, tb, x, y, dx, dy, mv, o); } }); return; }
   const id = PU.id; PU.id = null; const U = P3.unidade(e, Object.assign({}, PU, { id }), x, y, dx, dy, mv, t, side, flipOverride), ti = (x | 0) * N + (y | 0), agua = isWater(TM[ti]) && !PU.alt, alt = PU.alt ? PU.alt + Math.round(Math.sin(t / 400 + x) * 2) : 0; let [sx, sy] = unitScreen(x, y);
@@ -2412,7 +2416,7 @@ function pushUnitAntigo(items, unitsAt, e, x, y, dx, dy, mv, t, side, flipOverri
       if (isPlayer && frameN % 1 === 0) { }
     } });
 }
-function modoPU(md, deit) { PU.alt = md === 'v' ? 34 : 0; PU.aga = md === 'a'; PU.run = md === 'r'; PU.deit = !!deit; PU.fr = null; PU.flash = 0; PU.jx = 0; PU.cinza = 0; PU.ex = 0; PU.ey = 0; PU.voa = md === 'v'; PU.afunda = 0; PU.tom = null; PU.aura = 0; PU.caudas = 0; PU.marcas = false; }
+function modoPU(md, deit) { PU.alt = md === 'v' ? 34 : 0; PU.aga = md === 'a'; PU.run = md === 'r'; PU.deit = !!deit; PU.fr = null; PU.flash = 0; PU.jx = 0; PU.cinza = 0; PU.ex = 0; PU.ey = 0; PU.voa = md === 'v'; PU.afunda = 0; PU.tom = null; PU.aura = 0; PU.caudas = 0; PU.marcas = false; PU.ani = ''; }
 const DEIT = new Map();                                               // deitado: o quadro parado girado 90°, pixel a pixel, com os pés no chão
 function blitDeitado(c, e, sx, sy, flip) {
   const key = e[0] + ':' + e[1] + ':' + e[2] + ':' + (flip ? 1 : 0); let k = DEIT.get(key);
@@ -2974,7 +2978,7 @@ function limpaAx(a) {
   const al = a.al.slice(0, 12).filter(q => Array.isArray(q) && UNID_RE.test(q[0])).map(q => [q[0], Math.max(0, Math.min(999, Math.round(+q[1] || 0)))]); if (!al.length) return null;
   return { i: a.i.slice(0, 40), de: a.de, al, fx: a.fx != null && Number.isFinite(+a.fx) ? Math.max(0, Math.min(999, Math.round(+a.fx))) : null, ef: /^[a-z_]{0,16}$/.test(a.ef || '') ? a.ef || '' : '',
     ar: a.ar ? 1 : 0, pj: a.pj ? 1 : 0, cc: a.cc ? 1 : 0, nm: String(a.nm || 'Ataque').slice(0, 32), ex: /^[a-zA-Z]{1,16}$/.test(a.ex || '') ? a.ex : null,
-    nv: Math.max(0, Math.min(10, Math.round(+a.nv || 0))), df: Math.max(0, Math.min(99, Math.round(+a.df || 0))) };
+    nv: Math.max(0, Math.min(10, Math.round(+a.nv || 0))), df: Math.max(0, Math.min(99, Math.round(+a.df || 0))), mn: ['agarrar', 'derrubar'].includes(a.mn) ? a.mn : '' };
 }
 function limpaRolagem(m) {
   if (!m || typeof m !== 'object' || !Array.isArray(m.dados) || !m.dados.length || m.dados.length > 12) return null;
@@ -4224,6 +4228,8 @@ const COND = {
   exausto: { n: 'Exausto', s: '憊', g: 'corpo', d: 'Lento, ataque −3 e defesa −3. Sofrer de novo, ou ficar fatigado: inconsciente. Uma noite de sono tira.', p: { atq: -3, def: -3 }, lento: 1 },
   amputado: { n: 'Amputado', s: '断', g: 'corpo', d: 'Sem um braço ou mão: sem armas de duas mãos e sem selos de mão (a menos que tenha Mestre dos Selos e Prestidigitação 14).' },
   sufocando: { n: 'Sufocando', s: '窒', g: 'corpo', d: 'Um teste de Vigor por turno para prender a respiração, mais difícil a cada turno; cada falha dá o dano do efeito (NC, se ele não disser). Vitalidade 0: inconsciente.' },
+  envenenado: { n: 'Envenenado', s: '毒', g: 'ferida', d: 'Veneno de fera: no início de cada turno, Vigor (dif 12); se falhar, perde 2 de Vitalidade por nível.', nv: 1 },
+  quebrado: { n: 'Destruído', s: '壊', g: 'ferida', d: 'É um objeto: com Vitalidade 0 ou menos, quebra.', impl: ['morto'], semAcao: 1, semMov: 1, semDef: 1, cai: 1, deita: 1 },
   sangrando: { n: 'Sangrando', s: '血', g: 'ferida', d: 'Perde 2 de Vitalidade no início de cada turno, por nível. Estancar: Vigor dif 18 (reação no início do turno) ou Medicina dif 16 (ação padrão), um nível por teste.', nv: 1 },
   inconsciente: { n: 'Inconsciente', s: '昏', g: 'ferida', d: 'Sem consciência: indefeso e sem nenhuma ação, nem mental. Acaba quando recobra a consciência.', semAcao: 1, semMov: 1, semDef: 1, cai: 1, deita: 1 },
   estavel: { n: 'Estável', s: '安', g: 'ferida', d: 'Inconsciente com Vitalidade entre −11 e −20, mas sem perder Vitalidade a cada turno.', semAcao: 1, semMov: 1, semDef: 1, cai: 1, deita: 1 },
@@ -4293,8 +4299,9 @@ function condVida(id) {                                   // Vitalidade e chakra
   if (id.startsWith('p:') && parcPronto) { const q = compDe(id); if (!q || !q.vit) return null; return { va: q.vit - (q.vitP || 0), vt: q.vit, ca: (q.cha || 0) - (q.chaP || 0), ct: q.cha || 0 }; }
   return null;
 }
+const eObjeto = id => { const n = id.startsWith('n:') && typeof bestPronto !== 'undefined' && bestPronto && npcPorId(id), b = n && n.b && bPorId(n.b); return !!(b && (b.x.maquina || b.id === 'marionete' || b.id === 'guardiao')); };      // máquina, marionete e autômato: não sangram, não se envenenam e quebram em vez de morrer
 function condDerivadas(id, guardadas) {                   // Vitalidade em 0: indefeso; −1 a −10: inconsciente; −11 a −20: morrendo; −21: morto (p. 259)
-  const v = condVida(id), out = []; if (!v) return out;
+  const v = condVida(id), out = []; if (!v) return out; if (eObjeto(id)) return v.va <= 0 ? [{ k: 'quebrado', auto: `Vitalidade ${v.va}` }] : out;
   if (v.va <= -21) out.push({ k: 'morto', auto: `Vitalidade ${v.va}` });
   else if (v.va <= -11) out.push({ k: guardadas.some(q => q.k === 'estavel') ? 'estavel' : 'morrendo', auto: `Vitalidade ${v.va}` });
   else if (v.va <= -1) out.push({ k: 'inconsciente', auto: `Vitalidade ${v.va}` });
@@ -4309,7 +4316,7 @@ function condsDe(id) {
   for (const d of condDerivadas(id, guard)) { const j = base.findIndex(q => q.k === d.k); if (j >= 0) base[j].auto = d.auto; else base.push(Object.assign({ n: 1, t: null, i: 0 }, d)); }
   const E = new Set(base.map(q => q.k)); for (let mudou = true; mudou;) { mudou = false; for (const k of [...E]) for (const j of COND[k].impl || []) if (!E.has(j)) { E.add(j); mudou = true; } }
   const acima = k => { const pilha = [...(GRAVE[k] || [])], visto = new Set(); while (pilha.length) { const g = pilha.pop(); if (visto.has(g)) continue; visto.add(g); if (E.has(g)) return true; pilha.push(...(GRAVE[g] || [])); } return false; };
-  let ef = new Set([...E].filter(k => !acima(k))); if (ef.has('morto')) ef = new Set(['morto']);
+  let ef = new Set([...E].filter(k => !acima(k))); if (ef.has('morto')) ef = new Set(ef.has('quebrado') ? ['quebrado', 'morto'] : ['morto']);
   const vis = base.filter(q => ef.has(q.k)).sort((a, b) => COND_ORD.indexOf(a.k) - COND_ORD.indexOf(b.k));
   const nv = { sangrando: 0, debilitado: 0, chamas: 0 }; for (const q of base) if (q.k in nv && ef.has(q.k)) nv[q.k] = Math.min(q.k === 'debilitado' ? 3 : q.k === 'chamas' ? 10 : 9, q.n);
   if (ef.has('morrendo')) nv.sangrando = Math.max(1, nv.sangrando);
@@ -4351,7 +4358,7 @@ function condAviso(txt, id) {
   say(txt); if (mesa && mesa.isGM && !(id && ocultoId(id))) mesa.sendEvent({ k: 'acao', a: 'aviso', txt }).catch(() => {});
 }
 function condPoe(id, k, o) {
-  o = o || {}; const t = tab(); if (!t || !okCondId(id) || !COND[k]) return null; t.cond = t.cond || {};
+  o = o || {}; const t = tab(); if (!t || !okCondId(id) || !COND[k]) return null; if (eObjeto(id) && ['sangrando', 'envenenado', 'intoxicado', 'fascinado', 'confuso', 'fatigado', 'exausto', 'inconsciente'].includes(k)) return null; t.cond = t.cond || {};
   const L = t.cond[id] = t.cond[id] || [], tem = q => L.find(z => z.k === q), C = condsDe(id), exausto = !!tem('exausto') || C.ef.has('exausto');
   // fatigado de novo → exausto; exausto de novo, ou fatigado em quem já está exausto → inconsciente (p. 277). A anterior fica guardada
   // embaixo: tirar a mais grave volta para a menos grave, como pede a regra de livrar-se das condições evoluídas (p. 276).
@@ -4360,7 +4367,7 @@ function condPoe(id, k, o) {
   else if (k === 'fatigado' && tem('fatigado')) { k = 'exausto'; msg = 'fatigado de novo: ficou exausto'; }
   else if (k === 'exausto' && exausto) { k = 'inconsciente'; msg = 'exausto de novo: ficou inconsciente'; }
   const q = tem(k), dur = o.t == null ? null : nnum(o.t, 1, 99, 1);
-  const teto = k === 'debilitado' ? 3 : k === 'chamas' ? 10 : 9;
+  const teto = k === 'debilitado' || k === 'envenenado' ? 3 : k === 'chamas' ? 10 : 9;
   if (q) { if (COND[k].nv) q.n = Math.min(teto, k === 'chamas' ? Math.max(q.n, o.n || 1) : q.n + (o.n || 1)); q.t = q.t == null || dur == null ? null : Math.max(q.t, dur); }
   else L.push({ k, n: COND[k].nv ? Math.min(teto, o.n || 1) : 1, t: dur, i: o.i ? 1 : 0 });
   if (L.length > 16) L.splice(0, L.length - 16);
@@ -4408,8 +4415,11 @@ function condContaTurno(id, inicio) {
 }
 function condFimTurno(id) { if (id) condContaTurno(id, false); }
 const CONFUSO = new Map();
+const vigorDe = id => id.startsWith('c:') ? ((persDe(id.slice(2)) || {}).at || {}).vig || 0 : id.startsWith('n:') ? (npcPorId(id) || {}).vig || 0 : 3, inteligDe = id => id.startsWith('c:') ? ((persDe(id.slice(2)) || {}).at || {}).int || 0 : 3;
 function condInicioTurno(id) {
-  if (!id || !ehMestre()) return; condContaTurno(id, true); condMudou(); if (ferrPronto) fumacaTurno(id); const C = condsDe(id);
+  if (!id || !ehMestre()) return; const ven = (conds[id] || []).find(q => q.k === 'envenenado'), vn = ven ? ven.n : 0; condContaTurno(id, true); condMudou();
+  if (vn && !condsDe(id).ef.has('morto')) { const rr = rolarAuto({ k: 'teste', dados: [{ f: 8, s: 1 }, { f: 8, s: 1 }], bonus: vigorDe(id) + condPen(id, 'atr').v, alvo: 12, desc: 'Vigor: resistir ao veneno', quem: quemAlvo(id), local: ocultoId(id) }), tm = avaliar(rr).tom;
+    if (tm === 'erro' || tm === 'falha') { if (danoEm(id, 2 * vn)) condAviso(`O veneno age em ${nomeDe(id)}: −${2 * vn} de Vitalidade`, id); } else condAviso(`${nomeDe(id)} resiste ao veneno neste turno`, id); } if (ferrPronto) fumacaTurno(id); const C = condsDe(id);
   if (C.nv.sangrando > 0 && !C.ef.has('morto')) { const n = 2 * C.nv.sangrando; if (danoEm(id, n)) condAviso(`${nomeDe(id)} sangra: −${n} de Vitalidade`, id); }
   if (C.nv.chamas > 0 && !C.ef.has('morto')) { const n = C.nv.chamas; if (danoEm(id, n)) condAviso(`${nomeDe(id)} sofre o dano contínuo: −${n} de Vitalidade`, id); }
   const sa = [...C.ef].find(k => COND[k].semAcao); if (sa) condAviso(`Vez de ${nomeDe(id)}, que não pode agir: ${nomeCond(sa).toLowerCase()}`, id);
@@ -4845,7 +4855,7 @@ const CAMPOS_N = [['vig', 'Vig', 40], ['vit', 'Vit', 999], ['cha', 'Chakra', 999
 const CAMPOS = [['agi', 'Agi'], ['esp', 'Esp'], ['arte', 'Arte'], ['ini', 'Inic.'], ['cc', 'CC'], ['cd', 'CD'], ['esq', 'ESQ'], ['lm', 'LM']];
 const COR_NPC = '#b9584e';
 const deslocM = st => 10 + Math.ceil((st.agi || 0) / 2);            // metros por ação de movimento
-function deslocDe(id) { const n = id && id.startsWith('n:') && bestPronto ? npcPorId(id) : null, b = n && n.b && bPorId(n.b); return b ? persCalc(bFicha(b, n.nc)).desl : deslocM(statsDe(id)); }
+function deslocDe(id) { const n = id && id.startsWith('n:') && bestPronto ? npcPorId(id) : null, b = n && n.b && bPorId(n.b); return b ? b.x.maquina ? 0 : persCalc(bFicha(b, n.nc)).desl : deslocM(statsDe(id)); }
 
 // ---------- estado (do mestre; os jogadores recebem pelo estado assinado) ----------
 var INI = null;                                               // inimigos.js, ligado no fim da página
@@ -4985,7 +4995,7 @@ function passoNpcs(dt) {
     while (rem > 0 && a.path.length) { const [tx, ty] = a.path[0]; const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy); a.mv = true;
       if (d < 1e-3) { a.path.shift(); continue; } a.dx = dx; a.dy = dy; if (d <= rem) { a.x = tx; a.y = ty; rem -= d; a.path.shift(); } else { a.x += dx / d * rem; a.y += dy / d * rem; rem = 0; } } }
 }
-const ALTO_GIG = { b_serpente: 56, b_serpente_dunas: 76, b_guardiao: 60 };      // altura da etiqueta de quem é muito maior que uma pessoa
+const ALTO_GIG = { b_serpente: 56, b_serpente_dunas: 76, b_guardiao: 60, b_falcao: 20, b_cao_s: 29, b_balestra: 32, b_canhao: 30, b_flechas: 42, b_samurai: 37, b_arqueiro_s: 37, b_guarda: 37, b_ashigaru: 42, b_lobo: 24, b_lobo_esc: 26, b_javali: 23, b_urso: 34, b_tigre: 27, b_aranha: 27, b_centopeia: 20, b_abutre: 20, b_escorpiao: 32, b_escorpiao_rei: 62, b_verme: 48, b_crocodilo: 20, b_tubarao: 30, b_polvo: 36, b_matriarca: 72, b_enguia: 16, b_senhor: 36, b_chefe: 36 };      // altura da etiqueta de quem é muito maior que uma pessoa
 function desenhaNpcs(items, unitsAt, tagPos, now, vl, vt) {
   const at = unidadeAtiva();
   for (const n of npcs) { if (n.s !== scene.id) continue; const a = npcAnim.get(n.id) || n; const mv = !!a.mv; const front = ((a.dx || 1) + (a.dy || 1)) >= 0;
@@ -6638,8 +6648,10 @@ function acoesGastaTecnica(quem, custo) {
   const G = JSON.parse(JSON.stringify(F)); G.en.chaP += custo; persGrava(c, G);
 }
 // ---------- efeitos na tela ----------
-const FX_COR = { fogo: ['#ffd36b', '#ff7a33', '#fff2b0'], fumaca: ['#e8e4dc', '#c9c3b8', '#a49d92'], folhas: ['#6aa84f', '#93c47d', '#38761d'], areia: ['#e0c48a', '#c9a86a', '#a8874e'], raio: ['#fff7c2', '#ffd84a', '#ffffff'], tinta: ['#2b2b33', '#45454f', '#16161c'] };
-function puff(x, y, tipo) { if (P3) P3.nuvem(x, y, tipo); if (tipo === 'folhas') return; const n = tipo === 'raio' ? 18 : 22; for (let i = 0; i < n; i++) { const a = rnd(i, x * 7 | 0, y * 13 | 0) * 6.283, v = 0.6 + rnd(i, 3, x | 0) * 1.6;
+const FX_COR = { cura: ['#8fe08a', '#d8ffd0', '#4fae6a'], ilusao: ['#e08ac0', '#f6d0ea', '#9a4a8c'], fogo: ['#ffd36b', '#ff7a33', '#fff2b0'], fumaca: ['#e8e4dc', '#c9c3b8', '#a49d92'], folhas: ['#6aa84f', '#93c47d', '#38761d'], areia: ['#e0c48a', '#c9a86a', '#a8874e'], raio: ['#fff7c2', '#ffd84a', '#ffffff'], tinta: ['#2b2b33', '#45454f', '#16161c'] };
+function puff(x, y, tipo) {
+  if (tipo === 'cura' || tipo === 'ilusao') { for (let i = 0; i < 18; i++) { const a = rnd(i, x * 7 | 0, 5) * 6.283, r = .15 + rnd(i, 4, y | 0) * .55; ac.fx.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: 0, vy: -.75 - rnd(i, 6, 2) * .5, t0: performance.now() + i * 26, dur: 700 + rnd(i, 9, 1) * 400, cor: FX_COR[tipo][i % 3] }); } return; }
+  if (P3) P3.nuvem(x, y, tipo); if (tipo === 'folhas') return; const n = tipo === 'raio' ? 18 : 22; for (let i = 0; i < n; i++) { const a = rnd(i, x * 7 | 0, y * 13 | 0) * 6.283, v = 0.6 + rnd(i, 3, x | 0) * 1.6;
   ac.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - (tipo === 'folhas' ? 0.6 : 0.3), t0: performance.now(), dur: 650 + rnd(i, 9, 1) * 400, cor: FX_COR[tipo][i % 3], raio: tipo === 'raio' }); } }
 function acoesTopo(now) {
   // marcas dos clones (só o dono e o mestre sabem quem é cópia) e selos de Hiraishin
@@ -6833,7 +6845,7 @@ function descansar(horas, quem) {
 function acaoRecebe(msg) {
   if (msg.a === 'puff' && msg.s === scene.id && Array.isArray(msg.para) && okXY(+msg.para[0], +msg.para[1])) { const tipo = FX_COR[msg.fx] ? msg.fx : 'fumaca';
     if (Array.isArray(msg.de) && okXY(+msg.de[0], +msg.de[1])) puff(+msg.de[0], +msg.de[1], tipo); puff(+msg.para[0], +msg.para[1], tipo); if (okId(msg.q)) anima(msg.q, 'selo', msg.de ? 320 : 640); }
-  if (msg.a === 'tiro' && msg.s === scene.id && Array.isArray(msg.de) && Array.isArray(msg.para) && okXY(+msg.de[0], +msg.de[1]) && okXY(+msg.para[0], +msg.para[1])) tiroVoa([+msg.de[0], +msg.de[1]], [+msg.para[0], +msg.para[1]], String(msg.tp));
+  if (msg.a === 'tiro' && msg.s === scene.id && Array.isArray(msg.de) && Array.isArray(msg.para) && okXY(+msg.de[0], +msg.de[1]) && okXY(+msg.para[0], +msg.para[1])) tiroVoa([+msg.de[0], +msg.de[1]], [+msg.para[0], +msg.para[1]], String(msg.tp), typeof msg.u === 'string' && okUnid(msg.u) ? msg.u : null);
   if (msg.a === 'aviso' && typeof msg.txt === 'string') { say(msg.txt.slice(0, 200)); if (msg.fim) desfazClones(null, ['kage']); }
   if (msg.a === 'porrada' && !ehMestre() && animaPronto && okUnid(msg.de) && okUnid(msg.al)) porrada(msg.de, msg.al, Math.max(1, Math.min(4, +msg.g || 1)), !!msg.c, !!msg.cc);
   if (msg.a === 'fimTurno' && typeof tatFimPedido === 'function') tatFimPedido(msg);
@@ -6905,7 +6917,7 @@ function acoesTroca() { ac.voo = false; ac.clones = []; ac.selClone = -1; ac.mir
 // desce suave (derrubado, despenca); números de dano, cura e chakra; e, em cima de cada um, o que as condições mostram.
 var animaPronto = false;               // var: o painel de dados chama antes deste trecho existir
 const ANI = new Map(), ANI_DUR = { selo: 640, golpe: 460, dano: 380, levanta: 420 };
-function anima(id, k, dur) { if (id) ANI.set(id, { k, t0: performance.now(), dur: dur || ANI_DUR[k] || 400 }); }
+function anima(id, k, dur, corpo) { if (!id) return; const n = k === 'golpe' && P3 && id[0] === 'n' ? npcPorId(id) : null; ANI.set(id, { k, t0: performance.now(), dur: dur || n && P3.duraGolpe(n.vis, corpo) || ANI_DUR[k] || 400, corpo: corpo ? 1 : 0 }); }
 function animDe(id, now) { const a = ANI.get(id); if (!a) return null; if (now - a.t0 > a.dur) { ANI.delete(id); return null; } return a; }
 function idDeQuem(q) {                 // de quem é uma rolagem: personagem, ou inimigo pelo nome
   if (!q) return null; if (q.c) return 'c:' + q.c; const n = q.spr && npcs.find(z => z.nome === q.n); return n ? 'n:' + n.id : null;
@@ -6922,8 +6934,10 @@ function porrada(de, al, grau, crit, cc) {
   const t = performance.now(), forte = crit || grau >= 3;
   if (P3 && a && a.s === scene.id) { const alvo = [{ id: al, x: b.x, y: b.y }], d = [b.x - a.x, b.y - a.y], esp = de.startsWith('p:') && compDe(de) ? KUCHI3[compDe(de).vis] : null;
     if (esp) { const dn = posDe('c:' + donoDe(de)) || a; if (P3.jutsu({ el: 'kuchi', ef: esp, o: [a.x, a.y] }, { id: null, x: a.x, y: a.y, dx: d[0], dy: d[1] }, alvo, { pula: 0.9 })) { P3.ocultos.set(de, performance.now() + 4600); return; } }
+    const nd = de[0] === 'n' && npcPorId(de), tv = nd && !cc && TIRO_DE[nd.vis]; if (tv) { let ja = ATIROU.get(de); if (!ja || t - ja.t > 4000) { tiroVoa([a.x, a.y], [b.x, b.y], tv, de); ja = ATIROU.get(de); }      // arco e máquina: a flecha já está no ar, falta só chegar
+      setTimeout(() => { anima(al, 'dano'); EMP.set(al, { t0: performance.now(), dur: forte ? 420 : 300, vx: vx * (forte ? 7 : 4), vy: vy * (forte ? 7 : 4) }); if (typeof impactoFx === 'function') impactoFx(b.x, b.y, vx, vy, forte, crit); }, Math.max(0, ja.ate - t)); return; }
     if (!cc && P3.jutsu({ el: 'bolsa', ef: Math.random() < .5 ? 'kunai' : 'shuriken', o: [a.x, a.y] }, { id: de, x: a.x, y: a.y, dx: d[0], dy: d[1] }, alvo, { pula: 0.3 })) { setTimeout(() => { if (typeof impactoFx === 'function') impactoFx(b.x, b.y, vx, vy, forte, crit); }, 560); return; } }
-  if (cc && a) { anima(de, 'golpe'); EMP.set(de, { t0: t, dur: 260, vx: vx * 7, vy: vy * 7, ida: 1 }); }
+  if (cc && a) { anima(de, 'golpe', 0, 1); EMP.set(de, { t0: t, dur: 260, vx: vx * 7, vy: vy * 7, ida: 1 }); }
   setTimeout(() => { const t2 = performance.now(); anima(al, 'dano'); EMP.set(al, { t0: t2, dur: forte ? 420 : 300, vx: vx * (forte ? 7 : 4), vy: vy * (forte ? 7 : 4) });
     if (typeof impactoFx === 'function') impactoFx(b.x, b.y, vx, vy, forte, crit); }, cc && a ? 120 : 0);
 }
@@ -6939,7 +6953,7 @@ function altEase(id, alvo, now, cai) {
 const altDe = id => (ALT_.get(id) || { v: 0 }).v;
 // modo de desenho de uma unidade: altura, deitado, agachado, correndo, tremendo de medo, esmaecido se morto
 function modoUnidade(id, md, now) {
-  modoPU(md === 'v' ? '' : md, false); PU.id = id; { const a = ANI.get(id); PU.golpe = a ? a.t0 : 0; } const C = condsDe(id), mt = parcPronto ? montariaDe(id) : null;
+  modoPU(md === 'v' ? '' : md, false); PU.id = id; { const a = ANI.get(id); PU.golpe = a ? a.t0 : 0; PU.ani = a && now - a.t0 <= a.dur ? a.k : ''; PU.corpo = a ? a.corpo : 0; } const C = condsDe(id), mt = parcPronto ? montariaDe(id) : null;
   let a = Math.round(altEase(id, md === 'v' ? 34 : 0, now, C.ef.has('caido'))); PU.voa = a > 0 && !mt;
   if (mt) { const q = compDe(mt); a += selaDe(q && VIS_PARC.test(q.vis || '') ? q.vis : 'plantao'); PU.aga = false; PU.run = false; }     // montado: em cima da montaria
   PU.alt = a; PU.deit = C.flag('deita') && PU.alt === 0;
@@ -7352,7 +7366,7 @@ function posAlvo(id) {
 function axNovo(de, alvos, o) {
   o = o || {}; return { i: (mesa ? mesa.cid : 'solo') + '-' + Date.now().toString(36) + rid().slice(0, 4), de, al: alvos.slice(0, 12).map(a => [a[0], Math.max(0, Math.round(a[1] || 0))]),
     fx: o.fx == null ? null : Math.round(o.fx), ef: o.ef || '', ar: o.ar ? 1 : 0, pj: o.pj ? 1 : 0, cc: o.cc ? 1 : 0, nm: String(o.nm || 'Ataque').slice(0, 32), ex: o.ex || null,
-    nv: o.nv ? Math.round(o.nv) : 0, df: o.df ? Math.round(o.df) : 0 };
+    nv: o.nv ? Math.round(o.nv) : 0, df: o.df ? Math.round(o.df) : 0, mn: o.mn || '' };
 }
 // a condição que a técnica deixa em quem não se defendeu
 function efNoAlvo(ax, grau) {                    // lista de [condição, opções]
@@ -7419,6 +7433,11 @@ function resolveAgora(r) {
     if (ax.ef === 'projetar') txt += `; Vigor (dif ${Math.max(0, ax.df - 2)}) ou é empurrado ${ax.nv >= 7 ? 'para longe' : grau + ' m'}`;
     if (ax.ef === 'descarga') txt += `; Vigor (dif ${Math.max(0, ax.df - 3)}) ou fica atordoado`;
     if (ax.ef === 'reverse_chop' && grau < 3) { const extra = base * (3 - grau); if (extra > 0) { const a2 = aplicaGolpe(id, extra); D.vit += a2.vit; D.abs += a2.abs; } txt += ' (Reverse Chop: grau mínimo 3)'; }
+    if (dano > 0 && condsDe(id).ef.has('fascinado')) { condTira(id, 'fascinado'); txt += '; o golpe quebra o fascínio'; }
+    if (ax.cc && !eObjeto(id) && !condsDe(id).ef.has('morto')) { const na = ax.de[0] === 'n' && npcPorId(ax.de), ba = na && na.b && bPorId(na.b);      // o que as feras e os lutadores fazem além do dano
+      if (ax.mn && !condsDe(id).ef.has(ax.mn === 'agarrar' ? 'agarrado' : 'caido')) { const ag = ax.mn === 'agarrar', dv = 2 + (statsDe(ax.de).cc || 0), rv = rolarAuto({ k: 'teste', dados: [{ f: 8, s: 1 }, { f: 8, s: 1 }], bonus: vigorDe(id) + condPen(id, 'atr').v, alvo: dv, desc: ag ? 'Vigor: não ficar agarrado' : 'Vigor: não cair', quem: quemAlvo(id), local: !visivel(id) }), tv = avaliar(rv).tom;
+        if (tv === 'erro' || tv === 'falha') { condPoe(id, ag ? 'agarrado' : 'caido', { quieto: 1, ...(ag ? { t: 2 } : {}) }); D.conds.push([ag ? 'agarrado' : 'caido', 1]); txt += ag ? '; agarrado por 2 turnos' : '; derrubado'; } else txt += ag ? '; escapou do agarrão' : '; ficou de pé'; }
+      if (ba && ba.x.veneno && grau >= 2) { condPoe(id, 'envenenado', { n: 1, t: 3, i: 1, quieto: 1 }); D.conds.push(['envenenado', 1]); txt += '; envenenado por 3 turnos'; } }
     if (ax.ex === 'luminosa') { condPoe(id, 'ofuscado', { t: 3, quieto: 1 }); D.conds.push(['ofuscado', 1]); }
     if (notas.length) txt += ' · ' + notas.join(', ');
     lin(id, txt); R.desf.push(D);
@@ -8419,22 +8438,36 @@ function cenaQuadro(items, lights, vl, vt, vr, vb, now, dk) {
   }
 }
 // armas de arremesso no ar: um risco rápido do braço até o alvo, igual em todas as telas
-const TIROS = [];
-function tiroVoa(de, para, tp) { const d = Math.hypot(para[0] - de[0], para[1] - de[1]), t = performance.now(); for (let k = 0; k < (tp === 'shuriken' || tp === 'senbon' ? 3 : 1); k++) TIROS.push({ de, para: [para[0] + (k ? (k - 1.5) * .5 : 0), para[1] - (k ? (k - 1.5) * .5 : 0)], tp, t0: t + k * 55, dur: 110 + d * 26 }); if (TIROS.length > 24) TIROS.splice(0, TIROS.length - 24); }
-function tiroManda(de, para, tp) { tiroVoa(de, para, tp); if (mesa) mesa.sendEvent({ k: 'acao', a: 'tiro', de: [r2(de[0]), r2(de[1])], para: [r2(para[0]), r2(para[1])], tp, s: scene.id }).catch(() => {}); }
+const TIROS = [], FINCA = [], ATIROU = new Map();                    // no ar · fincadas no chão · quem atirou por último: { t, ate: hora em que chega }
+const TIRO_DE = { b_arqueiro_s: 'flecha', b_bandido_arco: 'flecha', b_balestra: 'virote', b_canhao: 'bala', b_flechas: 'salva' };      // visuais que têm o próprio gesto de atirar
+function tiroVoa(de, para, tp, id) {
+  const n = id && npcPorId(id), meu = n && TIRO_DE[n.vis] === tp, maq = tp === 'virote' || tp === 'bala' || tp === 'salva', d = Math.hypot(para[0] - de[0], para[1] - de[1]) || 1, atr = meu && tp === 'flecha' ? 500 : tp === 'bala' ? 90 : tp === 'virote' ? 40 : 0, t = performance.now() + atr;
+  const dur = tp === 'virote' ? 70 + d * 15 : tp === 'bala' ? 110 + d * 20 : tp === 'salva' ? 430 + d * 20 : 110 + d * 26; if (id) { ATIROU.set(id, { t: performance.now(), ate: t + dur + (tp === 'salva' ? 260 : 0) }); if (n) anima(id, 'golpe'); }
+  if (maq) { const k = Math.min(.9, d * .4) / d; de = [de[0] + (para[0] - de[0]) * k, de[1] + (para[1] - de[1]) * k]; if (tp === 'bala') { somBoom(true); setTimeout(() => { tremorAte = performance.now() + 160; tremorForca = 1; }, 60); } }
+  if (tp === 'salva') { const L = Math.hypot(para[0] - de[0], para[1] - de[1]); for (let k = 0; k < 18; k++) { const a = rnd(k, 3, L * 9 | 0) * 6.283, r = Math.sqrt(rnd(k, 5, L * 7 | 0)) * 1.9; TIROS.push({ de, para: [para[0] + Math.cos(a) * r, para[1] + Math.sin(a) * r], tp, t0: t + k * 30, dur }); } }
+  else for (let k = 0; k < (tp === 'shuriken' || tp === 'senbon' ? 3 : 1); k++) TIROS.push({ de, para: [para[0] + (k ? (k - 1.5) * .5 : 0), para[1] - (k ? (k - 1.5) * .5 : 0)], tp, t0: t + k * 55, dur });
+  if (TIROS.length > 72) TIROS.splice(0, TIROS.length - 72);
+}
+function tiroManda(de, para, tp, id) { tiroVoa(de, para, tp, id); if (mesa) mesa.sendEvent({ k: 'acao', a: 'tiro', de: [r2(de[0]), r2(de[1])], para: [r2(para[0]), r2(para[1])], tp, s: scene.id, ...(id && !ocultoId(id) ? { u: id } : {}) }).catch(() => {}); }
+function tiroChega(q) { const [x, y] = q.para; if (q.tp === 'bala') { puff(x, y, 'fogo'); setTimeout(() => puff(x + .4, y - .3, 'fumaca'), 90); somBoom(false); tremorAte = performance.now() + 380; tremorForca = 2; }
+  else if ((q.tp === 'salva' || q.tp === 'virote') && x > 0 && y > 0 && x < N && y < N && !isWater(TM[(x | 0) * N + (y | 0)])) { FINCA.push({ x, y, de: q.de, tp: q.tp, t0: performance.now() }); if (FINCA.length > 60) FINCA.shift(); } }
 function tirosDesenha(now, vl, vt) {
-  for (let i = TIROS.length - 1; i >= 0; i--) { const q = TIROS[i], u = (now - q.t0) / q.dur; if (u >= 1) { TIROS.splice(i, 1); continue; } if (u < 0) continue; const P = v => { const [sx, sy] = unitScreen(q.de[0] + (q.para[0] - q.de[0]) * v, q.de[1] + (q.para[1] - q.de[1]) * v); return [sx, sy - 14 - Math.sin(v * Math.PI) * (q.tp === 'flecha' ? 9 : 4)]; };
+  for (let i = FINCA.length - 1; i >= 0; i--) { const f = FINCA[i], el = now - f.t0; if (el > 6000) { FINCA.splice(i, 1); continue; } const [sx, sy] = unitScreen(f.x, f.y), [ax] = unitScreen(f.de[0], f.de[1]), l = f.tp === 'virote' ? 8 : 6, s = Math.sign(ax - sx) || 1, tre = el < 220 ? Math.round(Math.sin(el * .09)) : 0;      // fincadas: ficam um tempo no chão e somem
+    if (el > 5400 && (el / 60 | 0) % 2) continue; ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(Math.round(sx) - 1, Math.round(sy), 3, 1); for (let k = 0; k < l; k++) { ctx.fillStyle = k > l - 3 ? (f.tp === 'virote' ? '#c8483c' : '#efe6cf') : '#8a6238'; ctx.fillRect(Math.round(sx + s * k * .55 + (k > l / 2 ? tre : 0)), Math.round(sy - k * .85), f.tp === 'virote' ? 2 : 1, 1); } }
+  for (let i = TIROS.length - 1; i >= 0; i--) { const q = TIROS[i], u = (now - q.t0) / q.dur; if (u >= 1) { TIROS.splice(i, 1); tiroChega(q); continue; } if (u < 0) continue; const P = v => { const [sx, sy] = unitScreen(q.de[0] + (q.para[0] - q.de[0]) * v, q.de[1] + (q.para[1] - q.de[1]) * v); return [sx, sy - (q.tp === 'bala' ? 14 * (1 - v) + 2 : q.tp === 'salva' ? 18 * (1 - v) : 14) - Math.sin(v * Math.PI) * (q.tp === 'flecha' ? 9 : q.tp === 'salva' ? 34 : q.tp === 'bala' ? 7 : 4)]; };
     const a = P(u), b = P(Math.min(1, u + .04)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, X = Math.round(a[0]), Y = Math.round(a[1]);
     if (q.tp === 'shuriken') { const g = (now / 40 | 0) % 2; ctx.fillStyle = '#dfe6ee'; for (const [x, y] of g ? [[0, -2], [0, 2], [-2, 0], [2, 0], [0, 0]] : [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]]) ctx.fillRect(X + x, Y + y, 1, 1); continue; }
+    if (q.tp === 'bala') { for (let k = 1; k < 9; k++) { const c = P(Math.max(0, u - k * .035)), r = 3 - (k >> 2); ctx.fillStyle = `rgba(${k < 3 ? '255,214,140' : '214,208,208'},${.75 - k * .075})`; ctx.fillRect(Math.round(c[0]) - (r >> 1), Math.round(c[1]) - (r >> 1) - (k >> 1), r, r); } ctx.fillStyle = '#26242e'; ctx.fillRect(X - 2, Y - 1, 4, 2); ctx.fillRect(X - 1, Y - 2, 2, 4); ctx.fillStyle = '#7c8090'; ctx.fillRect(X - 1, Y - 1, 1, 1); continue; }
     ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 6; k < 20 && k * 1.2 < u * 60; k++) ctx.fillRect(Math.round(a[0] - dx * k), Math.round(a[1] - dy * k), 1, 1);
-    const n = q.tp === 'flecha' ? 9 : q.tp === 'senbon' ? 5 : 6; for (let k = 0; k < n; k++) { ctx.fillStyle = q.tp === 'flecha' ? (k < 2 ? '#e8eef4' : k > 6 ? '#efe6cf' : '#8a6238') : k < 3 ? '#e8eef4' : q.tp === 'senbon' ? '#b9c4cf' : '#7a2f2a'; ctx.fillRect(Math.round(a[0] - dx * k), Math.round(a[1] - dy * k), 1, q.tp === 'kunai' && k < 3 ? 2 : 1); } }
+    if (q.tp === 'virote') { for (let k = 0; k < 15; k++) { ctx.fillStyle = k < 4 ? '#e8eef4' : k > 11 ? '#c8483c' : '#9a6c40'; ctx.fillRect(Math.round(a[0] - dx * k), Math.round(a[1] - dy * k), k > 11 ? 3 : 2, k > 11 ? 3 : 2); } continue; }
+    const n = q.tp === 'flecha' ? 9 : q.tp === 'salva' ? 7 : q.tp === 'senbon' ? 5 : 6; for (let k = 0; k < n; k++) { ctx.fillStyle = q.tp === 'flecha' || q.tp === 'salva' ? (k < 2 ? '#e8eef4' : k > n - 3 ? '#efe6cf' : '#8a6238') : k < 3 ? '#e8eef4' : q.tp === 'senbon' ? '#b9c4cf' : '#7a2f2a'; ctx.fillRect(Math.round(a[0] - dx * k), Math.round(a[1] - dy * k), 1, q.tp === 'kunai' && k < 3 ? 2 : 1); } }
 }
 // balões de fala e contagens, por cima de tudo
 const BALOES = []; const FALAS = new Map();               // id da unidade -> { txt, ate }
 function cenaTopo(now) {
   const lista = BALOES.splice(0);
   for (const [id, f] of FALAS) { if (Date.now() > f.ate) { FALAS.delete(id); continue; } const p = posDe(id); if (!p || p.s !== scene.id) continue; lista.push({ x: p.x, y: p.y, txt: f.txt, alto: 1 }); }
-  const vl = Math.round(cam.x - W / 2), vt = Math.round(cam.y - HH / 2); if (TIROS.length) tirosDesenha(now, vl, vt);
+  const vl = Math.round(cam.x - W / 2), vt = Math.round(cam.y - HH / 2); if (TIROS.length || FINCA.length) tirosDesenha(now, vl, vt);
   ctx.font = '6px system-ui,sans-serif'; ctx.textBaseline = 'middle';
   for (const b of lista) { const [sx, sy] = unitScreen(b.x, b.y); const x = Math.round(sx), y = Math.round(sy - (b.alto ? 40 : 18));
     if (b.txt === '!') { const Y = y - 3; ctx.fillStyle = '#241e27'; ctx.fillRect(x - 3, Y - 15, 6, 10); ctx.fillRect(x - 3, Y - 5, 6, 5); ctx.fillStyle = '#ffd23e'; ctx.fillRect(x - 2, Y - 14, 4, 8); ctx.fillRect(x - 2, Y - 4, 4, 3); ctx.fillStyle = '#fff3b0'; ctx.fillRect(x - 2, Y - 14, 1, 8); continue; }
@@ -9025,12 +9058,13 @@ cenaPronto = true;
 // (atributos: 12 no NC 4 e +6 por NC, cada um entre o mínimo e o NC; perícias: 8 no NC 4 e +4 por NC, até metade do NC;
 // poderes até metade do NC). Muda o NC e a ficha inteira se refaz. Armas e armaduras pela tabela de equipamentos (p. 137–139).
 // Ataques de bicho (mordida, garras, ferrão) não estão na tabela de armas: valem como armas naturais da mesa.
-const BFAM = [['nin', 'Ninjutsu'], ['tai', 'Taijutsu'], ['gen', 'Genjutsu'], ['apo', 'Apoio'], ['arm', 'Armas e marionetes'], ['sam', 'Samurais'], ['fdl', 'Fora da lei'], ['fer', 'Bestas'], ['che', 'Chefes']];
+const BFAM = [['nin', 'Ninjutsu'], ['tai', 'Taijutsu'], ['gen', 'Genjutsu'], ['apo', 'Apoio'], ['arm', 'Armas e marionetes'], ['sam', 'Samurais'], ['equ', 'Máquinas de guerra'], ['fdl', 'Fora da lei'], ['fer', 'Bestas'], ['che', 'Chefes']];
 // [dano, atributo, alcance]
 const ARMAS_LB = { 'Desarmado': [0, 'forca', ''], 'Kunai': [1, 'des', '15m'], 'Shuriken': [1, 'des', '20m'], 'Senbon': [1, 'des', '20m'], 'Espada curta': [2, 'forca', ''], 'Tantō': [2, 'forca', ''],
   'Tonfa (par)': [1, 'forca', ''], 'Clava': [3, 'forca', ''], 'Lança': [3, 'forca', '10m'], 'Ninja-tō': [3, 'forca', ''], 'Katana': [3, 'forca', ''], 'Wakizashi': [2, 'forca', ''], 'Cimitarra': [2, 'forca', ''],
   'Espada longa': [4, 'forca', ''], 'Machado': [3, 'forca', ''], 'Foice': [4, 'forca', ''], 'Espada grande': [5, 'forca', ''], 'Arco curto': [1, 'des', '25m'], 'Besta leve': [2, 'des', '25m'],
-  'Lâminas ocultas': [2, 'des', ''], 'Mordida': [2, 'forca', ''], 'Garras': [3, 'forca', ''], 'Presas': [3, 'forca', ''], 'Ferrão': [2, 'forca', ''], 'Pinças': [2, 'forca', ''], 'Tentáculos': [2, 'forca', '4m'], 'Bico': [1, 'forca', ''], 'Choque': [2, 'esp', '2m'] };
+  'Lâminas ocultas': [2, 'des', ''], 'Mordida': [2, 'forca', ''], 'Garras': [3, 'forca', ''], 'Presas': [3, 'forca', ''], 'Ferrão': [2, 'forca', ''], 'Pinças': [2, 'forca', ''], 'Tentáculos': [2, 'forca', '4m'], 'Bico': [1, 'forca', ''], 'Choque': [2, 'esp', '2m'], 'Esporões': [2, 'forca', ''],
+  'Virote de balestra': [5, 'des', '50m'], 'Bala de canhão': [6, 'des', '50m'], 'Salva de flechas': [3, 'des', '40m'] };      // as três últimas são das máquinas: não estão no livro, valem como armas da mesa
 const ARMAD_LB = { 'Colete Ninja Resistente': [10, 0, 'LEVE'], 'Armadura de Batalha': [15, -2, 'PESADA'], 'Armadura de Batalha Reforçada': [20, -4, 'PESADA'] };
 const S_NIN = [['Kunai', 1, 3], ['Shuriken', 0, 4], ['Tarja explosiva', 0, 2], ['Pílula do soldado', 0, 1]], S_SAM = [['Ração de viagem', 1, 3], ['Bandagens', 0, 2], ['Pedra de amolar', 0, 1]], S_FDL = [['Ração de viagem', 0, 2], ['Corda (15m)', 0, 1], ['Mapa da região', 0, 1]];
 const B = [
@@ -9064,9 +9098,14 @@ const B = [
   ['shuriken', 'Arremessador de shuriken', 'arm', 'b_shuriken', [1, 6, 4, 3, 2, 2, 2], ['acrobacia', 'furtividade', 'prontidao'], [2, 5, 3, 2], [], ['Arremessar', 'Saque Rápido', 'Mira Apurada'], ['Shuriken', 'Kunai'], null, 0, 'esq', {}, 'Joga de cima de telhados e árvores; muda de lugar a cada rodada.', [['Shuriken', 2, 6], ['Kunai', 1, 3]], [10, 50]],
   ['ashigaru', 'Ashigaru lanceiro', 'sam', 'b_ashigaru', [4, 2, 2, 3, 4, 1, 1], ['atletismo', 'prontidao'], [5, 2, 2, 3], [], ['Impedir Selos', 'Usar Armaduras Pesadas'], ['Lança'], 'Armadura de Batalha', 0, 'blo', {}, 'Luta em fila com outros ashigaru; a lança mantém os ninjas longe.', S_SAM, [5, 30]],
   ['samurai', 'Samurai espadachim', 'sam', 'b_samurai', [5, 2, 2, 3, 4, 2, 1], ['atletismo', 'prontidao', 'cultura'], [5, 1, 2, 4], [], ['Sabre Samurai', 'Armadura Samurai', 'Impedir Selos', 'Usar Armaduras Pesadas'], ['Katana', 'Wakizashi'], 'Armadura de Batalha', 0, 'blo', {}, 'Avança devagar, protegido pela armadura, e corta quem faz selos.', S_SAM, [30, 120]],
-  ['iaido', 'Mestre de iaido', 'sam', 'b_iaido', [4, 3, 4, 4, 2, 2, 1], ['prontidao', 'concentracao', 'acrobacia'], [5, 1, 3, 3], [], ['Iaido', 'Sabre Samurai', 'Impedir Selos'], ['Katana'], null, 0, 'esq', {}, 'Espera parado com a mão na espada: quem chega perto leva o primeiro corte.', S_SAM, [30, 120]],
+  ['iaido', 'Mestre de iaido', 'sam', 'b_iaido', [4, 3, 4, 4, 2, 2, 1], ['prontidao', 'concentracao', 'acrobacia'], [5, 1, 3, 3], [], ['Iaido', 'Sabre Samurai', 'Impedir Selos'], ['Katana'], null, 0, 'esq', {}, 'Espera parado com a mão na espada: quem para ao lado dele leva o primeiro corte na hora, fora da vez. Gasta o golpe da rodada dele (regra da mesa).', S_SAM, [30, 120]],
   ['arqueiro_s', 'Arqueiro samurai', 'sam', 'b_arqueiro_s', [2, 5, 3, 4, 3, 1, 1], ['prontidao', 'procurar', 'atletismo'], [2, 5, 2, 3], [], ['Mira Apurada', 'Armadura Samurai', 'Usar Armaduras Pesadas'], ['Arco curto', 'Wakizashi'], 'Armadura de Batalha', 0, 'esq', {}, 'Atira de longe, protegido pelos outros samurais.', S_SAM, [10, 60]],
   ['guarda', 'Guarda de armadura pesada', 'sam', 'b_guarda', [5, 1, 1, 3, 6, 1, 1], ['atletismo', 'prontidao'], [4, 1, 2, 5], [], ['Usar Armaduras Pesadas', 'Armadura Samurai', 'Duro de Matar'], ['Katana'], 'Armadura de Batalha Reforçada', 0, 'blo', {}, 'Fecha a passagem e aguenta golpe atrás de golpe.', S_SAM, [20, 80]],
+  ['falcao_s', 'Falcão samurai', 'sam', 'b_falcao', [2, 0, 6, 6, 2, 0, 0], ['prontidao', 'procurar', 'acrobacia'], [3, 0, 5, 4], [], [], ['Esporões'], null, 'PEQUENO', 'esq', { fera: 1, voo: 1 }, 'Voa em volta e mergulha em quem está sozinho; os arqueiros atiram em quem ele escolheu.', [['Penas', 1, 3]], [0, 0]],
+  ['cao_s', 'Cão samurai', 'sam', 'b_cao_s', [4, 0, 5, 4, 4, 0, 0], ['prontidao', 'atletismo', 'rastrear'], [5, 0, 4, 3], [], ['Agarrar Agressivo'], ['Mordida'], null, 'MÉDIO', 'esq', { fera: 1 }, 'Fica entre os arqueiros e quem tenta chegar neles; morde e não larga.', [['Coleira de seda', 0, 1]], [0, 0]],
+  ['balestra', 'Balestra', 'equ', 'b_balestra', [3, 5, 0, 1, 6, 0, 0], [], [0, 5, 0, 3], [], [], ['Virote de balestra'], null, 'GRANDE', 'esq', { maquina: 1, sem_chakra: 1, recarga: 1, minimo: 4, vem: 'ashigaru' }, 'Atira toda rodada em linha reta: o virote atravessa quem está logo atrás do alvo. Só funciona com alguém ao lado para operar.', [['Virote', 1, 4], ['Corda (15m)', 0, 1]], [0, 0]],
+  ['canhao', 'Canhão', 'equ', 'b_canhao', [3, 5, 0, 1, 7, 0, 0], [], [0, 5, 0, 3], [], [], ['Bala de canhão'], null, 'GRANDE', 'esq', { maquina: 1, sem_chakra: 1, recarga: 2, minimo: 8, raio: 3, vem: 'ashigaru' }, 'Uma rodada atira, a outra recarrega. A bala explode e pega quem está a 3 m; não acerta ninguém a menos de 8 m. Só funciona com alguém ao lado para operar.', [['Pólvora', 0, 2], ['Bala de ferro', 1, 3]], [0, 0]],
+  ['flechas', 'Carro de flechas', 'equ', 'b_flechas', [3, 5, 0, 1, 5, 0, 0], [], [0, 5, 0, 3], [], [], ['Salva de flechas'], null, 'GRANDE', 'esq', { maquina: 1, sem_chakra: 1, recarga: 2, minimo: 8, raio: 4, alto: 1, vem: 'ashigaru' }, 'Solta uma chuva de flechas que passa por cima de muros e pega quem está a 4 m do ponto; depois recarrega uma rodada. Só funciona com alguém ao lado para operar.', [['Flechas', 2, 8]], [0, 0]],
   ['bandido', 'Bandido', 'fdl', 'b_bandido', [3, 2, 3, 2, 3, 1, 1], ['furtividade', 'atletismo', 'intimidacao'], [4, 2, 3, 3], [], [], ['Clava'], null, 0, 'esq', {}, 'Ataca em grupo; foge quando o chefe cai ou metade do bando cai.', S_FDL, [2, 25]],
   ['bandido_arco', 'Arqueiro bandido', 'fdl', 'b_bandido_arco', [2, 4, 3, 3, 2, 1, 1], ['furtividade', 'procurar', 'prontidao'], [2, 5, 3, 2], [], [], ['Arco curto', 'Espada curta'], null, 0, 'esq', {}, 'Atira de esconderijos na beira da estrada.', S_FDL, [2, 25]],
   ['chefe_bando', 'Chefe de bando', 'fdl', 'b_chefe', [4, 2, 3, 3, 4, 2, 1], ['intimidacao', 'atletismo', 'prontidao'], [5, 2, 2, 3], [], ['Lutador'], ['Machado'], 'Colete Ninja Resistente', 0, 'blo', {}, 'Manda os outros na frente e só luta quando fica sem saída.', S_FDL.concat([['Chave de ferro', 0, 1]]), [40, 160]],
@@ -9076,7 +9115,7 @@ const B = [
   ['pirata', 'Pirata das ilhas', 'fdl', 'b_pirata', [3, 3, 4, 2, 3, 1, 1], ['atletismo', 'acrobacia', 'intimidacao'], [4, 3, 3, 2], [], [], ['Cimitarra', 'Kunai'], null, 0, 'esq', {}, 'Abordagem: pula do barco e luta em cima da água.', [['Rum', 0, 1], ['Corda (15m)', 0, 1]], [10, 80]],
   ['lobo', 'Lobo', 'fer', 'b_lobo', [3, 0, 5, 4, 3, 0, 0], ['prontidao', 'furtividade', 'atletismo', 'rastrear'], [4, 0, 4, 4], [], [], ['Mordida'], null, 'PEQUENO', 'esq', { fera: 1 }, 'Caça em matilha: cerca e morde quem ficou isolado.', [['Pele de lobo', 0, 1], ['Carne de caça', 1, 2]], [0, 0]],
   ['lobo_negro', 'Lobo negro', 'fer', 'b_lobo_esc', [4, 0, 5, 4, 4, 0, 0], ['prontidao', 'furtividade', 'atletismo', 'rastrear'], [5, 0, 4, 3], [], [], ['Mordida'], null, 'MÉDIO', 'esq', { fera: 1 }, 'Lidera a matilha; ataca quem está ferido.', [['Pele de lobo negro', 0, 1], ['Carne de caça', 1, 2]], [0, 0]],
-  ['javali', 'Javali', 'fer', 'b_javali', [5, 0, 3, 3, 5, 0, 0], ['atletismo', 'prontidao'], [5, 0, 2, 3], [], [], ['Presas'], null, 'MÉDIO', 'blo', { fera: 1 }, 'Investe em linha reta e derruba quem está no caminho.', [['Carne de javali', 1, 3], ['Presa de javali', 0, 2]], [0, 0]],
+  ['javali', 'Javali', 'fer', 'b_javali', [5, 0, 3, 3, 5, 0, 0], ['atletismo', 'prontidao'], [5, 0, 2, 3], [], [], ['Presas'], null, 'MÉDIO', 'blo', { fera: 1, derruba: 1 }, 'Investe em linha reta e derruba quem está no caminho.', [['Carne de javali', 1, 3], ['Presa de javali', 0, 2]], [0, 0]],
   ['urso', 'Urso', 'fer', 'b_urso', [6, 0, 2, 3, 6, 0, 0], ['atletismo', 'prontidao'], [5, 0, 2, 3], [], ['Agarrar Agressivo'], ['Garras'], null, 'GRANDE', 'blo', { fera: 1 }, 'Agarra e esmaga; foge se perder metade da Vitalidade.', [['Pele de urso', 0, 1], ['Carne de caça', 2, 4]], [0, 0]],
   ['tigre', 'Tigre', 'fer', 'b_tigre', [5, 0, 5, 4, 4, 0, 0], ['furtividade', 'prontidao', 'atletismo', 'acrobacia'], [5, 0, 4, 3], [], [], ['Garras', 'Mordida'], null, 'GRANDE', 'esq', { fera: 1 }, 'Espreita e salta em quem está sozinho.', [['Pele de tigre', 0, 1], ['Carne de caça', 1, 3]], [0, 0]],
   ['serpente', 'Serpente gigante', 'fer', 'b_serpente', [4, 0, 4, 3, 4, 0, 0], ['furtividade', 'prontidao'], [5, 0, 4, 3], [], ['Agarrar Agressivo'], ['Mordida'], null, 'GRANDE', 'esq', { fera: 1, veneno: 1 }, 'Enrola e aperta; o veneno vem na mordida.', [['Couro de serpente', 0, 1], ['Veneno (frasco)', 0, 1]], [0, 0]],
@@ -9108,20 +9147,20 @@ function bFicha(b, nc0) {
   for (let g = 0; pts > 0 && g < 400; g++) { let best = null, bv = -1; ATR.forEach(([kk], i) => { if (at[kk] >= cap(kk) || !W[i]) return; const v = W[i] / (at[kk] + 1); if (v > bv) { bv = v; best = kk; } }); if (!best) break; at[best]++; pts--; }
   let pp = Math.max(8, (nc - 2) * 4); const per = {}; for (const [kk] of PERS_PER) per[kk] = [0, 0, 0];
   const ordem = b.per.filter(kk => per[kk]);                       // as perícias do tipo primeiro, até o limite; o que sobra vai para as gerais
-  const resto = (b.x.fera ? ['prontidao', 'atletismo', 'furtividade', 'procurar', 'rastrear', 'acrobacia'] : ['prontidao', 'atletismo', 'acrobacia', 'furtividade', 'procurar', 'escapar', 'concentracao', 'cultura', 'disfarce', 'prestidigitacao']).filter(kk => per[kk] && !ordem.includes(kk));
+  const resto = (b.x.maquina ? [] : b.x.fera ? ['prontidao', 'atletismo', 'furtividade', 'procurar', 'rastrear', 'acrobacia'] : ['prontidao', 'atletismo', 'acrobacia', 'furtividade', 'procurar', 'escapar', 'concentracao', 'cultura', 'disfarce', 'prestidigitacao']).filter(kk => per[kk] && !ordem.includes(kk));
   for (const L of [ordem, resto]) for (let r = 0; pp > 0 && r < 30; r++) { let deu = false; for (const kk of L) { if (pp <= 0) break; if (per[kk][0] < lim) { per[kk][0]++; pp--; deu = true; } } if (!deu) break; }
   const pod = b.pod.map(([n, d]) => ({ n, nv: Math.max(1, Math.min(lim, lim + d)), custo: 0, ef: '', tec: [] }));
   const apt = b.apt.map(n => { const a = typeof aptAcha === 'function' ? aptAcha(n) : null; return { n: a ? a.n : n, d: a ? a.d : '', custo: 0, g: 1 }; });
   const armas = b.armas.map(n => { const w = ARMAS_LB[n] || [1, 'forca', '']; return { n, dano: w[0], usa: w[1] === 'esp' ? 'esp' : w[1], alc: w[2], crit: '15~16', tipo: '', comp: 0, d: '' }; });
   const A = b.arm && ARMAD_LB[b.arm]; const arm = A ? { n: b.arm, abs: A[0], absP: 0, dur: 0, pen: b.apt.includes('Usar Armaduras Pesadas') ? Math.min(0, A[1] + 2) : A[1], tipo: A[2], comp: 0 } : null;
   const base = { cc: b.base[0], cd: b.base[1], esq: b.base[2], lm: b.base[3] };
-  const F = limpaPers({ nc, at, base, per, pod, apt, inv: { ryos: 0, armas, arm, itens: [] }, tam: b.tam, id: { nome: b.n, patente: b.x.fera ? '' : nc >= 12 ? 'Jōnin' : nc >= 8 ? 'Chūnin' : 'Genin' }, vis: 'inimigo0', def: b.def }, 'novoa');
+  const F = limpaPers({ nc, at, base, per, pod, apt, inv: { ryos: 0, armas, arm, itens: [] }, tam: b.tam, id: { nome: b.n, patente: b.x.fera || b.x.maquina ? '' : nc >= 12 ? 'Jōnin' : nc >= 8 ? 'Chūnin' : 'Genin' }, vis: 'inimigo0', def: b.def }, 'novoa');
   F.vis = b.vis; BFICHA.set(k, F); return F;
 }
 function bStats(b, nc) {
   const F = bFicha(b, nc), D = persCalc(F), st = D.stats;
   const danoV = Math.max(D.bonus.forca, ...D.armas.map(a => a.t), ...D.poderes.map(p => p.t));     // como era: o maior número da ficha, até o do ninjutsu
-  const dano = Math.max(D.bonus.forca, ...F.inv.armas.map((w, i) => /^(Shuriken|Senbon|Arco curto|Besta leve)$/.test(w.n) ? 0 : D.armas[i].t));     // golpe de perto: só o que se usa de perto
+  const dano = Math.max(D.bonus.forca, ...F.inv.armas.map((w, i) => /^(Shuriken|Senbon|Arco curto|Besta leve|Virote de balestra|Bala de canhão|Salva de flechas)$/.test(w.n) ? 0 : D.armas[i].t));     // golpe de perto: só o que se usa de perto
   return { agi: st.agi, esp: st.esp, arte: st.arte, ini: st.ini, cc: st.cc, cd: st.cd, esq: st.esq, lm: st.lm, vig: st.vig, vit: Math.min(999, D.vit * (b.x.chefe ? 3 : 1)), cha: b.x.sem_chakra || b.x.fera && !b.x.veneno && !b.x.agua ? 0 : D.cha, dano, danoV, pod: D.pod || {}, pr: D.per.prontidao || 0, def: b.def, voo: b.x.voo ? 1 : 0 };
 }
 const ncGrupo = () => { const L = CHARS.map(c => persDe(c)).filter(F => F && F.id && F.id.nome).map(F => F.nc); return L.length ? Math.round(L.reduce((a, b2) => a + b2, 0) / L.length) : 4; };
@@ -9156,7 +9195,7 @@ function bFichaAbre(b, nc, n) {
   const g = el('div', 'bfGrade'); bfEl.append(g);
   const bloco = (tit, linhas) => { const d = el('section', 'bfBl'); d.append(el('h3', null, tit)); const ul = el('ul'); for (const [k, v] of linhas) { const li = el('li'); li.append(el('span', null, k), el('b', null, String(v))); ul.append(li); } d.append(ul); g.append(d); };
   bloco('Atributos', ATR.map(([k, nm]) => [nm, F.at[k]]));
-  bloco('Combate', [['Vitalidade', s.vit], ['Chakra', s.cha], ['Iniciativa', '+' + s.ini], ['Corpo a corpo', '+' + s.cc], ['À distância', '+' + s.cd], ['Esquiva', '+' + s.esq], ['Reação', D.reacao], ['Ler movimento', '+' + s.lm], ['Dano base', s.dano], ['Deslocamento', D.desl + ' m']]);
+  bloco('Combate', [['Vitalidade', s.vit], ['Chakra', s.cha], ['Iniciativa', '+' + s.ini], ['Corpo a corpo', '+' + s.cc], ['À distância', '+' + s.cd], ['Esquiva', '+' + s.esq], ['Reação', D.reacao], ['Ler movimento', '+' + s.lm], ['Dano base', s.dano], ['Deslocamento', (b.x.maquina ? 0 : D.desl) + ' m']]);
   bloco('Perícias', PERS_PER.filter(([k]) => F.per[k][0] > 0).map(([k, nm]) => [nm, '+' + (D.per[k] || 0)]));
   const ex = el('section', 'bfBl bfLargo'); ex.append(el('h3', null, 'Poderes, aptidões e equipamento'));
   const lin = (t, txt) => { if (!txt) return; const p = el('p'); p.append(el('b', null, t + ': '), document.createTextNode(txt)); ex.append(p); };
@@ -9165,7 +9204,7 @@ function bFichaAbre(b, nc, n) {
   lin('Armas', F.inv.armas.map((w, i) => `${w.n} (dano ${D.armas[i].t}${w.alc ? ', ' + w.alc : ''})`).join(', ') || '—');
   lin('Armadura', F.inv.arm ? `${F.inv.arm.n} (absorção ${F.inv.arm.abs}${F.inv.arm.pen ? ', penalidade ' + F.inv.arm.pen : ''})` : '');
   lin('Saque', b.saque.map(q => q[0]).join(', ') + (b.ry[1] ? ` e ${b.ry[0]}–${b.ry[1]} ryōs` : ''));
-  if (b.x.veneno) lin('Veneno', 'o efeito do veneno é do mestre (Venefício)');
+  if (b.x.veneno) lin('Veneno', 'acerto de perto com grau 2 ou mais envenena por 3 turnos: Vigor dif 12 no início de cada um, ou −2 de Vitalidade (regra da mesa)');
   if (b.x.agua) lin('Ambiente', 'só se move na água');
   for (const a of F.apt) if (a.d) { const p = el('p', 'bfApt'); p.append(el('b', null, a.n + '. '), document.createTextNode(a.d)); ex.append(p); }
   g.append(ex);
@@ -9173,7 +9212,7 @@ function bFichaAbre(b, nc, n) {
 }
 // encontro sugerido: só uma referência (o livro não traz tabela de equilíbrio)
 function bSugere(fam, nc, qtos) {
-  const L = BEST.filter(b => (fam === 'todos' ? b.fam !== 'che' : b.fam === fam) && !b.x.agua);
+  const L = BEST.filter(b => (fam === 'todos' ? b.fam !== 'che' && b.fam !== 'equ' : b.fam === fam) && !b.x.agua);
   if (!L.length) return []; const out = [], n = Math.max(1, qtos);
   for (let i = 0; i < n; i++) out.push(L[dN(L.length) - 1]);
   return out;
@@ -10430,6 +10469,7 @@ async function tatGolpe(alvo) {
   for (const [k, d] of movAtual.m.dist) { const x = (k / N) | 0, y = k % N; if (tatPerto({ x: x + 0.5, y: y + 0.5 }, pb) && (!best || d < best[1])) best = [k, d]; }
   if (!best) { say(`Não dá para chegar até ${nomeDe(alvo)} neste turno (${movAtual.orc} m)`); return; }
   await tatAnda(at, caminhoAte(movAtual.m, best[0]));
+  if (INI && INI.levaCorte(at)) { await espera(4200); if (condsDe(at).flag('semAcao') || condsDe(at).flag('semAtq')) return; }
   if (tatPerto(posDe(at), posDe(alvo))) tatAtaca(at, alvo);
 }
 function tatFim() {
@@ -10439,8 +10479,8 @@ function tatFim() {
 function tatFimPedido(msg) { if (ehMestre() && typeof msg.c === 'string' && unidadeAtiva() === 'c:' + msg.c) cbProximo(1); }
 // o turno dos inimigos mora em inimigos.js; daqui saem as mãos dele: rolar, lançar técnica, sumir, chamar névoa
 function npcGolpe(id, al, o) {
-  const cc = o.cc ? 'cc' : 'cd', pen = condPen(id, cc); anima(id, 'golpe'); tatMarca(id, 'pa');
-  rolarAuto({ k: 'ataque', dados: [{ f: 8, s: 1 }, { f: 8, s: 1 }], bonus: statsDe(id)[cc] + pen.v, desc: o.nm, base: al.length === 1 ? al[0][1] : null, quem: quemDe(id), ax: axNovo(id, al, o) });
+  const cc = o.cc ? 'cc' : 'cd', pen = condPen(id, cc), ja = ATIROU.get(id); if (!(ja && !o.cc && performance.now() - ja.t < 1500)) anima(id, 'golpe', 0, o.cc); tatMarca(id, 'pa');
+  rolarAuto({ k: 'ataque', dados: [{ f: 8, s: 1 }, { f: 8, s: 1 }], bonus: statsDe(id)[cc] + pen.v + (o.pen || 0), desc: o.nm, base: al.length === 1 ? al[0][1] : null, quem: quemDe(id), ax: axNovo(id, al, o) });
 }
 async function npcTecnica(id, el, ef, nv, alvo, pt) {
   const antes = Object.assign({}, tec), F = EFE[ef], p = posDe(alvo); if (!p) return false;
@@ -10455,7 +10495,16 @@ async function npcTecnica(id, el, ef, nv, alvo, pt) {
   rolarAuto({ k: 'ataque', dados: [{ f: 8, s: 1 }, { f: 8, s: 1 }], bonus: a.bonus, alvo: a.alvo, desc: a.desc, base: a.base, quem: quemDe(id), ax: a.ax }); return true;
 }
 const npcMaos = {
-  golpe: npcGolpe, tecnica: npcTecnica, tiro: (id, u, tp) => { const p = posDe(id); if (p) { tiroManda([p.x, p.y], [u.x, u.y], tp); anima(id, 'golpe'); } }, explode,
+  // Medicina: estabiliza quem está morrendo (dif 16, do livro) ou cura (dif 14: grau do teste × (2 + ½ Inteligência), 4 de chakra; regra da mesa)
+  medica(id, al) { const n = npcPorId(id), b = n && bPorId(n.b); if (!b) return; const F = bFicha(b, n.nc), bo = persCalc(F).per.medicina || 0, grave = condsDe(al).ef.has('morrendo'), dif = grave ? 16 : 14, p = posDe(al); anima(id, 'selo'); tatMarca(id, 'pa'); if (!grave) danoEm(id, 4, 'cha');
+    const rr = rolarAuto({ k: 'teste', dados: [{ f: 8, s: 1 }, { f: 8, s: 1 }], bonus: bo + condPen(id, 'per').v, alvo: dif, desc: grave ? 'Medicina: estabilizar' : 'Medicina: curar', quem: quemDe(id), local: ocultoId(id) }), tm = avaliar(rr).tom, nat = rr.dados[0].v + rr.dados[1].v;
+    setTimeout(() => { if (tm !== 'ok' && tm !== 'crit') { condAviso(`${nomeDe(id)} não consegue tratar ${al === id ? 'os próprios ferimentos' : nomeDe(al)}`, id); return; } if (p) npcMaos.nuvem(p.x, p.y, 'cura');
+      if (grave) condPedido({ op: 'baixa', u: al, ck: 'sangrando' }); else { const c = (2 + Math.ceil((F.at.int || 0) / 2)) * (tm === 'crit' ? 4 : grauDe(nat)); danoEm(al, -c); condAviso(`${nomeDe(id)} cura ${al === id ? 'os próprios ferimentos' : nomeDe(al)}: +${c} de Vitalidade`, id); } }, 900); },
+  // Fascinar (aptidão): 3 de chakra, até 5 m, Inteligência dif 6 + Inteligência de quem lança
+  fascina(id, al) { const n = npcPorId(id), b = n && bPorId(n.b); if (!b) return; const F = bFicha(b, n.nc), dif = 6 + (F.at.int || 0) + (b.apt.includes('Ilusão Profunda') ? 1 : 0), p = posDe(al); anima(id, 'selo'); tatMarca(id, 'pa'); danoEm(id, 3, 'cha'); condAviso(`${nomeDe(id)} tenta fascinar ${nomeDe(al)}`, id); if (p) setTimeout(() => npcMaos.nuvem(p.x, p.y, 'ilusao'), 500);
+    const rr = rolarAuto({ k: 'teste', dados: [{ f: 8, s: 1 }, { f: 8, s: 1 }], bonus: inteligDe(al) + condPen(al, 'atr').v, alvo: dif, desc: 'Inteligência: resistir a Fascinar', quem: quemAlvo(al), local: ocultoId(al) }), tm = avaliar(rr).tom;
+    setTimeout(() => { if (tm === 'erro' || tm === 'falha') condPoe(al, 'fascinado', { t: 2 }); else condAviso(`${nomeDe(al)} percebe a ilusão e resiste`, al); }, 1200); },
+  golpe: npcGolpe, tecnica: npcTecnica, tiro: (id, u, tp) => { const p = posDe(id); if (p) { tiroManda([p.x, p.y], [u.x, u.y], tp, id); anima(id, 'golpe'); } }, explode,
   nuvem: (x, y, tipo) => { puff(x, y, tipo); if (mesa) mesa.sendEvent({ k: 'acao', a: 'puff', de: null, para: [r2(x), r2(y)], fx: tipo, s: scene.id }).catch(() => {}); },
   teleporta(id, x, y) { const n = tab().npcs.find(q => 'n:' + q.id === id), a = n && npcAnim.get(n.id); if (!n) return; n.x = r2(x); n.y = r2(y); if (a) { a.x = a.gx = n.x; a.y = a.gy = n.y; a.path = []; } publicar(true); },
   nevoeiro(id) { const p = posDe(id), t = tab(); t.nevoa = (t.nevoa || []).concat([{ id: rid(), s: scene.id, k: 'area', c: [r2(p.x), r2(p.y)], r: 6, cor: '#cdd', d: 80, alt: 1, dir: 1, vel: 1, esc: 3, vis: 0, oc: 0, fu: id, tt: 4, exp: Date.now() + 60000 }]).slice(-12); publicar(true); },
@@ -11048,7 +11097,8 @@ try { P3 = (await import('./palco3d.js')).criaPalco({ cv, get N() { return N; },
   plano(x, y, r) { r = Math.min(12, Math.ceil(r)); const h = hEff(Math.max(0, Math.min(N - 1, x | 0)), Math.max(0, Math.min(N - 1, y | 0))); for (let a = Math.max(0, (x | 0) - r); a <= Math.min(N - 1, (x | 0) + r); a++) for (let b = Math.max(0, (y | 0) - r); b <= Math.min(N - 1, (y | 0) + r); b++) if (hEff(a, b) !== h) return false; return true; } }); }
 catch (e) { const el = document.getElementById('err'); el.style.display = 'block'; el.textContent = 'Este navegador não abriu a cena 3D: ' + (e && e.message || e); console.error(e); return; }
 // nas listas e fichas, a cabeça do modelo novo no lugar do desenho antigo
-for (const [n, k] of [['b_serpente', 'cobra'], ['b_serpente_dunas', 'dunas'], ['b_guardiao', 'guardiao']]) try { const e = [pages.push(P3.fotoGigante(k)) - 1, 0, 0, 32, 32, 16, 31, 1]; for (const f of ['parado_frente']) { MAN[`${n}_${f}`] = e; P3.nomeDe.set(e, `${n}_${f}`); } } catch (e) { console.warn('retrato', n, e); }
+for (const [n, k, novo] of [['b_serpente', 'cobra'], ['b_serpente_dunas', 'dunas'], ['b_guardiao', 'guardiao'], ['b_falcao', 'falcao', 1], ['b_cao_s', 'cao', 1], ['b_balestra', 'balestra', 1], ['b_canhao', 'canhao', 1], ['b_flechas', 'flechas', 1], ...[['b_lobo', 'lobo'], ['b_lobo_esc', 'loboNegro'], ['b_javali', 'javali'], ['b_urso', 'urso'], ['b_tigre', 'tigre'], ['b_aranha', 'aranha'], ['b_centopeia', 'centopeia'], ['b_abutre', 'abutre'], ['b_escorpiao', 'escorpiao'], ['b_escorpiao_rei', 'escorpiaoRei'], ['b_verme', 'verme'], ['b_crocodilo', 'crocodilo'], ['b_tubarao', 'tubarao'], ['b_polvo', 'polvo'], ['b_matriarca', 'matriarca'], ['b_enguia', 'enguia']],
+  ...['b_samurai', 'b_arqueiro_s', 'b_ashigaru', 'b_guarda', 'b_iaido', 'b_espadachim', 'b_ronin', 'b_lanceiro', 'b_bandido_arco', 'inimigo1', 'b_cacador', 'b_pirata', 'b_saqueador', 'b_capitao', 'b_chefe', 'b_bandido', 'b_senhor'].map(v => [v])]) try { const e = [pages.push(k ? P3.fotoGigante(k) : P3.fotoBoneco(n)) - 1, 0, 0, 32, 32, 16, 31, 1]; for (const f of novo ? ['parado_costas', 'anda_costas', 'anda_frente', 'parado_frente'] : ['parado_frente']) { MAN[`${n}_${f}`] = e; P3.nomeDe.set(e, `${n}_${f}`); } } catch (e) { console.warn('retrato', n, e); }
 // o que o layout (layout.js) precisa saber da mesa
 window.MESA_HUD = { combate: () => combateAqui(), versao: () => (me.c && SPR_SEQ[me.c]) || 0, retrato: (cv2, c) => retrato(cv2, c),
   eu() { if (!me.c) return null; const F = persDe(me.c), d = F && persCalc(F); return { c: me.c, nome: nome(me.c), vit: d && d.vitA, vitM: d && d.vit, cha: d && d.chaA, chaM: d && d.cha }; },

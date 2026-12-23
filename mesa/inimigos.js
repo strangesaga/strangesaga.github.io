@@ -18,10 +18,11 @@ export function criaInimigos(J) {
     genin: { p: 'tiro', d: [6, 12], foge: 0.5 }, mercenario: { p: 'frente', protege: 1 }, carmim: { p: 'flanco' }, neves: { p: 'tiro', d: [10, 18], cobre: 1 },
     punhos: { p: 'frente', teima: 1 }, chutes: { p: 'frente', alvo: 'caido' }, bebado: { p: 'frente' }, lotus: { p: 'frente', teima: 1 },
     ilusionista: { p: 'tiro', d: [10, 14], cobre: 1 }, flautista: { p: 'tiro', d: [12, 18], cobre: 1 }, hipnotizador: { p: 'tiro', d: [8, 14], teima: 1 },
-    medico: { p: 'apoio', d: [10, 18] }, sensor: { p: 'tiro', d: [10, 14], sente: 1 }, rastreador: { p: 'tiro', d: [6, 14], alvo: 'preso' }, cacador: { p: 'flanco', teima: 1 },
+    medico: { p: 'apoio', d: [10, 18], cura: 1 }, sensor: { p: 'tiro', d: [10, 14], sente: 1 }, rastreador: { p: 'tiro', d: [6, 14], alvo: 'preso' }, cacador: { p: 'flanco', teima: 1 },
     marionetista: { p: 'apoio', d: [12, 20], foge: 'sozinho' }, marionete: { p: 'frente' }, espadachim: { p: 'frente', alvo: 'forte', teima: 1 }, lanceiro: { p: 'frente', protege: 1 },
     shuriken: { p: 'tiro', d: [10, 18], alto: 1, muda: 1 }, ashigaru: { p: 'frente', fila: 1 }, samurai: { p: 'frente', alvo: 'selos', fila: 1 }, iaido: { p: 'frente', espera: 1 },
-    arqueiro_s: { p: 'tiro', d: [14, 24], cobre: 1 }, guarda: { p: 'frente', protege: 1, fila: 1 }, bandido: { p: 'frente', foge: 'bando' }, bandido_arco: { p: 'tiro', d: [12, 22], cobre: 1, foge: 'bando' },
+    arqueiro_s: { p: 'tiro', d: [14, 24], cobre: 1, falcao: 1 }, falcao_s: { p: 'flanco', alvo: 'isolado', sai: 1 }, cao_s: { p: 'frente', alvo: 'isolado', protege: 1 },
+    balestra: { p: 'tiro', d: [14, 40] }, canhao: { p: 'tiro', d: [14, 40] }, flechas: { p: 'tiro', d: [14, 36] }, guarda: { p: 'frente', protege: 1, fila: 1 }, bandido: { p: 'frente', foge: 'bando' }, bandido_arco: { p: 'tiro', d: [12, 22], cobre: 1, foge: 'bando' },
     chefe_bando: { p: 'lider', d: [10, 16] }, ronin: { p: 'frente', foge: 0.35 }, contrabandista: { p: 'foge', foge: 1 }, saqueador: { p: 'flanco', sai: 1 }, pirata: { p: 'frente' },
     lobo: { p: 'flanco', alvo: 'isolado', foge: 'matilha' }, lobo_negro: { p: 'flanco', alvo: 'ferido' }, javali: { p: 'frente', teima: 1 }, urso: { p: 'frente', foge: 0.5 }, tigre: { p: 'flanco', alvo: 'isolado' },
     serpente: { p: 'frente', teima: 1 }, aranha: { p: 'flanco', alvo: 'preso' }, centopeia: { p: 'frente' }, abutre: { p: 'flanco', alvo: 'caido', sai: 1 }, escorpiao: { p: 'frente', alvo: 'preso' },
@@ -95,17 +96,17 @@ export function criaInimigos(J) {
   const ocupadas = (menos) => { const s = new Set(); for (const u of J.unidades()) if (u.id !== menos) s.add((u.x | 0) * J.N + (u.y | 0)); return s; };
 
   // ---------- armas e chance ----------
-  const TIRO = { Kunai: 'kunai', Shuriken: 'shuriken', Senbon: 'senbon', 'Arco curto': 'flecha', 'Besta leve': 'flecha' };
+  const TIRO = { Kunai: 'kunai', Shuriken: 'shuriken', Senbon: 'senbon', 'Arco curto': 'flecha', 'Besta leve': 'flecha', 'Virote de balestra': 'virote', 'Bala de canhão': 'bala', 'Salva de flechas': 'salva' };
   const ARS = new Map();
   function arsenal(n) {                                                      // { cc: golpe de perto, tiros: [...] } com o dano de cada arma, e não o maior número da ficha
     const b = bicho(n); if (!b) return { cc: { nm: 'Golpe', t: n.dano }, tiros: n.fig ? [] : [{ nm: 'Kunai', t: Math.max(1, n.dano - 1), alc: 15, v: 'kunai' }] };
     const k = b.id + ':' + n.nc; let A = ARS.get(k);
     if (!A) { const F = J.bFicha(b, n.nc), D = J.persCalc(F), L = F.inv.armas.map((w, i) => ({ nm: w.n, t: D.armas[i].t, alc: parseInt(w.alc) || 0, des: w.usa === 'des' }));
       const perto = L.filter(w => !TIRO[w.nm] || w.nm === 'Kunai'), cc = perto.reduce((a, w) => w.t >= a.t ? w : a, { nm: 'Desarmado', t: D.bonus.forca });
-      A = { cc: { nm: cc.nm === 'Desarmado' ? 'Golpe' : cc.nm, t: cc.t, alc: cc.nm === 'Tentáculos' ? 4 : 0 }, tiros: L.filter(w => TIRO[w.nm]).map(w => ({ nm: w.nm === 'Shuriken' ? 'Shuriken ×3' : w.nm, t: w.t + (w.nm === 'Shuriken' ? 2 : 0), alc: w.alc, v: TIRO[w.nm] })),
+      A = { saque: cc.t + (cc.des ? 0 : Math.max(0, D.bonus.des - D.bonus.forca)), cc: { nm: cc.nm === 'Desarmado' ? 'Golpe' : cc.nm, t: cc.t, alc: cc.nm === 'Tentáculos' ? 4 : 0 }, tiros: L.filter(w => TIRO[w.nm]).map(w => ({ nm: w.nm === 'Shuriken' ? 'Shuriken ×3' : w.nm, t: w.t + (w.nm === 'Shuriken' ? 2 : 0), alc: w.alc, v: TIRO[w.nm] })),
         nat: L, ini: J.bStats(b, n.nc).dano }; ARS.set(k, A); }
     const dif = n.dano - A.ini; if (!dif || n.dano === J.bDanoVelho(b, n.nc)) return A;      // o mestre mudou o dano à mão: a diferença vale para todas as armas
-    const m = w => Object.assign({}, w, { t: Math.max(0, w.t + dif) }); return { cc: m(A.cc), tiros: A.tiros.map(m), nat: A.nat, ini: A.ini };
+    const m = w => Object.assign({}, w, { t: Math.max(0, w.t + dif) }); return { saque: Math.max(0, A.saque + dif), cc: m(A.cc), tiros: A.tiros.map(m), nat: A.nat, ini: A.ini };
   }
   const P2 = Array.from({ length: 17 }, (_, s) => s < 2 ? 0 : (8 - Math.abs(s - 9)) / 64), grau = n => n >= 15 ? 4 : n >= 12 ? 3 : n >= 9 ? 2 : 1;
   // { p: chance de acertar, g: soma dos graus já com a chance } para um ataque, com a defesa anunciada do alvo
@@ -140,6 +141,7 @@ export function criaInimigos(J) {
     const mx = k => Math.max(1, ...L.map(z => z[k])); let g = 0;
     if (pf.alvo === 'fraco') g += 4 * (1 - u.forca / mx('forca')); else if (pf.alvo === 'forte') g += 4 * u.forca / mx('forca'); else if (pf.alvo === 'isolado') g += Math.min(4, u.soz * .8);
     else if (pf.alvo === 'ferido') g += 5 * (1 - u.f); else if (pf.alvo === 'caido') g += u.C.ef.has('caido') ? 5 : 0; else if (pf.alvo === 'preso') g += u.C.flag('semMov') ? 5 : 0; else if (pf.alvo === 'selos') g += 4 * u.selos / mx('selos');
+    if (pf.falcao && J.npcs.some(q => q.b === 'falcao_s' && q.s === n.s && TEIMA.get(q.id) === u.id && !deFora(J.condsDe('n:' + q.id)))) g += 4;      // o falcão mostra em quem atirar
     if (TEIMA.get(n.id) === u.id) g += pf.teima ? 6 : 1; if (u.f < .3) g += duro ? 1.5 : -1;
     { let q = 0; const m = duro || n.b === 'lobo' ? 2 : 1; for (const [k, v] of TEIMA) if (v === u.id && k !== n.id) q++; if (q > m) g -= (q - m) * (duro ? .5 : 1.4); }  /* muita gente em cima do mesmo: procura outro */ if (u.id[0] === 'p') g -= 2; return g;
   }
@@ -254,13 +256,58 @@ export function criaInimigos(J) {
   async function ataca(id, a) {
     const n = J.npcPorId(id); if (!n) return; if (n.oc) { n.oc = 0; J.publicar(true); J.aviso(`${n.nome} sai do esconderijo e ataca!`); await J.espera(350); }
     TEIMA.set(n.id, a.u.id); vira(id, a.u.x, a.u.y); J.foca(id, false, a.u);
-    if (a.k === 'cc') J.golpe(id, [[a.u.id, a.w.t]], { cc: 1, nm: a.w.nm }); else if (a.k === 'tiro') { J.tiro(id, a.u, a.w.v); await J.espera(260); J.golpe(id, [[a.u.id, a.w.t]], { nm: a.w.nm }); }
+    if (a.k === 'cc') { const mn = manobra(n, a.u); J.golpe(id, [[a.u.id, a.w.t]], { cc: 1, nm: mn ? (mn === 'agarrar' ? 'Agarrar: ' : 'Derrubar: ') + a.w.nm : a.w.nm, mn, pen: mn && !bicho(n).apt.includes('Lutador') ? -2 : 0 }); } else if (a.k === 'tiro') { J.tiro(id, a.u, a.w.v); await J.espera(260); J.golpe(id, [[a.u.id, a.w.t]], { nm: a.w.nm }); }
     else if (a.k === 'tarja') { J.tiro(id, a.u, 'kunai'); await J.espera(320); J.explode(a.u.x, a.u.y); J.golpe(id, a.al.map(u => [u.id, 4]), { ar: 1, ex: 'tarja', nm: 'Kunai com tarja' }); }
     else if (a.k === 'area') J.golpe(id, a.al.map(u => [u.id, a.w.t]), { ar: 1, nm: a.w.nm });
     else if (a.k === 'tec') { if (a.t.F.t === 'area') AREA.set(n.id, J.cmb.r); if (!await J.tecnica(id, a.t.el, a.t.ef, a.t.nv, a.u.id, a.pt)) { const w = arsenal(n).cc, p = J.posDe(id); if (colado(p.x, p.y, a.u.x, a.u.y)) J.golpe(id, [[a.u.id, w.t]], { cc: 1, nm: w.nm }); else { J.tatMarca(id, 'pa'); return; } } }
     await J.espera(2900);
   }
+  // Agarrar Agressivo e Derrubar Agressivo: golpe com −2 (sem Lutador) que prende ou derruba quem falhar no Vigor. Uma rodada sim, outra não
+  const MAN = new Map();
+  function manobra(n, u) {
+    const b = bicho(n); if (!b || !J.cmb || J.cmb.r - (MAN.get(n.id) || -9) < 2) return ''; const C = J.condsDe(u.id); let r = '';
+    if (b.apt.some(a => /^Agarrar/.test(a)) && !C.ef.has('agarrado') && !C.flag('semMov')) r = 'agarrar'; else if ((b.x.derruba || b.apt.some(a => /^Derrubar/.test(a))) && !C.ef.has('caido')) r = 'derrubar'; if (r) MAN.set(n.id, J.cmb.r); return r;
+  }
+  // vai até uma casa de onde alcança o alvo (dentro do deslocamento); devolve se chegou
+  async function encosta(id, n, u, alc, longeDe, chega) {
+    const p = J.posDe(id), ok = (x, y) => alc ? metros(x, y, u.x, u.y) <= alc && ve(x, y, u.x, u.y) : colado(x, y, u.x, u.y); if (ok(p.x, p.y)) return true; if (J.condMov(id).msg || J.tatGasto(id).mv) return false;
+    const N = J.N, m = campo(p.x | 0, p.y | 0, { meio: meio(n), max: J.condDesl(id, J.desloc(id)), ocup: ocupadas(id), perigo: perigos() }); let b = null; for (const [k, d] of m.dist) { const x = ((k / N) | 0) + .5, y = k % N + .5; if (!ok(x, y)) continue; const v = d * .1 - (longeDe ? Math.min(6, ...longeDe.map(z => hyp(z.x - x, z.y - y))) : 0); if (!b || v < b[1]) b = [k, v]; }
+    if (!b && chega) {                                                        // longe demais para esta vez: vai chegando
+      const f = campo(u.x | 0, u.y | 0, { meio: meio(n), max: 160, cruza: 1, ocup: ocupadas(id) }); for (const [k, d] of m.dist) { const v = f.dist.get(k); if (v !== undefined && (!b || v + d * .01 < b[1])) b = [k, v + d * .01]; } if (b && b[0] !== m.k0) await J.anda(id, J.caminhoAte(m, b[0])); return false; }
+    if (!b) return false; if (b[0] !== m.k0) await J.anda(id, J.caminhoAte(m, b[0])); return true;
+  }
+  async function cuida(id, n, L) {                                           // o médico: primeiro quem está morrendo, depois quem perdeu mais
+    if (J.tatGasto(id).pa || J.condsDe(id).flag('semAtq')) return false; const p = J.posDe(id), T = [];
+    for (const q of J.npcs) { if (q.s !== n.s || q.fig || !q.vit || q.es === 's' || eMaquina(q) || ['marionete', 'guardiao'].includes(q.b) || (bicho(q) || {}).x && bicho(q).x.fera && q.gr !== n.gr) continue; const C = J.condsDe('n:' + q.id); if (C.ef.has('morto') || C.ef.has('estavel')) continue; const f = q.va / q.vit, grave = C.ef.has('morrendo'), v = grave ? 4 : q === n ? (f < .4 ? 1.5 : 0) : f < .6 ? 1 + (.6 - f) * 3 : 0;
+      if (v && (grave || n.ca >= 5)) { const z = J.posDe('n:' + q.id); T.push({ q, z, v: v - hyp(z.x - p.x, z.y - p.y) * .12 }); } }
+    for (const { q, z } of T.sort((a, b) => b.v - a.v).slice(0, 3)) { if (q !== n && !await encosta(id, n, z, 0, L, 1)) { if (J.tatGasto(id).mv) break; continue; } vira(id, z.x, z.y); J.publicar(true); J.foca(id, false, z); J.medica(id, 'n:' + q.id); await J.espera(2600); return true; } return false;
+  }
+  async function fascinar(id, n, L) {                                        // ilusionista e hipnotizador: Fascinar, uma rodada sim, outra não
+    const b = bicho(n); if (!b || !b.apt.includes('Fascinar') || n.ca < 4 || J.tatGasto(id).pa || J.condsDe(id).flag('semAtq') || J.cmb.r - (ESP.has(n.id) ? ESP.get(n.id) : -9) < 2) return false;
+    for (const u of L.filter(u => u.id[0] === 'c' && !u.C.ef.has('fascinado') && !u.C.flag('semAcao')).sort((a, b2) => b2.selos + b2.forca - a.selos - a.forca)) { if (!await encosta(id, n, u, 5, L)) continue; ESP.set(n.id, J.cmb.r); vira(id, u.x, u.y); J.publicar(true); J.foca(id, false, u); J.fascina(id, u.id); await J.espera(3000); return true; } return false;
+  }
   function vira(id, x, y) { const n = J.npcPorId(id), p = J.posDe(id); if (!n || !p) return; const dx = x - p.x, dy = y - p.y; if (hyp(dx, dy) < .1) return; n.dr = dirDe(dx, dy); J.olha(n.id, dx, dy); }
+
+  // ---------- o primeiro corte ----------
+  // Mestre de iaido parado com a mão na espada: quem chega e para ao lado dele leva o corte na hora, fora da vez. Gasta a ação padrão da rodada dele,
+  // então é um golpe só por rodada, antes ou depois. Só vale para o primeiro que chega: se já tem alguém colado, ele está trocando golpes, não esperando.
+  const CERCA = new Map(), CORTOU = new Map(); let cortando = 0;
+  function emGuarda(n) { if (!n || !perfil(n).espera || n.fig || n.s !== J.scene.id || n.es === 'f' || n.es === 's') return false; const id = 'n:' + n.id, c = J.cmb; if (!c || !c.on || c.r < 1 || c.s !== J.scene.id || !c.ordem.some(e => e.id === id) || J.tatGasto(id).pa) return false; const C = J.condsDe(id); return !deFora(C) && !C.flag('semAcao') && !C.flag('semAtq') && !C.ef.has('caido') && !C.ef.has('agarrado'); }
+  const colados = p => J.unidades().filter(u => u.id[0] !== 'n' && !deFora(J.condsDe(u.id)) && colado(p.x, p.y, u.x, u.y));
+  function levaCorte(uid) { const u = J.posDe(uid); return !!u && J.npcs.some(n => { if (!emGuarda(n)) return false; const p = J.posDe('n:' + n.id); return p && colado(p.x, p.y, u.x, u.y) && colados(p).every(z => z.id === uid) && alvosDe('n:' + n.id).some(z => z.id === uid); }); }
+  function guarda() {
+    const c = J.cmb; if (!J.ehMestre() || !c || !c.on || c.r < 1 || c.s !== J.scene.id) { if (CERCA.size) CERCA.clear(); return; }
+    for (const n of J.npcs) { if (n.s !== J.scene.id || !perfil(n).espera) continue; const id = 'n:' + n.id, p = J.posDe(id); if (!p) continue; const P = colados(p); let q = CERCA.get(n.id);
+      if (!q || hyp(q.x - p.x, q.y - p.y) > .05) { CERCA.set(n.id, { x: p.x, y: p.y, ja: new Set(P.map(u => u.id)), vem: new Map() }); continue; }      // foi ele que andou: não é ninguém chegando
+      for (const k of [...q.ja]) if (!P.some(u => u.id === k)) q.ja.delete(k); for (const k of [...q.vem.keys()]) if (!P.some(u => u.id === k)) q.vem.delete(k);
+      for (const u of P) { if (q.ja.has(u.id)) continue; const v = q.vem.get(u.id); if (!v || hyp(v[0] - u.x, v[1] - u.y) > .05) { q.vem.set(u.id, [u.x, u.y]); continue; }      // só passando
+        if (J.TAT.ia || cortando) continue; q.ja.add(u.id); q.vem.delete(u.id); if (q.ja.size === 1 && emGuarda(n) && alvosDe(id).some(z => z.id === u.id)) primeiroCorte(id, n, u); } }
+  }
+  async function primeiroCorte(id, n, u) {
+    cortando++; try { CORTOU.set(n.id, J.cmb.r); if (n.oc) n.oc = 0; vira(id, u.x, u.y); J.publicar(true); J.aviso(`${n.nome} saca a espada: primeiro corte em ${J.nomeDe(u.id)}!`, id); J.foca(id, false, u); await J.espera(320);
+      const w = arsenal(n); J.golpe(id, [[u.id, w.saque ?? w.cc.t]], { cc: 1, nm: 'Primeiro corte: ' + w.cc.nm }); await J.espera(2700); } finally { cortando--; }
+  }
+  setInterval(guarda, 220);
 
   // some no chão e sai embaixo do grupo: escolhe a casa que pega mais gente
   async function mergulha(id, n, L, area) {
@@ -283,20 +330,58 @@ export function criaInimigos(J) {
     if (!b) return false; const w = (arsenal(n).nat || []).find(z => z.nm === 'Lâminas ocultas') || arsenal(n).cc; for (const u of b.al) J.tiro(id, u, 'senbon'); await ataca(id, { k: 'area', u: b.u, al: b.al, w: { nm: 'Agulhas em cone', t: w.t } }); return true;
   }
 
+  // ---------- máquinas de guerra ----------
+  // Máquina não luta sozinha: precisa de alguém de pé ao lado. Quem opera gasta a vez nisso; se alguém encosta nele, larga a máquina e se defende.
+  const SERVE = new Set(['ashigaru', 'bandido', 'bandido_arco', 'pirata', 'saqueador', 'mercenario']), OPEROU = new Map(), LUTOU = new Map(), eMaquina = n => { const b = bicho(n); return !!(b && b.x.maquina); };
+  function postos() {                                                        // máquina -> quem cuida dela (o mais perto, um para cada)
+    const s = J.scene.id, Q = J.npcs.filter(n => n.s === s && eMaquina(n) && !deFora(J.condsDe('n:' + n.id))), G = Q.length ? J.npcs.filter(n => n.s === s && SERVE.has(n.b) && !n.fig && n.es !== 'f' && n.es !== 's' && !J.condsDe('n:' + n.id).flag('semAcao')) : [], P = [], out = new Map(), usa = new Set();
+    for (const m of Q) for (const g of G) { const a = J.posDe('n:' + m.id), b = J.posDe('n:' + g.id), d = hyp(a.x - b.x, a.y - b.y); if (d < 14 && (mesmoBando(m, g) || !m.gr && !g.gr)) P.push([d, m.id, g.id]); }
+    for (const [, m, g] of P.sort((a, b) => a[0] - b[0] || (a[1] + a[2] < b[1] + b[2] ? -1 : 1))) if (!out.has(m) && !usa.has(g)) { out.set(m, g); usa.add(g); } return out;
+  }
+  async function serve(id, n, L) {                                           // a vez de quem opera uma máquina; falso = não é o caso dele
+    const par = [...postos()].find(([, g]) => g === n.id), m = par && J.npcPorId('n:' + par[0]); if (!m) return false; const p = J.posDe(id), q = J.posDe('n:' + m.id), u = L.find(z => colado(p.x, p.y, z.x, z.y));
+    if (OPEROU.get(n.id) === J.cmb.r) { J.tatMarca(id, 'pa'); await J.espera(350); return true; }
+    if (u && !J.condsDe(id).flag('semAtq')) { LUTOU.set(n.id, J.cmb.r); J.aviso(`${n.nome} larga a máquina e se defende`, id); await ataca(id, { k: 'cc', u, w: arsenal(n).cc }); return true; }
+    if (hyp(p.x - q.x, p.y - q.y) <= 2.3) { vira(id, q.x, q.y); await J.espera(450); return true; }
+    if (J.condMov(id).msg || J.tatGasto(id).mv) return false; const N = J.N, orc = J.condDesl(id, J.desloc(id)), mp = campo(p.x | 0, p.y | 0, { meio: meio(n), max: orc, ocup: ocupadas(id), perigo: perigos() }), f = campo(q.x | 0, q.y | 0, { meio: meio(n), max: 80, cruza: 1, ocup: ocupadas(id) }); let b = null;
+    for (const [k, d] of mp.dist) { const v = f.dist.get(k); if (v === undefined) continue; const w = Math.max(2, v) + d * .01; if (!b || w < b[1]) b = [k, w]; } if (!b || b[0] === mp.k0) return false;
+    J.aviso(`${n.nome} corre para operar: ${m.nome}`, id); await J.anda(id, J.caminhoAte(mp, b[0])); vira(id, q.x, q.y); J.publicar(true); await J.espera(400); return true;
+  }
+  function miraMaquina(id, n, L) {                                           // o melhor tiro desta máquina: { u, al, v } ou nada
+    const X = bicho(n).x, w = arsenal(n).tiros[0], p = J.posDe(id), pf = perfil(n), amigos = J.unidades().filter(u => u.id[0] === 'n' && u.id !== id && !deFora(J.condsDe(u.id)) && !(J.npcPorId(u.id) || {}).fig); let m = null, preso = 0;
+    for (const u of L) { const d = metros(p.x, p.y, u.x, u.y); if (d > w.alc || d < X.minimo || !X.alto && !ve(p.x, p.y, u.x, u.y)) continue; let al = [u], ruim = 0;
+      if (X.raio) { const r = X.raio / M; al = L.filter(z => hyp(z.x - u.x, z.y - u.y) <= r); ruim = amigos.filter(z => hyp(z.x - u.x, z.y - u.y) <= r + .3).length; }
+      else { const l = hyp(u.x - p.x, u.y - p.y), a = [(u.x - p.x) / l, (u.y - p.y) / l], reta = z => { const t = (z.x - p.x) * a[0] + (z.y - p.y) * a[1]; return Math.abs((z.x - p.x) * a[1] - (z.y - p.y) * a[0]) < .6 ? t : -1; }; ruim = amigos.filter(z => { const t = reta(z); return t > 1.2 && t < l; }).length; const tras = L.filter(z => z !== u && reta(z) > l && reta(z) <= l + 3 && ve(u.x, u.y, z.x, z.y))[0]; if (tras) al.push(tras); }
+      const v = al.reduce((s, z) => { const c = chance(id, z.id, X.raio ? { area: 1 } : { pj: 1 }, X.raio ? 0 : cobre(p.x, p.y, z.x, z.y)); return s + Math.min(w.t * c.g, z.v * 1.1) + c.p * gosto(n, pf, z, L); }, 0) - ruim * 12; if (v > 0 && (!m || v > m.v)) m = { u, al, v }; else if (ruim) preso = 1; }
+    return m || { preso };
+  }
+  async function opera(id, n) {                                              // a vez da máquina
+    const X = bicho(n).x, gid = postos().get(n.id), g = gid && J.npcPorId('n:' + gid), p = J.posDe(id), q = g && J.posDe('n:' + gid), r = J.cmb.r, diz = async t => { J.aviso(`${n.nome}${t}`, id); await J.espera(900); };
+    if (!g || hyp(q.x - p.x, q.y - p.y) > 2.4) return diz(' está sem ninguém para operar: não atira'); if (LUTOU.get(gid) === r) return diz(`: ${g.nome} está se defendendo e não atira`);
+    if (r - (ESP.has(n.id) ? ESP.get(n.id) : -9) < X.recarga) { OPEROU.set(gid, r); vira('n:' + gid, p.x, p.y); J.publicar(true); return diz(`: ${g.nome} recarrega`); }
+    const m = miraMaquina(id, n, alvosDe(id)); if (!m.u) return diz(m.preso ? ' segura o tiro: acertaria um aliado' : ' não tem ninguém na mira'); if (n.oc) { n.oc = 0; J.aviso(`${n.nome} estava escondida e abre fogo!`); }
+    ESP.set(n.id, r); OPEROU.set(gid, r); TEIMA.set(n.id, m.u.id); vira(id, m.u.x, m.u.y); vira('n:' + gid, m.u.x, m.u.y); J.publicar(true); J.foca(id, false, m.u); await J.espera(700); if (!g.oc) J.fala('n:' + gid, X.raio ? 'Fogo!' : 'Soltar!'); await J.espera(350);
+    const w = arsenal(n).tiros[0]; J.tiro(id, m.u, w.v); await J.espera(260); J.golpe(id, m.al.map(u => [u.id, w.t]), X.raio ? { ar: 1, nm: w.nm } : { pj: 1, nm: w.nm }); await J.espera(2900);
+  }
+
   const ESP = new Map();                                                     // a rodada do último golpe especial de cada chefe: um a cada duas
   async function turno(id) {
     const n = J.npcPorId(id); if (!n || n.s !== J.scene.id) return; let C = J.condsDe(id); if (n.fig) return;
     if (C.flag('semAcao')) { if (!deFora(C)) await J.espera(700); return; }
-    if (!n.oc) J.foca(id); await J.espera(350); const pf = perfil(n), conf = C.ef.has('confuso') ? J.confuso(id) : 0; let L = alvosDe(id);
+    if (!n.oc) J.foca(id); await J.espera(350); if (eMaquina(n)) { await opera(id, n); return; } const pf = perfil(n), conf = C.ef.has('confuso') ? J.confuso(id) : 0; let L = alvosDe(id);
     if (conf >= 5 && conf <= 6) { J.aviso(`${n.nome} está confuso e não faz nada`, id); await J.espera(900); return; }
     if (conf >= 3 && conf <= 4) { const p = J.posDe(id), q = J.unidades().filter(u => u.id !== id && u.id[0] !== 'k' && !deFora(J.condsDe(u.id)) && colado(p.x, p.y, u.x, u.y))[0]; if (q) { await ataca(id, { k: 'cc', u: q, w: arsenal(n).cc }); return; } }
     if (C.ef.has('caido')) { J.levanta(id); J.aviso(`${n.nome} se levanta`, id); await J.espera(800); C = J.condsDe(id); }
     const por = conf === 1 || conf === 2 ? 'medo' : querFugir(id, n, pf, L); if (por) { await foge(id, n, L, por); return; }
     if (n.es) { n.es = ''; }
-    if (!L.length) { await procura(id, n); return; }
+    if (SERVE.has(n.b) && await serve(id, n, L)) return;
+    if (pf.cura && await cuida(id, n, L)) return;
+    if (await fascinar(id, n, L)) return;
+    if (!L.length) { if (pf.cura && await cuida(id, n, L)) return; await procura(id, n); return; }
     if (pf.fase && !n.f2 && n.vit && n.va <= n.vit / 2) await fase(id, n, pf, L);
     if ((pf.cava || pf.fase === 'cava' && n.f2) && !J.condMov(id).msg && !J.tatGasto(id).mv) { const p = J.posDe(id), longe = !L.some(u => colado(p.x, p.y, u.x, u.y)); if ((longe || n.f2) && J.cmb.r - (ESP.get(n.id) || -9) >= (longe && !n.f2 ? 1 : 2) && await mergulha(id, n, L, n.f2 || pf.fase === 'cauda')) { ESP.set(n.id, J.cmb.r); return; } }
     if (pf.fase === 'agulhas' && n.f2 && J.cmb.r - (ESP.get(n.id) || -9) >= 2 && await agulhas(id, n, L)) { ESP.set(n.id, J.cmb.r); return; }
+    if (pf.espera && CORTOU.get(n.id) === J.cmb.r && J.tatGasto(id).pa) { vira(id, L[0].x, L[0].y); J.publicar(true); J.aviso(`${n.nome} volta a lâmina para a bainha e fica em guarda`, id); await J.espera(900); return; }      // o golpe desta rodada já saiu
     const pl = planeja(id, L, n.f2 && pf.fase === 'jutsu' ? Object.assign({}, pf, { p: 'jutsu', d: [6, 12] }) : pf);
     if (pl.t === 'ataca') { if (pl.antes && pl.antes.length) { await J.anda(id, pl.antes); } if (!J.npcPorId(id) || J.condsDe(id).flag('semAcao')) return; await ataca(id, pl.a); if (pl.depois && pl.depois.length && !J.TAT.parar && J.npcPorId(id) && !J.condMov(id).msg) { await J.anda(id, pl.depois); vira(id, pl.a.u.x, pl.a.u.y); J.publicar(true); } return; }
     if (pl.t === 'anda') { let max = pl.orc; if (pl.corre) max += J.corrida(id); const p = pl.monta ? pl.monta(max) : pl.p; if (pl.txt) J.aviso(`${n.nome} ${pl.txt}`, id); if (p && p.length) { await J.anda(id, p); if (pl.corre) J.tatMarca(id, 'pa'); if (pl.alvo) vira(id, pl.alvo.x, pl.alvo.y); J.publicar(true); } await J.espera(500); return; }
@@ -312,7 +397,7 @@ export function criaInimigos(J) {
   }
   // a vez dos inimigos: o grupo inteiro (iniciativa em grupo) e, no automático, um atrás do outro até chegar a vez de um jogador
   async function joga() {
-    const T = J.TAT; if (!J.ehMestre() || T.ia) return; T.parar = false; T.ia = '…';
+    const T = J.TAT; if (!J.ehMestre() || T.ia) return; T.parar = false; T.ia = '…'; while (cortando) await J.espera(150);
     try { for (let volta = 0; volta < 80; volta++) {
       const c = J.cmb; if (!c || !c.on || c.r < 1 || c.s !== J.scene.id) return; const e = c.ordem[c.vez]; if (!e || e.id[0] !== 'n') return;
       if (!J.unidades().some(u => u.id[0] === 'c' && !deFora(J.condsDe(u.id)))) { T.parou = c.r + ':' + c.vez; J.say('Nenhum personagem de pé: a vez fica com você'); return; }
@@ -322,7 +407,7 @@ export function criaInimigos(J) {
       const at = d.ordem[d.vez]; if (at && G.includes(at.id)) { T.ia = null; J.cbProximo(1); T.ia = '…'; } tiraFora(); if (!T.auto) return; await J.espera(500);
     } } finally { T.ia = null; T.parar = false; J.tatRender(true); J.voltaCam(); }
   }
-  setInterval(() => { const T = J.TAT, c = J.cmb; if (!T.auto || T.ia || !c || !c.on || c.r < 1 || c.s !== J.scene.id || !J.ehMestre() || T.parou === c.r + ':' + c.vez) return; const e = c.ordem[c.vez]; if (e && e.id[0] === 'n') joga(); }, 800);
+  setInterval(() => { const T = J.TAT, c = J.cmb; if (!T.auto || T.ia || cortando || !c || !c.on || c.r < 1 || c.s !== J.scene.id || !J.ehMestre() || T.parou === c.r + ':' + c.vez) return; const e = c.ordem[c.vez]; if (e && e.id[0] === 'n') joga(); }, 800);
 
   // ---------- onde nascem ----------
   function grupoPC() { return J.unidades().filter(u => u.id[0] === 'c' && J.CHARS.includes(u.id.slice(2))); }
@@ -356,13 +441,14 @@ export function criaInimigos(J) {
   }
   const mesaCheia = () => J.tab().npcs.length >= 80;
   function cria(b, nc, x, y, ex) {                                           // põe um inimigo do bestiário numa casa já escolhida (sem publicar)
-    const t = J.tab(); if (!t || !b || mesaCheia()) return null; let k = 1, nm = ex && ex.nome; if (!nm && b.x.chefe && !t.npcs.some(n => n.nome === b.n.slice(0, 24))) nm = b.n;                                                                                       // chefe é um só: sem número
+    const t = J.tab(); if (!t || !b || mesaCheia()) return null; if (ex) { ex = Object.assign({}, ex); for (const q in ex) if (ex[q] === undefined) delete ex[q]; } let k = 1, nm = ex && ex.nome; if (!nm && b.x.chefe && !t.npcs.some(n => n.nome === b.n.slice(0, 24))) nm = b.n;                                                                                       // chefe é um só: sem número
     if (!nm) { const r = b.n.slice(0, 21); while (t.npcs.some(n => n.nome === `${r} ${k}`)) k++; nm = `${r} ${k}`; }
     const n = Object.assign(J.bNpc(b, nc, x, y), { id: J.rid(), s: J.scene.id, spr: 0, oc: 0, fig: 0 }, ex, { nome: nm.slice(0, 24), x: x + .5, y: y + .5 }), q = J.limpaNpcs([n])[0]; if (!q) return null;
     t.npcs.push(q); J.entra(q); return q;
   }
   function criaComTudo(b, nc, x, y, ex) {                                    // com o cão do rastreador e as marionetes do marionetista
     const n = cria(b, nc, x, y, ex); if (!n) return []; const out = [n], junto = (c, nc2, e2) => { const p = perto(c, x, y, 3); if (p) { const q = cria(c, nc2, p[0], p[1], Object.assign({}, ex, e2)); if (q) out.push(q); } };
+    if (b.x.vem) { if (!n.gr) n.gr = 'g' + J.rid(); junto(J.bPorId(b.x.vem), Math.max(2, nc - 1), { nome: undefined, vis: undefined, gr: n.gr }); }      // toda máquina chega com quem a opera
     if (b.x.cao) junto(J.bPorId('lobo'), Math.max(2, nc - 2), { nome: 'Cão de caça', vis: 'caogr1' }); for (let i = 0; i < (b.x.marionetes || 0); i++) junto(J.bPorId('marionete'), nc, { nome: undefined, vis: undefined }); return out;
   }
 
@@ -385,12 +471,14 @@ export function criaInimigos(J) {
     { id: 'nevoa', n: 'Ninjas na névoa', em: ['agua', 'neve'], f: 'cerco', l: [['suiton', 0], ['neves', 0], ['carmim', 0], ['neves', 0], ['suiton', 0]] },
     { id: 'tubarao', n: 'Tubarão', em: ['agua'], mar: 1, f: 'bote', l: [['tubarao', 1], ['tubarao', 0], ['tubarao', 0]] }, { id: 'enguias', n: 'Enguias', em: ['agua'], mar: 1, f: 'bote', l: [['enguia', -1], ['enguia', -1], ['enguia', 0], ['enguia', -1]] },
     { id: 'crocodilos', n: 'Crocodilos na margem', em: ['agua', 'fogo'], mar: 1, f: 'bote', l: [['crocodilo', 0], ['crocodilo', 0], ['crocodilo', 0]] }, { id: 'polvo', n: 'Polvo gigante', em: ['agua'], mar: 1, f: 'bote', l: [['polvo', 1], ['polvo', 0]] },
-    { id: 'samurais', n: 'Patrulha samurai', em: ['neve', 'dentro'], f: 'guarda', l: [['ashigaru', -1], ['samurai', 0], ['ashigaru', -1], ['arqueiro_s', 0], ['ashigaru', -1], ['guarda', 0], ['iaido', 0]] },
+    { id: 'samurais', n: 'Patrulha samurai', em: ['neve', 'dentro'], f: 'guarda', l: [['samurai', 0], ['ashigaru', -1], ['arqueiro_s', 0], ['cao_s', -1], ['ashigaru', -1], ['guarda', 0], ['iaido', 0]] },
+    { id: 'caca_sam', n: 'Caçada samurai', em: ['neve', 'fogo'], f: 'cerco', l: [['cao_s', -1], ['arqueiro_s', 0], ['falcao_s', -1], ['samurai', 0], ['cao_s', -1], ['arqueiro_s', 0], ['falcao_s', -1], ['samurai', 0]] },
+    { id: 'cerco_sam', n: 'Cerco samurai', em: ['neve', 'vento'], f: 'frente', l: [['balestra', 0], ['samurai', 0], ['arqueiro_s', 0], ['canhao', 0], ['guarda', 0], ['flechas', 0], ['samurai', 0], ['falcao_s', -1]] },
     { id: 'taijutsu', n: 'Lutadores', em: ['dentro', 'fogo'], f: 'frente', l: [['punhos', 0], ['chutes', 0], ['bebado', 0], ['lotus', 0], ['punhos', 0]] }, { id: 'ilusoes', n: 'Armadilha de ilusões', em: ['fogo', 'agua', 'dentro'], f: 'bote', l: [['ilusionista', 0], ['cacador', 0], ['flautista', 0], ['hipnotizador', 0]] }
   ];
   const daTabela = { lobo: 'lobos', bandido: 'bando', ronin: 'ronin', javali: 'javalis', escorpiao: 'escorpioes', saqueador: 'saqueadores', verme: 'verme', abutre: 'abutres', pirata: 'piratas', tubarao: 'tubarao', enguia: 'enguias', crocodilo: 'crocodilos' };
   const FORCA = { facil: ['Leve', .6], par: ['Parelha', 1], dificil: ['Difícil', 1.5] }, FORMAS = { frente: 'De frente', cerco: 'Cercando', bote: 'Emboscada', guarda: 'De guarda' };
-  const custo = (b, d) => b.x.chefe ? 3 : (b.x.marionetes ? 2.4 : 1) * (1 + d * .2);                                                                                                                          // a referência da paleta: um inimigo do mesmo NC por personagem; chefe vale três
+  const custo = (b, d) => b.x.chefe ? 3 : (b.x.marionetes ? 2.4 : b.x.maquina ? 1.8 : 1) * (1 + d * .2);                                                                                                                          // a referência da paleta: um inimigo do mesmo NC por personagem; chefe vale três
   function temAgua() { const P = grupoPC(), c = P[0] || { x: J.centro()[0], y: J.centro()[1] }, N = J.N; let q = 0; for (let a = -20; a <= 20; a += 2) for (let b = -20; b <= 20; b += 2) { const x = (c.x | 0) + a, y = (c.y | 0) + b; if (x >= 0 && y >= 0 && x < N && y < N && J.isWater(J.TM[x * N + y]) && ++q > 4) return true; } return false; }
   function combina() { const dentro = !J.aoAr() && !J.scene.reg, pais = J.neva() ? 'neve' : J.paisDe(), mar = temAgua(), L = ENCONTROS.filter(e => e.em.includes(dentro ? 'dentro' : pais) && (!e.mar || mar)); return L.length ? L : ENCONTROS.filter(e => e.em.includes('dentro')); }
   function monta(e, forca, nPC) {                                            // a lista de bichos: enche até o orçamento, pelo menos um
@@ -438,13 +526,13 @@ export function criaInimigos(J) {
       if (a.dr0 !== n.dr && !a.path.length) { a.dr0 = n.dr; if (n.dr != null) [a.dx, a.dy] = DIR8[n.dr] || DIR8[0]; } a.vg = false; if (luta || a.path.length || J.arrasta(n.id)) continue; const alerta = n.es === 'a';
       let p = null; if (!alerta && n.cp === 'v') p = vaga(n, t); else if (!alerta && n.cp === 'r' && n.rota && n.rota.length >= 2) p = patrulha(n, t);
       if (p) { if (hyp(p.x - a.x, p.y - a.y) > 3) { a.x = p.x; a.y = p.y; } else { const d = hyp(p.x - a.x, p.y - a.y), u = d > .4 ? .12 : 1; a.x += (p.x - a.x) * u; a.y += (p.y - a.y) * u; } a.mv = a.vg = p.mv; if (p.mv && hyp(p.dx, p.dy) > 1e-3) { a.dx = p.dx; a.dy = p.dy; } }
-      else if (!alerta && !n.fig && n.cp !== 'g' && n.b) { const h = semente(n.id), k = Math.floor((t + h % 97) / (4 + h % 4)); if (OLHA.get(n.id) !== k) { OLHA.set(n.id, k); const v = [0, 0, 0, 1, -1, 0, 2, -2][J.h32(h, k, 3) % 8]; [a.dx, a.dy] = DIR8[((n.dr || 0) + v + 8) % 8]; } } }
+      else if (!alerta && !n.fig && n.cp !== 'g' && n.b && !eMaquina(n)) { const h = semente(n.id), k = Math.floor((t + h % 97) / (4 + h % 4)); if (OLHA.get(n.id) !== k) { OLHA.set(n.id, k); const v = [0, 0, 0, 1, -1, 0, 2, -2][J.h32(h, k, 3) % 8]; [a.dx, a.dy] = DIR8[((n.dr || 0) + v + 8) % 8]; } } }
   }
   // percepção: quem chega perto de um inimigo, na linha de visão dele, rola Furtividade contra a Prontidão do grupo
   const ULTV = new Map(); let percebe = true; try { percebe = localStorage.getItem('mvila:percebe') !== '0'; } catch (e) {}
   function vigia() {
     if (!J.ehMestre() || J.oculto()) return; const c = J.cmbAt(); if (c && c.on && c.s === J.scene.id) return; const P = grupoPC(); if (!P.length) return; const G = new Map();
-    for (const n of J.npcs) { if (n.s !== J.scene.id || n.fig || n.es === 's') continue; const g = n.cp === 'g'; if (!g && (!percebe || !n.b)) continue; const p = J.posDe('n:' + n.id), a = J.anim.get(n.id) || { dx: 1, dy: 1 }, fr = g ? DIR8[n.dr || 0] : [a.dx, a.dy], fl = hyp(...fr) || 1; if (deFora(J.condsDe('n:' + n.id))) continue;
+    for (const n of J.npcs) { if (n.s !== J.scene.id || n.fig || n.es === 's' || eMaquina(n)) continue; const g = n.cp === 'g'; if (!g && (!percebe || !n.b)) continue; const p = J.posDe('n:' + n.id), a = J.anim.get(n.id) || { dx: 1, dy: 1 }, fr = g ? DIR8[n.dr || 0] : [a.dx, a.dy], fl = hyp(...fr) || 1; if (deFora(J.condsDe('n:' + n.id))) continue;
       for (const u of P) { const vx = u.x - p.x, vy = u.y - p.y, d = hyp(vx, vy); if (d > (g ? n.vr || 6 : 5) || d < .2) continue; const cs = (vx * fr[0] + vy * fr[1]) / (d * fl); if (g ? cs < Math.SQRT1_2 : cs < .2 && d > 2) continue; if (!ve(p.x, p.y, u.x, u.y) || J.camuflagem(u.id, 'n:' + n.id) >= 2 && d > 2) continue;
         const k = (n.gr || n.id) + ':' + u.id, v = G.get(k); if (!v || (n.pr || 4) > (v.n.pr || 4)) G.set(k, { n, u }); } }
     const agora = Date.now(); for (const [k, { n, u }] of G) { if (n.es === 'a' || agora - (ULTV.get(k) || 0) < 20000) continue; ULTV.set(k, agora); const [ta, tb] = J.furtivo(u.id, n), quem = J.nomeDe(u.id), oc = n.oc ? ' (oculto)' : '';
@@ -452,7 +540,7 @@ export function criaInimigos(J) {
   }
   function alerta(n, u) {
     const p = J.posDe('n:' + n.id); for (const q of J.npcs) { if (q.s !== n.s || q.fig || q.es === 's' || q !== n && !(mesmoBando(n, q) && hyp(q.x - n.x, q.y - n.y) < 12)) continue; const z = J.posDe('n:' + q.id); q.x = Math.round(z.x * 100) / 100; q.y = Math.round(z.y * 100) / 100; const a = J.anim.get(q.id); if (a) { a.gx = q.x; a.gy = q.y; }
-      q.es = 'a'; q.dr = dirDe(u.x - z.x, u.y - z.y); if (!q.oc) setTimeout(() => J.fala('n:' + q.id, '!'), q === n ? 0 : 450 + hyp(z.x - p.x, z.y - p.y) * 60); } J.publicar(true);
+      q.es = 'a'; q.dr = dirDe(u.x - z.x, u.y - z.y); if (!q.oc && !eMaquina(q)) setTimeout(() => J.fala('n:' + q.id, '!'), q === n ? 0 : 450 + hyp(z.x - p.x, z.y - p.y) * 60); } J.publicar(true);
   }
   function calma() { let k = 0; for (const n of J.npcs) if (n.es === 'a') { n.es = ''; k++; } if (k) J.publicar(true); }
   setInterval(vigia, 1000);
@@ -489,7 +577,7 @@ export function criaInimigos(J) {
   addEventListener('keydown', e => { if (e.key === 'Escape' && !pn.hidden && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName)) abre(false); });
 
   // ---------- para o resto da mesa ----------
-  return { joga, abre, auto, comporta, vira, cria, criaComTudo, perto, ajeita, colado, arsenal, meio, calma,
-    viagem(id, forma) { const e = ENCONTROS.find(q => q.id === daTabela[id]) || ENCONTROS[0], L = monta(e, 'par'); return { e, L, forma: forma || e.f, txt: `${e.n} (${resumo(L)})` }; }, poe, tiraUltimo, limpaMemoria() { VISTO.clear(); TEIMA.clear(); ESP.clear(); AREA.clear(); },
-    ENCONTROS, teste: { lugares, campo, ve, planeja, alvosDe, perfil, vaga, patrulha, monta, combina, turno, pisa, chance, meioB, vigia, querFugir, PERFIL } };
+  return { joga, abre, auto, levaCorte, comporta, vira, cria, criaComTudo, perto, ajeita, colado, arsenal, meio, calma,
+    viagem(id, forma) { const e = ENCONTROS.find(q => q.id === daTabela[id]) || ENCONTROS[0], L = monta(e, 'par'); return { e, L, forma: forma || e.f, txt: `${e.n} (${resumo(L)})` }; }, poe, tiraUltimo, limpaMemoria() { VISTO.clear(); TEIMA.clear(); ESP.clear(); AREA.clear(); MAN.clear(); OPEROU.clear(); LUTOU.clear(); CERCA.clear(); CORTOU.clear(); },
+    ENCONTROS, teste: { lugares, campo, ve, planeja, alvosDe, perfil, vaga, patrulha, monta, combina, turno, pisa, chance, meioB, vigia, querFugir, PERFIL, postos, miraMaquina, opera } };
 }
