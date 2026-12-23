@@ -6,7 +6,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], som = (a, b, k = 
 
 export class Modelo {
   constructor(T, px, max = 90000) {
-    this.max = max; this.n = 0; const g = this.geo = new T.BufferGeometry(); this.p = new Float32Array(max * 3); this.k = new Uint8Array(max * 4); this.ap = new T.BufferAttribute(this.p, 3); this.ak = new T.BufferAttribute(this.k, 4, true); this.ap.setUsage(T.DynamicDrawUsage); this.ak.setUsage(T.DynamicDrawUsage); g.setAttribute('position', this.ap); g.setAttribute('k', this.ak); g.setDrawRange(0, 0);
+    this.max = max; this.n = 0; this.F = null; const g = this.geo = new T.BufferGeometry(); this.p = new Float32Array(max * 3); this.k = new Uint8Array(max * 4); this.ap = new T.BufferAttribute(this.p, 3); this.ak = new T.BufferAttribute(this.k, 4, true); this.ap.setUsage(T.DynamicDrawUsage); this.ak.setUsage(T.DynamicDrawUsage); g.setAttribute('position', this.ap); g.setAttribute('k', this.ak); g.setDrawRange(0, 0);
     this.mat = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { px: { value: px }, luz: { value: 1 } }, vertexShader: 'attribute vec4 k; uniform float px; varying vec4 c; varying vec3 w; void main(){ c = k; w = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position * px, 1.); }',
       fragmentShader: `varying vec4 c; varying vec3 w; uniform float luz;
       float bay(vec2 p){ p = mod(floor(p / 3.), 4.); float a = mod(p.x + p.y, 2.), b = mod(floor(p.x / 2.) + floor(p.y / 2.), 2.); return (a * 8. + mod(p.y, 2.) * 4. + b * 2. + mod(floor(p.y / 2.), 2.) + .5) / 16.; }
@@ -18,7 +18,8 @@ export class Modelo {
   envia() { this.geo.setDrawRange(0, this.n); for (const [a, k] of [[this.ap, 3], [this.ak, 4]]) { a.clearUpdateRanges(); if (this.n) { a.addUpdateRange(0, this.n * k); a.needsUpdate = true; } } }
   // onde o modelo está: posição, direção para onde olha (ângulo no chão), inclinação do focinho, escala, altura do eixo da inclinação e pontilhado
   em(x = 0, y = 0, z = 0, gira = 0, rot = 0, esc = 1, cy = 0, pont = 1) { Object.assign(this, { x, y, z, esc, cy, a: Math.round(pont * 255), cg: cos(gira), sg: sin(gira), cr: cos(rot), sr: sin(rot) }); }
-  P([x, y, z]) { y -= this.cy; const X = (x * this.cr - y * this.sr) * this.esc, Y = (x * this.sr + y * this.cr + this.cy) * this.esc; z *= this.esc; return [this.x + X * this.cg - z * this.sg, this.y + Y, this.z + X * this.sg + z * this.cg]; }
+  // F: referencial móvel opcional (cabeça, queixo, mão), aplicado antes do resto
+  P(v) { if (this.F) v = this.F(v); let [x, y, z] = v; y -= this.cy; const X = (x * this.cr - y * this.sr) * this.esc, Y = (x * this.sr + y * this.cr + this.cy) * this.esc; z *= this.esc; return [this.x + X * this.cg - z * this.sg, this.y + Y, this.z + X * this.sg + z * this.cg]; }
   tri(a, b, c, cor) { if (!cor || this.n + 3 > this.max) return; const v = rgb(cor); for (const q of [a, b, c]) { const i = this.n++, j = i * 3, m = i * 4; this.p[j] = q[0]; this.p[j + 1] = q[1]; this.p[j + 2] = q[2]; this.k[m] = v[0]; this.k[m + 1] = v[1]; this.k[m + 2] = v[2]; this.k[m + 3] = this.a; } }
   // malha entre anéis de pontos; cor(i, j) por face
   aneis(A, cor) { const Q = A.map(r => r.map(p => this.P(p))), n = Q[0].length; for (let i = 0; i < Q.length - 1; i++) for (let j = 0; j < n; j++) { const k = (j + 1) % n, c = cor(i, j); this.tri(Q[i][j], Q[i][k], Q[i + 1][k], c); this.tri(Q[i][j], Q[i + 1][k], Q[i + 1][j], c); } }

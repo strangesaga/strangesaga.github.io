@@ -10,7 +10,7 @@ Object.assign(ATOS, {
   golem: [['ergue', .4, 3.9, .4]], piramide: [['ergue', .7, 1.7, .5]], prisao_areia: [['ergue', .8, 2.05, .3]], circo_laser: [['ergue', .6, 2.4, .35]], bijuudama: [['ergue', .3, 1.62, .3], ['empurra', 1.7, 2.7, .08]], emissario: [['ergue', 2.05, 3.7, .3]], vulcao: [['chao', .3, 1.25, .3], ['ergue', 1.4, 3.8, .15]],
   shinra_tensei: [['ergue', .7, 1.8, 0, 1]],
   // mão no chão
-  lanca: [['chao', .2, 1.4, .2]], restringente: [['chao', .12, 1, .12]], tremor: [['chao', .08, 1, .08]], descarga: [['chao', .2, 1.4, .2]], montaria: [['chao', .15, 1, .15]], prisao_cristal: [['chao', .14, 1.2, .14]], naraka: [['chao', .22, 1.1, .22]], jiraiken_aberta: [['chao', .55, 1.25, 0]], forca_vapor: [['chao', 1.3, 1.9, .3]],
+  lanca: [['chao', .2, 1.4, .2]], restringente: [['chao', .12, 1, .12]], tremor: [['chao', .08, 1, .08]], descarga: [['chao', .2, 1.4, .2]], montaria: [['chao', .15, 1, .15]], prisao_cristal: [['chao', .14, 1.2, .14]], naraka: [['chao', .22, 1.6, .22]], jiraiken_aberta: [['chao', .55, 1.25, 0]], forca_vapor: [['chao', 1.3, 1.9, .3]],
   // sopro
   sopro: [['sopra', .02, 1.25, .02]], venenoso: [['sopra', .02, 1.4, .02]], neblina: [['sopra', .1, 1.4, .1]], sopro_concentrado: [['sopra', .1, 1.5, .1]], neblina_acida: [['sopra', .1, 1.4, .1]], corrosao: [['sopra', .2, 1.3, .2]], disparo_chakra: [['sopra', .65, 1.3, .5]],
   // lâmina
