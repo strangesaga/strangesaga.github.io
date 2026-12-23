@@ -177,3 +177,9 @@ body.tatVez #acoes{bottom:var(--hM)!important}#tatBarra{bottom:66px}
 @media (min-width:761px){#tatBarra{width:min(690px,calc(100vw - 24px));max-width:none}#tatBarra .tbBts{flex-wrap:nowrap}#tatBarra .tbBts button{white-space:nowrap}}
 #tatBarra #tbAuto.on{background:rgba(233,196,106,.22);color:#f6dc97}
 @media (max-width:760px){#inPainel{right:12px;left:12px;width:auto;top:auto;bottom:84px;max-height:62vh}}
+
+/* submenu de ações aberto: por cima da barra do turno e sem apagar com a tela quieta */
+#acoes:has(#acMenu:not([hidden])){z-index:34;opacity:1!important}
+
+/* som, na gaveta */
+#somRow{display:flex;flex-direction:column;gap:6px}#somRow .svV{display:flex;align-items:center;gap:10px;font-size:13px}#somRow .svV input{flex:1;accent-color:var(--hO);min-height:30px}

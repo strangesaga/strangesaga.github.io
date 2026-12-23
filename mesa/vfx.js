@@ -37,7 +37,7 @@ export class Pincel {
     this.p = at('p', new Float32Array(max * 3), 3); this.d = at('d', new Float32Array(max * 4), 4); this.k = at('k', new Uint8Array(max * 4), 4, true);
     this.mat = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { fim: { value: 1 }, px: { value: px }, anc: { value: new T.Vector3() } },
       vertexShader: `attribute vec3 p; attribute vec4 d; attribute vec4 k; uniform float px; uniform vec3 anc; varying vec3 c;
-      void main(){ c = k.rgb; if (k.a > .5) { gl_Position = projectionMatrix * modelViewMatrix * vec4(p * px + vec3(d.x + position.x * d.z, 0., d.y + position.y * d.w) * px, 1.); return; }
+      void main(){ c = k.rgb; if (k.a > .5) { vec4 q = modelViewMatrix * vec4(p * px + vec3(d.x + position.x * d.z, 0., d.y + position.y * d.w) * px, 1.); q.z += px * 1.1; gl_Position = projectionMatrix * q; return; }      // deitado: puxado para a câmera, senão some debaixo do piso conforme o arredondamento
         vec3 v = (modelViewMatrix * vec4(p * px, 1.)).xyz, a = (modelViewMatrix * vec4(anc, 1.)).xyz; v.xy = floor((v.xy - a.xy) / px + .5) * px + a.xy;      // encaixa na mesma grade de pixels do boneco
         v.z += k.a * px * 14.; v.xy += (d.xy + position.xy * d.zw + (position.xy - .5) * .06) * px; gl_Position = projectionMatrix * vec4(v, 1.); }`,
       fragmentShader: 'varying vec3 c; uniform float fim; void main(){ gl_FragColor = vec4(c, fim); }' });      /* fim: na mesa, 0 marca o que brilha no escuro */
@@ -364,7 +364,7 @@ export const duracao = (j, el) => PREPARO + efeito(el, j).d + DESCANSO;
 export const ATOS = {};
 const QUADRO = { empurra: k => k < 0 ? 0 : k < .1 ? 1 : 2 + (Math.floor(k * 10) & 1), ergue: k => k < 0 ? 0 : k < .09 ? 1 : 2 + (Math.floor(k * 2.2) & 1), chao: k => k < 0 ? 0 : k < .14 ? 1 : 2, sopra: k => k < 0 ? 0 : 1 + Math.floor(k * 8) % 3, corta: k => k < 0 ? 0 : k < .05 ? 1 : k < .16 ? 2 : 3, arremessa: k => k < 0 ? 0 : k < .08 ? 1 : 2, parado: () => 0, gancho: k => k < 0 ? 0 : k < .06 ? 1 : k < .38 ? 2 : 3, cotovelo: k => k < 0 ? 0 : k < .1 ? 1 : 2, direto: k => k < 0 ? 0 : k < .1 ? 1 : 2, estocada: k => k < 0 ? 0 : k < .1 ? 1 : 2, guarda: k => Math.floor(Math.max(0, k) * 6) & 1, mina: k => k < 0 ? 0 : k < .08 ? 1 : k < .3 ? 2 : 3, calcanhar: k => k < -.17 ? 1 : k < 0 ? 2 : 3, agarra: k => k < -.7 ? 1 : k < 0 ? 2 : 3, cutelo: k => k < 0 ? 1 : k < .1 ? 2 : 3,
   medita: k => Math.floor(Math.max(0, k) / .8) & 1, cai: k => k < 0 ? 0 : k < .34 ? 1 : k < .48 ? 2 : 3 };
-const ato = (o, an, k) => { o.an = an; o.i = QUADRO[an](k); }, ANDANDO = new Set(['corre', 'anda', 'pulo', 'dano']);
+const ato = (o, an, k) => { o.an = an; o.i = QUADRO[an](k); }, ANDANDO = new Set(['corre', 'anda', 'pulo', 'dano', 'fera', 'fera_corre']);
 // arma na mão: segura, arma o golpe e corta em t0; devolve onde está o punho e o ângulo da lâmina
 const brande = (c, t0) => { const t = c.t, e = c.O.cab / 22, P = [[9, 15, 1.05], [-3, 19, 2.6], [13, 11.5, -.15], [10, 8, -.55]], v = t < t0 ? [P[0], P[1], entra(fase(t, t0 - .34, t0 - .08))] : t < t0 + .1 ? [P[1], P[2], fase(t, t0, t0 + .08)] : [P[2], P[3], fase(t, t0 + .1, t0 + .2)], q = v[0].map((a, i) => mix(a, v[1][i], v[2])); if (t > t0 - .34) ato(c.eu, 'corta', t - t0); else { c.eu.an = 'golpe'; c.eu.i = 1; } return [[c.O.x + q[0] * e, Math.round(q[1] * e), c.O.z + 1], q[2]]; };
 export function cena(g, el, j, s, cab = [22, 22, 22, 22]) {

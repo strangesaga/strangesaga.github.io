@@ -50,7 +50,7 @@ export function criaInimigos(J) {
   function perigos() {                                                       // casas que os inimigos sabem evitar: armadilhas armadas, fogo e áreas nocivas dos jogadores
     const s = new Map(), N = J.N, sc = J.scene.id, nomes = new Set(J.npcs.map(n => n.nome));
     for (const o of J.objs()) { if (o.s !== sc) continue; const c = J.objCat(o); if ((c === 'arm' || c === 'bomba') && o.ar === 1 || o.t === 'chamas') s.set(o.x * N + o.y, 30); }
-    for (const z of J.zonas()) { if (z.s !== sc || !z.g || z.g.k === 'alvo' || nomes.has(z.n) || !['nuvem', 'restringente', 'venenoso', 'neblina_acida', 'corrosao', 'desastre', 'nuvem_tempestuosa', 'inflamavel'].includes(z.ef)) continue;
+    for (const z of J.zonas()) { if (z.s !== sc || !z.g || z.g.k === 'alvo' || (nomes.has(z.n) ? z.ef !== 'bakudan' : z.ef === 'bakudan') || !['bakudan', 'chakra_souin', 'nuvem', 'restringente', 'venenoso', 'neblina_acida', 'corrosao', 'desastre', 'nuvem_tempestuosa', 'inflamavel'].includes(z.ef)) continue;
       const c = z.g.k === 'disco' ? z.g.c : z.g.p[0], r = z.g.k === 'disco' ? z.g.r : 14;
       for (let x = Math.max(0, c[0] - r | 0); x <= Math.min(N - 1, c[0] + r); x++) for (let y = Math.max(0, c[1] - r | 0); y <= Math.min(N - 1, c[1] + r); y++) if (J.naForma(z.g, x + .5, y + .5, 0)) s.set(x * N + y, 12); }
     return s;
@@ -113,7 +113,7 @@ export function criaInimigos(J) {
   function chance(at, alvo, o, extra) {
     const st = J.statsDe(at), bonus = (o.cc ? st.cc : st.cd) + J.condPen(at, o.cc ? 'cc' : 'cd').v; let p = 0, g = 0; const soma = f => { for (let n = 2; n <= 16; n++) { const q = P2[n] * (n >= 15 ? 1 : n <= 3 ? 0 : f(n + bonus)); p += q; g += q * grau(n); } return { p, g }; };
     if (alvo[0] === 'k') { const d = 9 + (J.statsDe(alvo).esq || 0); return soma(t => t >= d ? 1 : 0); }
-    const did = J.montariaDe(alvo) || alvo; let tipo = J.defesaEscolhida(did); if (tipo === 'blo' && (o.area || o.pj || !J.armado(did))) tipo = 'esq';
+    const did = J.montariaDe(alvo) || alvo; let tipo = J.defesaEscolhida(did); if (tipo === 'kaw' || tipo === 'blo' && (o.area || o.pj || !J.armado(did))) tipo = 'esq';
     const df = J.defesaDe(did, { cc: !!o.cc, area: !!o.area, dist: !o.cc && !o.area, voa: J.vooDe(at) }); if (df.auto) return { p: 1, g: 1.8 };
     if (tipo === 'esq') { const d = (Number.isFinite(df.v) ? df.v : 9) + (extra || 0); return soma(t => t >= d ? 1 : 0); }
     const sa = J.statsDe(did), b = (tipo === 'ant' ? sa.lm : sa.cc) + J.condPen(did, 'def', { cc: !!o.cc, area: !!o.area }).v + (extra || 0);
@@ -141,6 +141,7 @@ export function criaInimigos(J) {
     const mx = k => Math.max(1, ...L.map(z => z[k])); let g = 0;
     if (pf.alvo === 'fraco') g += 4 * (1 - u.forca / mx('forca')); else if (pf.alvo === 'forte') g += 4 * u.forca / mx('forca'); else if (pf.alvo === 'isolado') g += Math.min(4, u.soz * .8);
     else if (pf.alvo === 'ferido') g += 5 * (1 - u.f); else if (pf.alvo === 'caido') g += u.C.ef.has('caido') ? 5 : 0; else if (pf.alvo === 'preso') g += u.C.flag('semMov') ? 5 : 0; else if (pf.alvo === 'selos') g += 4 * u.selos / mx('selos');
+    if (u.C.ef.has('fascinado') || u.C.ef.has('sonolento')) g -= duro ? 3 : 6;      // bater nele quebra a ilusão que o segura
     if (pf.falcao && J.npcs.some(q => q.b === 'falcao_s' && q.s === n.s && TEIMA.get(q.id) === u.id && !deFora(J.condsDe('n:' + q.id)))) g += 4;      // o falcão mostra em quem atirar
     if (TEIMA.get(n.id) === u.id) g += pf.teima ? 6 : 1; if (u.f < .3) g += duro ? 1.5 : -1;
     { let q = 0; const m = duro || n.b === 'lobo' ? 2 : 1; for (const [k, v] of TEIMA) if (v === u.id && k !== n.id) q++; if (q > m) g -= (q - m) * (duro ? .5 : 1.4); }  /* muita gente em cima do mesmo: procura outro */ if (u.id[0] === 'p') g -= 2; return g;
@@ -282,10 +283,39 @@ export function criaInimigos(J) {
       if (v && (grave || n.ca >= 5)) { const z = J.posDe('n:' + q.id); T.push({ q, z, v: v - hyp(z.x - p.x, z.y - p.y) * .12 }); } }
     for (const { q, z } of T.sort((a, b) => b.v - a.v).slice(0, 3)) { if (q !== n && !await encosta(id, n, z, 0, L, 1)) { if (J.tatGasto(id).mv) break; continue; } vira(id, z.x, z.y); J.publicar(true); J.foca(id, false, z); J.medica(id, 'n:' + q.id); await J.espera(2600); return true; } return false;
   }
-  async function fascinar(id, n, L) {                                        // ilusionista e hipnotizador: Fascinar, uma rodada sim, outra não
-    const b = bicho(n); if (!b || !b.apt.includes('Fascinar') || n.ca < 4 || J.tatGasto(id).pa || J.condsDe(id).flag('semAtq') || J.cmb.r - (ESP.has(n.id) ? ESP.get(n.id) : -9) < 2) return false;
-    for (const u of L.filter(u => u.id[0] === 'c' && !u.C.ef.has('fascinado') && !u.C.flag('semAcao')).sort((a, b2) => b2.selos + b2.forca - a.selos - a.forca)) { if (!await encosta(id, n, u, 5, L)) continue; ESP.set(n.id, J.cmb.r); vira(id, u.x, u.y); J.publicar(true); J.foca(id, false, u); J.fascina(id, u.id); await J.espera(3000); return true; } return false;
+  // ---------- os poderes de nome próprio ----------
+  // Ilusões (Magen e Fascinar): escolhe pelo que rende — a chance de o alvo falhar em Inteligência vezes o quanto aquilo atrapalha —, sem repetir a mesma
+  // no mesmo alvo (a regra não deixa). Uma rodada sim, outra não; sem dó, toda rodada.
+  const RENDE = { extase: 5, amedrontar: 3.5, confundir: 5, segurar: 4.5, adormecer: 5.5, anular_sentido: 4, desequilibrar: 3.5, petrificar: 5.5, adoecer: 4, atordoar: 4.5, paralisar: 8 };
+  async function ilude(id, n, L) {
+    const R = J.REG, b = bicho(n), st = J.statsDe(id), nv = (n.pod || {}).magen || 0, fas = !!(b && b.apt.includes('Fascinar')), C = []; if (!R || !nv && !fas || J.tatGasto(id).pa || J.condsDe(id).flag('semAtq') || J.cmb.r - (ESP.has(n.id) ? ESP.get(n.id) : -9) < (duro ? 1 : 2)) return false;
+    for (const u of L) { if (u.id[0] !== 'c' || u.C.flag('semAcao') || R.ilusaoDe(u.id)) continue; const I = R.atrib(u.id, 'int'), opt = nv ? Object.keys(RENDE).filter(ef => J.EFE[ef].nv <= nv).map(ef => ['magen', ef, nv, RENDE[ef]]) : []; if (fas) opt.push(['apt', 'fascinar', 1, 5]);
+      for (const [el, ef, k, v] of opt) { const p = J.tqCalc(el, ef, k, st, { alvos: [u.id], quem: id }); if (p.custo > n.ca - 1 || R.caiu(u.id, ef)) continue; let f = 0; for (let q = 2; q <= 16; q++) f += P2[q] * (q >= 15 ? 0 : q <= 3 || q + I < p.dif ? 1 : 0); if (f >= .3) C.push({ u, el, ef, nv: k, alc: p.alc, v: v * f - p.custo * .25 + .3 * gosto(n, perfil(n), u, L) + Math.random() }); } }
+    for (const c of C.sort((x, y) => y.v - x.v).slice(0, 5)) { if (c.v < 1.5) break; if (!await encosta(id, n, c.u, c.alc, L)) { if (J.tatGasto(id).mv) break; continue; } ESP.set(n.id, J.cmb.r); vira(id, c.u.x, c.u.y); J.publicar(true); J.foca(id, false, c.u); if (await J.tecnica(id, c.el, c.ef, c.nv, c.u.id)) { await J.espera(3000); return true; } } return false;
   }
+  // O selador cola a tarja-bomba no caminho, recua e espera alguém pisar: aí detona
+  async function sela(id, n, L) {
+    const R = J.REG, nv = (n.pod || {}).fuuin || 0, p = J.posDe(id), g = J.tatGasto(id); if (!R || nv < 4 || g.pa || J.condsDe(id).flag('semAtq')) return false;
+    const Z = J.zonas().filter(z => z.ef === 'bakudan' && z.n === n.nome && z.s === n.s && z.g.k === 'disco'), pega = (z, u) => hyp(u.x - z.g.c[0], u.y - z.g.c[1]) <= z.g.r + .3;
+    for (const z of Z) if (L.some(u => pega(z, u)) && n.ca >= Math.ceil(nv / 2) && !J.unidades().some(u => u.id[0] === 'n' && !deFora(J.condsDe(u.id)) && pega(z, u))) { if (!n.oc) J.fala(id, 'Selo: romper!'); await J.espera(600); R.pedido(id, 'deto:' + z.id); await J.espera(3400); return true; }
+    if (Z.length || n.ca < nv + 2 || J.cmb.r - (ESP.has(n.id) ? ESP.get(n.id) : -9) < 3) return false; const u = L.slice().sort((a, b) => hyp(a.x - p.x, a.y - p.y) - hyp(b.x - p.x, b.y - p.y))[0], l = u ? hyp(u.x - p.x, u.y - p.y) : 0; if (!u || l * M > 18 || l * M < 3) return false;
+    const pt = [p.x + (u.x - p.x) / l * .9, p.y + (u.y - p.y) / l * .9]; ESP.set(n.id, J.cmb.r); vira(id, u.x, u.y); J.publicar(true); J.foca(id, false, u); if (!await J.tecnica(id, 'fuuin', 'bakudan', nv, u.id, pt)) return false; J.aviso(`${n.nome} cola uma tarja no chão e recua`, id); await J.espera(1900);
+    if (!J.tatGasto(id).mv && !J.condMov(id).msg) { const N = J.N, m = campo(p.x | 0, p.y | 0, { meio: meio(n), max: J.condDesl(id, J.desloc(id)), ocup: ocupadas(id), perigo: perigos() }); let b = null; for (const [k, d] of m.dist) { const x = ((k / N) | 0) + .5, y = k % N + .5, v = 2 * Math.min(hyp(x - pt[0], y - pt[1]), nv / 2 + 2.5) + Math.min(7, ...L.map(q => hyp(q.x - x, q.y - y))) - d * .05; if (!b || v > b[1]) b = [k, v]; } if (b && b[0] !== m.k0) await J.anda(id, J.caminhoAte(m, b[0])); vira(id, u.x, u.y); J.publicar(true); } return true;
+  }
+  // Estilo da Lótus: ferido, abre os portões do corpo; com eles abertos, levanta o alvo e derruba girando
+  const ABRIU = new Set();
+  async function lotus(id, n, L) {
+    const b = bicho(n), k = lim(Math.floor((n.nc || 6) / 2) - 1, 1, 5), C = J.condsDe(id); if (!J.REG || !b || !b.apt.includes('Estilo da Lótus') || !n.vit) return false;
+    if (!C.ef.has('portoes')) { if (n.va > n.vit * .6 || n.va < 8 || ABRIU.has(n.id) || J.tatGasto(id).pc) return false; ABRIU.add(n.id); if (!n.oc) J.fala(id, 'Portões, abram!'); if (await J.tecnica(id, 'hachimon', 'portoes', k, id)) await J.espera(2600); }
+    if (J.tatGasto(id).pa || C.flag('semAtq') || J.cmb.r - (ESP.has(n.id) ? ESP.get(n.id) : -9) < 2) return false; const ef = k >= 3 ? 'ura_renge' : 'omote_renge', alc = J.tqCalc('hachimon', ef, k, J.statsDe(id), { quem: id }).alc;
+    for (const u of L.filter(u => u.id[0] !== 'k' && !J.vooDe(u.id)).sort((x, y) => gosto(n, perfil(n), y, L) - gosto(n, perfil(n), x, L)).slice(0, 3)) { if (!await encosta(id, n, u, alc)) { if (J.tatGasto(id).mv) break; continue; } ESP.set(n.id, J.cmb.r); TEIMA.set(n.id, u.id); vira(id, u.x, u.y); J.publicar(true); J.foca(id, false, u); if (await J.tecnica(id, 'hachimon', ef, k, u.id)) { await J.espera(4400); return true; } } return false;
+  }
+  // Ninja que já levou um golpe guarda um Kawarimi para o próximo (uma vez por cena)
+  const DEFESA = new Map();
+  function prepara(id, n) {
+    const b = bicho(n), R = J.REG; if (!R || !b || !['nin', 'tai', 'gen', 'apo'].includes(b.fam) || n.def === 'kaw' || R.KAWA.has(id) || !n.vit || n.va >= n.vit * .85 || n.ca < 2 || (n.nc || 1) < 5 || Math.random() > (duro ? .8 : .45)) return; DEFESA.set(n.id, n.def || 'esq'); n.def = 'kaw'; J.publicar(true);
+  }
+
   function vira(id, x, y) { const n = J.npcPorId(id), p = J.posDe(id); if (!n || !p) return; const dx = x - p.x, dy = y - p.y; if (hyp(dx, dy) < .1) return; n.dr = dirDe(dx, dy); J.olha(n.id, dx, dy); }
 
   // ---------- o primeiro corte ----------
@@ -376,7 +406,7 @@ export function criaInimigos(J) {
     if (n.es) { n.es = ''; }
     if (SERVE.has(n.b) && await serve(id, n, L)) return;
     if (pf.cura && await cuida(id, n, L)) return;
-    if (await fascinar(id, n, L)) return;
+    prepara(id, n); if (await ilude(id, n, L)) return; if (await sela(id, n, L)) return; if (await lotus(id, n, L)) return;
     if (!L.length) { if (pf.cura && await cuida(id, n, L)) return; await procura(id, n); return; }
     if (pf.fase && !n.f2 && n.vit && n.va <= n.vit / 2) await fase(id, n, pf, L);
     if ((pf.cava || pf.fase === 'cava' && n.f2) && !J.condMov(id).msg && !J.tatGasto(id).mv) { const p = J.posDe(id), longe = !L.some(u => colado(p.x, p.y, u.x, u.y)); if ((longe || n.f2) && J.cmb.r - (ESP.get(n.id) || -9) >= (longe && !n.f2 ? 1 : 2) && await mergulha(id, n, L, n.f2 || pf.fase === 'cauda')) { ESP.set(n.id, J.cmb.r); return; } }
@@ -577,7 +607,7 @@ export function criaInimigos(J) {
   addEventListener('keydown', e => { if (e.key === 'Escape' && !pn.hidden && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName)) abre(false); });
 
   // ---------- para o resto da mesa ----------
-  return { joga, abre, auto, levaCorte, comporta, vira, cria, criaComTudo, perto, ajeita, colado, arsenal, meio, calma,
-    viagem(id, forma) { const e = ENCONTROS.find(q => q.id === daTabela[id]) || ENCONTROS[0], L = monta(e, 'par'); return { e, L, forma: forma || e.f, txt: `${e.n} (${resumo(L)})` }; }, poe, tiraUltimo, limpaMemoria() { VISTO.clear(); TEIMA.clear(); ESP.clear(); AREA.clear(); MAN.clear(); OPEROU.clear(); LUTOU.clear(); CERCA.clear(); CORTOU.clear(); },
+  return { defesaDeAntes: id => DEFESA.get(id), joga, abre, auto, levaCorte, comporta, vira, cria, criaComTudo, perto, ajeita, colado, arsenal, meio, calma,
+    viagem(id, forma) { const e = ENCONTROS.find(q => q.id === daTabela[id]) || ENCONTROS[0], L = monta(e, 'par'); return { e, L, forma: forma || e.f, txt: `${e.n} (${resumo(L)})` }; }, poe, tiraUltimo, limpaMemoria() { VISTO.clear(); ABRIU.clear(); DEFESA.clear(); TEIMA.clear(); ESP.clear(); AREA.clear(); MAN.clear(); OPEROU.clear(); LUTOU.clear(); CERCA.clear(); CORTOU.clear(); },
     ENCONTROS, teste: { lugares, campo, ve, planeja, alvosDe, perfil, vaga, patrulha, monta, combina, turno, pisa, chance, meioB, vigia, querFugir, PERFIL, postos, miraMaquina, opera } };
 }

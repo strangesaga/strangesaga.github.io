@@ -49,6 +49,7 @@
   corpo.append(
     sec('Personagem', el('div', { class: 'hGrade' }, bot($('persBtn'), 0, 'F'), bot($('livroBtn'), 0, 'L'), bot($('diBtn'), 'M5 3h10v14H5zM8 7h4M8 10h4'), bot($('msBtn'), 'M4 4h12v9H4zM10 13v4M7 7h6'), bot($('ljBtn'), 'M4 8l1-4h10l1 4M4 8h12v8H4zM8 16v-4h4v4'))),
     sec('Mapas', el('div', { class: 'hGrade' }, bot($('aldBtn'), 'M3 9l7-5 7 5M5 8v8h10V8M9 16v-4h2v4'), bot($('mdBtn'), G.mapa), bot($('exBtn'), 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12.800 7.200l-1.800 3.800-3.800 1.800 1.800-3.800z'), bot(bMapa, 'M3 4h14v12H3zM11 10h6v6', 'M'))), mestre,
+    sec('Som', $('somRow')),
     sec('Tela', cam, el('label', { class: 'chk' }, auto, el('span', {}, 'Recuar os controles quando parados')), el('div', { class: 'hGrade', style: 'margin-top:10px' }, bot(el('button', { type: 'button', on: () => { gaveta(false); limpa(true); } }, 'Esconder tudo'), 0, 'H'), $('menuBtn')), el('details', { class: 'hGr', style: 'margin-top:8px' }, el('summary', {}, 'Teclas e cliques'), el('div', {}, teclas))));
   for (const n of usados) if (n.parentNode === tl) n.remove();
   tl.append(el('header', { id: 'hGt' }, el('h2', {}, 'Ferramentas'), el('button', { type: 'button', class: 'hBt', 'aria-label': 'Fechar', on: () => gaveta(false) }, ic(G.fecha))), corpo, pe);

@@ -1,6 +1,8 @@
 // Kuchiyose: cada animal chega na fumaça, faz o seu golpe e vai embora. Os desenhos estão em animais.js.
 import './exclusivos.js';
 import './atos.js';
+import './poderes.js';
+import './clas.js';
 import { MATERIA, JUTSU, h, ru, cl, fase, sai, entra, mix, TAU, dit, fumo, massa, grao, espirra, onda, clarao, respingo as respingoBase, estouro, corte as corteBase, feixe, argola, aura, K, mao, alvo, reta, corre, nevoa, kunai, fere, baforada, ato, PECONHA, NUVEM, FOLHAS } from './vfx.js';
 import { rede, redeChao, fio, poca, arcoS, libera, GRUPO } from './hijutsus.js';
 import { cobra } from './gigantes.js';

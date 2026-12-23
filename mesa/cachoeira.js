@@ -129,6 +129,7 @@ export function criaCachoeiras(T, S, D, { LADO, NIVEL, claroU }) {
       for (const q of Q) { const [x, y] = D.prj(q.c.cx, q.c.cy), yt = y - q.c.h * 8, yb = y - q.c.l * 8, r = q.meio; q.G.visible = !(x + r < vl || x - r > vl + W || yb + r * .5 + 120 < vt || yt - r * .5 - 60 > vt + H); if (!q.G.visible) continue; q.G.position.set(q.c.cx * LADO - o.G[0], 0, q.c.cy * LADO - o.G[1]);
         const fr = q.c.n[0] * o.dir.t[0] + q.c.n[1] * o.dir.t[1]; arcoU.value = o.sol * cl((fr - .55) * 3); q.arc.visible = arcoU.value > .05; q.got.visible = !o.calmo; q.nev.geometry.instanceCount = o.leve ? q.nev.geometry.getAttribute('b').count >> 1 : q.nev.geometry.getAttribute('b').count; } },
     perto(x, y) { this.lugar(); return Q.some(q => Math.hypot(q.c.cx - x, q.c.cy - y) < q.c.comp / 2 + 14); },
+    longe(x, y) { this.lugar(); let d = 99; for (const q of Q) d = Math.min(d, Math.max(0, Math.hypot(q.c.cx - x, q.c.cy - y) - q.c.comp / 2)); return d; },      // casas até a cachoeira mais perto
     get lista() { return Q; }
   };
 }
