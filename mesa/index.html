@@ -515,6 +515,7 @@ body.fichaAberta #combate,body.fichaAberta #tecnicas,body.fichaAberta #dados,bod
 .lvCab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;width:100%;text-align:left;background:none;border:0;padding:9px 4px;cursor:pointer;color:var(--sumi);font:inherit}
 .lvCab:hover{background:rgba(255,255,255,.35)}.lvCab b{font:600 15.5px/1.25 var(--mincho)}
 .lvMeta{font:500 12.5px system-ui;color:#6b6070}
+.lvFoto{flex:none;display:block}.lvCab.lvPr{flex-wrap:nowrap;align-items:center;gap:12px;padding:4px}.lvPrTx{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}.lvPrG{display:flex;gap:18px;align-items:center;margin-top:8px}.lvPrG .lvPrato{margin-top:0}.lvEfLin .lvFoto{align-self:flex-start}#ficha .refE .lvFoto{float:left;margin:0 7px 2px 0}@media (max-width:520px){.lvPrG{gap:10px}.lvPrG .lvFoto{width:128px!important;height:96px!important}}
 .lvTag{font:600 11px system-ui;color:var(--ai);border:1px solid rgba(51,65,114,.35);border-radius:10px;padding:1px 7px}.lvTag.ok{color:#2f6b3a;border-color:rgba(47,107,58,.4)}
 .lvDet{padding:0 6px 12px;max-width:72ch;font:500 14.5px/1.5 system-ui}.lvDet p{margin:5px 0}
 .lvPre,.lvNota{font:500 13px/1.45 system-ui;color:#4f4552}.lvNota{margin:10px 0;max-width:80ch}
@@ -534,6 +535,7 @@ body.fichaAberta #combate,body.fichaAberta #tecnicas,body.fichaAberta #dados,bod
 .lvEtapa.off{opacity:.65}.lvEtapa .lvBon{color:#5a4f5c;font-size:12px}.lvEtapa small{color:#6b6070}.lvEtapa input.mini{width:100%;box-sizing:border-box}
 .lvVal{font:600 14px system-ui;font-variant-numeric:tabular-nums}
 .lvGrade{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 12px;margin:10px 0}
+.qs1,.qs2,.qs3{font-style:normal;font-size:12px;color:#8fd49a}.qs2{color:#f0c46a}.qs3{color:#c9a6f0}
 .lvCp{display:flex;flex-direction:column;gap:3px;font:600 12px system-ui;color:#5a4f5c}.lvCp textarea{width:100%;box-sizing:border-box}
 .lvRes h3{display:flex;align-items:baseline;gap:8px}
 .lvQual{font:700 18px var(--mincho);padding:1px 9px;border-radius:4px}.lvQual.q0{background:#a82c24;color:#fff}.lvQual.q1{background:#8a7a5a;color:#fff}.lvQual.q2{background:#4f6f4a;color:#fff}.lvQual.q3{background:#2f6b3a;color:#fff}.lvQual.q4{background:#b88a1e;color:#fff}
@@ -1459,6 +1461,7 @@ function h32(x, y, s) { let h = (Math.imul(x, 374761393) + Math.imul(y, 66826526
 function rnd(a, b, c) { return h32(a, b, c) / 4294967296; }
 const pgVazia = () => { const k = document.createElement('canvas'); k.width = k.height = 1; return k; };   // página de um país que ainda não chegou: desenha nada
 const pages = await Promise.all(P.atlas.map(s => s ? loadImg('data:image/png;base64,' + s) : pgVazia()));
+const DP = await import('./despensa.js'), DUM = await import('./despensaui.js'), CNM = await import('./concurso.js'), { inventa, jeitosDe } = await import('./invento.js');                                      // ingredientes, validade e o que cada receita pede
 const NOVAS = await import('./regras.js');                                     // poderes novos: tabelas e o que o mestre resolve sozinho
 var SOM = null;                                                             // som.js, ligado no fim da página
 var REG = null;                                                             // ligado no fim da página (criaRegras)
@@ -2199,7 +2202,7 @@ function blitNeg(ctx, e, frame, dx, dy, flip, alpha) {
 let tReal = performance.now(), frameN = 0, lastZoneLabel = '', perfAcc = 0;
 let AMB = P.amb;
 function draw() {
-  const now = performance.now(); if (CFG.leve && now - tReal < 31) { requestAnimationFrame(draw); return; }        // gráficos leves: no máximo 30 quadros por segundo
+  const now = performance.now(); if (now - tReal < (document.body.classList.contains('naBancada') ? 240 : CFG.leve ? 31 : 0)) { requestAnimationFrame(draw); return; }        // gráficos leves: no máximo 30 quadros por segundo; com a cozinha aberta por cima, só o bastante para o mundo não parar
   const dt = Math.min(0.1, (now - tReal) / 1000); tReal = now; frameN++; dtLast = dt;
   if (TIT && TIT.on) tituloPasso(dt);
   if (cenaPronto) { npcComporta(now); cenaPasso(); }
@@ -2731,7 +2734,7 @@ function say(t) { const el = $('aviso'); el.textContent = t; el.style.opacity = 
 function cleanTokens(o) { const out = {}; if (o && typeof o === 'object') for (const c of CHARS) { const t = o[c]; if (t && okXY(+t.x, +t.y)) out[c] = { s: okScene(t.s) ? t.s : 'vila', x: r2(+t.x), y: r2(+t.y) }; } return out; }
 function rebuildPeers() { peers = Array.from(peerMap.values()).filter(e => e.presence && e.presence.c); }
 function gmState(pub) { const P = pub ? estadoPublico(table) : table; return Object.assign(pub ? {} : { pers: table.pers, persHist: table.persHist, spr: table.spr || {} }, { v: 1, rev: table.rev, gmCid: mesa.cid, clock: { wm: r2(((worldMin() % DAYMIN) + DAYMIN) % DAYMIN), at: Date.now(), speed }, tokens: table.tokens, gen: table.gen || [], genCena: table.genCena || 'genjutsu',
-  cmb: P.cmb || null, npcs: P.npcs || [], ficha: table.ficha || {}, zonas: P.zonas || [], nevoa: table.nevoa || [], cond: P.cond || {}, ref: table.ref || {}, contas: table.contas || {}, trav: table.trav || [], obj: pub ? objPublicos(table.obj) : (table.obj || []), dgs: table.dgs || {}, clima: table.clima || {}, lojas: table.lojas || null, viagem: table.viagem || null, missoes: table.missoes || [], ek: ecdh ? ecdh.pub : undefined }, pub ? {} : { gk: table.gk || null, salvas: table.salvas || [], encontros: table.encontros || [], notas: table.notas || [] }); }
+  cmb: P.cmb || null, npcs: P.npcs || [], ficha: table.ficha || {}, zonas: P.zonas || [], nevoa: table.nevoa || [], cond: P.cond || {}, ref: table.ref || {}, coz: table.coz || null, contas: table.contas || {}, trav: table.trav || [], obj: pub ? objPublicos(table.obj) : (table.obj || []), dgs: table.dgs || {}, clima: table.clima || {}, lojas: table.lojas || null, viagem: table.viagem || null, missoes: table.missoes || [], ek: ecdh ? ecdh.pub : undefined }, pub ? {} : { gk: table.gk || null, salvas: table.salvas || [], encontros: table.encontros || [], notas: table.notas || [] }); }
 function saveTable() { try { localStorage.setItem('mvila:mesa:' + mesa.room, JSON.stringify(gmState())); } catch (e) {} }
 function gmPublish() { if (!mesa || !mesa.isGM) return; table.rev++; tableSentAt = Date.now(); tableDirty = false; saveTable(); mesa.sendState(gmState(true)).catch(() => {}); }
 function gmTrack(c, st) { if (st && ehGen(st.s)) return; combateTrack(c, st); if (cenaPronto) cenaTrilha(c, st); const end = st.path && st.path.length ? st.path[st.path.length - 1] : [st.x, st.y]; if (!okXY(end[0], end[1])) return;
@@ -2765,7 +2768,7 @@ async function startMesa() {
       ultimoEstado = st; contasVer = limpaContas(st.contas); travVer = limpaTrav(st.trav); estadoChegou = true; if (TIT) tituloEstado();
       tokens = cleanTokens(st.tokens); applyClock(st.clock, true); genPresos = cleanGen(st.gen); genCena = okGen(st.genCena); aplicarGenjutsu();
       { const ek = Mesa.okPub(st.ek) ? st.ek : null; if (ek !== gmEk) { gmEk = ek; if (dadosPronto) dadosQuem(); } }
-      cmb = limpaCmb(st.cmb); npcs = limpaNpcs(st.npcs).filter(n => !n.oc); ficha = limpaFicha(st.ficha); zonas = limpaZonas(st.zonas); nevoa = limpaNevoa(st.nevoa); conds = limpaCond(st.cond); refsVer = limpaRef(st.ref); obj = limpaObjs(st.obj); dgsVer = limpaDgs(st.dgs); climaVer = limpaClima(st.clima); if (lojasPronto) lojasVer = limpaLojas(st.lojas); if (viagemPronto) { viagemVer = limpaViagem(st.viagem); if (viagemVer) preCarrega(viagemVer.para); } if (extrasPronto) missoesVer = limpaMissoes(st.missoes); aplicarCombate(); if (dgPronto) dgUI(); if (livroPronto) refMudou();
+      cmb = limpaCmb(st.cmb); npcs = limpaNpcs(st.npcs).filter(n => !n.oc); ficha = limpaFicha(st.ficha); zonas = limpaZonas(st.zonas); nevoa = limpaNevoa(st.nevoa); conds = limpaCond(st.cond); refsVer = limpaRef(st.ref); cozVer = limpaCoz(st.coz); cozVerWm = worldMin(); if (livroPronto) CONC.mudou(); obj = limpaObjs(st.obj); dgsVer = limpaDgs(st.dgs); climaVer = limpaClima(st.clima); if (lojasPronto) lojasVer = limpaLojas(st.lojas); if (viagemPronto) { viagemVer = limpaViagem(st.viagem); if (viagemVer) preCarrega(viagemVer.para); } if (extrasPronto) missoesVer = limpaMissoes(st.missoes); aplicarCombate(); if (dgPronto) dgUI(); if (livroPronto) refMudou();
     },
     onRoll(msg) { receberRolagem(msg); },
     onGk(gk) { gkVer = gk; if (mesa.isGM && table && !table.gk) { table.gk = gk; saveTable(); } if (TIT) tituloEstado(); },
@@ -2788,7 +2791,7 @@ async function startMesa() {
 function mestreRecupera(st) {
   table.rev = +st.rev; table.tokens = tokens = cleanTokens(st.tokens); table.gen = genPresos = cleanGen(st.gen); table.genCena = genCena = okGen(st.genCena); applyClock(st.clock, false);
   const meus = (table.npcs || []).filter(n => n.oc), srv = limpaNpcs(st.npcs).map(n => Object.assign(n, { oc: 0 }));          // o servidor não guarda os ocultos: os deste navegador continuam
-  table.cmb = limpaCmb(st.cmb); table.npcs = srv.concat(meus.filter(n => !srv.some(q => q.id === n.id))); table.ficha = limpaFicha(st.ficha); table.zonas = limpaZonas(st.zonas); table.nevoa = limpaNevoa(st.nevoa); table.ref = limpaRef(st.ref); table.cond = Object.assign(limpaCond(st.cond), Object.fromEntries(Object.entries(table.cond || {}).filter(([id]) => meus.some(n => 'n:' + n.id === id))));
+  table.cmb = limpaCmb(st.cmb); table.npcs = srv.concat(meus.filter(n => !srv.some(q => q.id === n.id))); table.ficha = limpaFicha(st.ficha); table.zonas = limpaZonas(st.zonas); table.nevoa = limpaNevoa(st.nevoa); table.ref = limpaRef(st.ref); table.coz = limpaCoz(st.coz); table.cond = Object.assign(limpaCond(st.cond), Object.fromEntries(Object.entries(table.cond || {}).filter(([id]) => meus.some(n => 'n:' + n.id === id))));
   table.contas = limpaContas(st.contas); table.trav = limpaTrav(st.trav);
   table.dgs = limpaDgs(st.dgs); table.clima = limpaClima(st.clima); table.lojas = limpaLojas(st.lojas); table.viagem = limpaViagem(st.viagem); table.missoes = limpaMissoes(st.missoes); const meusO = (table.obj || []).filter(objOculto), srvO = limpaObjs(st.obj); table.obj = srvO.concat(meusO.filter(o => !srvO.some(q => q.id === o.id)));   // armadilhas e ocultos ficam com este aparelho
 }
@@ -2796,7 +2799,7 @@ function mestreRecupera(st) {
 async function iniciaMestre(seed) {
   table = { rev: 0, tokens: {}, gen: [], genCena: 'genjutsu', cmb: null, npcs: [], ficha: {}, zonas: [], nevoa: [], cond: {}, ref: {}, contas: {}, trav: [], gk: null, obj: [], salvas: [], encontros: [], dgs: {}, clima: {}, lojas: null, viagem: null, missoes: [], notas: [], pers: null, persHist: {} };
   try { const sv = JSON.parse(localStorage.getItem('mvila:mesa:' + mesa.room) || 'null'); if (sv) { table.rev = +sv.rev || 0; table.tokens = cleanTokens(sv.tokens); table.gen = cleanGen(sv.gen); table.genCena = okGen(sv.genCena); applyClock(sv.clock, false);
-    table.cmb = limpaCmb(sv.cmb); table.npcs = limpaNpcs(sv.npcs); table.ficha = limpaFicha(sv.ficha); table.zonas = limpaZonas(sv.zonas); table.nevoa = limpaNevoa(sv.nevoa); table.cond = limpaCond(sv.cond); table.ref = limpaRef(sv.ref);
+    table.cmb = limpaCmb(sv.cmb); table.npcs = limpaNpcs(sv.npcs); table.ficha = limpaFicha(sv.ficha); table.zonas = limpaZonas(sv.zonas); table.nevoa = limpaNevoa(sv.nevoa); table.cond = limpaCond(sv.cond); table.ref = limpaRef(sv.ref); table.coz = limpaCoz(sv.coz);
     table.contas = limpaContas(sv.contas); table.trav = limpaTrav(sv.trav); table.gk = Mesa.okGk(sv.gk) ? sv.gk : null; table.obj = limpaObjs(sv.obj); table.dgs = limpaDgs(sv.dgs); table.clima = limpaClima(sv.clima); table.lojas = limpaLojas(sv.lojas); table.viagem = limpaViagem(sv.viagem); table.missoes = limpaMissoes(sv.missoes); table.notas = limpaNotas(sv.notas);
     table.salvas = Array.isArray(sv.salvas) ? sv.salvas.slice(0, 30) : []; table.encontros = Array.isArray(sv.encontros) ? sv.encontros.slice(0, 40) : []; persCarregaMesa(sv); } } catch (e) {}
   if (seed && +seed.rev > table.rev) { mestreRecupera(seed); if (!table.pers && Object.keys(PERS).length) { table.pers = {}; for (const c of Object.keys(PERS)) table.pers[c] = JSON.parse(JSON.stringify(PERS[c])); table.persFresh = 0; } }
@@ -2831,7 +2834,7 @@ $('abrir').onclick = () => $('arq').click();
 $('arq').onchange = async () => { const f = $('arq').files[0]; $('arq').value = ''; if (!f) return;
   try { const j = JSON.parse(await f.text()); const t = j && j.mesa ? j.mesa : j; if (!t || typeof t.tokens !== 'object') throw new Error('x');
     table.tokens = cleanTokens(t.tokens); tokens = table.tokens; applyClock(t.clock, false); table.rev = Math.max(table.rev, +t.rev || 0);
-    table.cmb = limpaCmb(t.cmb); table.npcs = limpaNpcs(t.npcs); table.ficha = limpaFicha(t.ficha); table.zonas = limpaZonas(t.zonas); table.nevoa = limpaNevoa(t.nevoa); table.cond = limpaCond(t.cond); table.ref = limpaRef(t.ref);
+    table.cmb = limpaCmb(t.cmb); table.npcs = limpaNpcs(t.npcs); table.ficha = limpaFicha(t.ficha); table.zonas = limpaZonas(t.zonas); table.nevoa = limpaNevoa(t.nevoa); table.cond = limpaCond(t.cond); table.ref = limpaRef(t.ref); table.coz = limpaCoz(t.coz);
     if (t.contas) table.contas = limpaContas(t.contas); if (t.trav) table.trav = limpaTrav(t.trav); table.obj = limpaObjs(t.obj); table.dgs = limpaDgs(t.dgs); table.clima = limpaClima(t.clima); table.lojas = limpaLojas(t.lojas); table.viagem = limpaViagem(t.viagem); table.missoes = limpaMissoes(t.missoes); table.notas = limpaNotas(t.notas); if (Array.isArray(t.salvas)) table.salvas = t.salvas.slice(0, 30); if (Array.isArray(t.encontros)) table.encontros = t.encontros.slice(0, 40); persCarregaMesa(t, true); aplicarCombate(); gmPublish(); persPublicaTudo(); say('Mesa carregada do arquivo'); }
   catch (e) { say('Esse arquivo não é um salvamento da mesa'); } };
 function aplicarGenjutsu() {
@@ -4892,8 +4895,9 @@ let cmb = null, npcs = [], ficha = {}, zonas = [], nevoa = [];
 const nnum = (v, a, b, d) => { if (v === null || v === undefined || v === '') return d; v = Math.round(+v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
 const okId = v => typeof v === 'string' && (/^c:[a-z]+$/.test(v) ? CHARS.includes(v.slice(2)) : /^n:[a-z0-9]{1,12}$/.test(v));
 const okPt = a => Array.isArray(a) && a.length >= 2 && okXY(+a[0], +a[1]);
-const SOLO = { cmb: null, npcs: [], ficha: {}, zonas: [], nevoa: [], tokens: {}, cond: {}, ref: {}, obj: [], salvas: [], encontros: [] };
-try { const v = JSON.parse(localStorage.getItem('mvila:solo:combate') || 'null'); if (v && !MESA) Object.assign(SOLO, { cmb: limpaCmb(v.cmb), npcs: limpaNpcs(v.npcs), ficha: limpaFicha(v.ficha), zonas: limpaZonas(v.zonas), nevoa: limpaNevoa(v.nevoa), cond: limpaCond(v.cond), ref: limpaRef(v.ref) }); } catch (e) {}
+const REF_CATS = ['Corpo', 'Energia', 'Ofensiva', 'Defensiva', 'Técnica', 'Sensorial', 'Exploração', 'Social', 'Mente'], QUAL = ['Fracasso', 'Comestível', 'Bom', 'Excelente', 'Grande Sucesso'];
+const SOLO = { cmb: null, npcs: [], ficha: {}, zonas: [], nevoa: [], tokens: {}, cond: {}, ref: {}, coz: null, obj: [], salvas: [], encontros: [] };
+try { const v = JSON.parse(localStorage.getItem('mvila:solo:combate') || 'null'); if (v && !MESA) Object.assign(SOLO, { cmb: limpaCmb(v.cmb), npcs: limpaNpcs(v.npcs), ficha: limpaFicha(v.ficha), zonas: limpaZonas(v.zonas), nevoa: limpaNevoa(v.nevoa), cond: limpaCond(v.cond), ref: limpaRef(v.ref), coz: limpaCoz(v.coz) }); } catch (e) { console.warn('mesa guardada', e); }
 const ehMestre = () => !MESA || !!(mesa && mesa.isGM);
 function tab() { return mesa && mesa.isGM ? table : (!MESA ? SOLO : null); }
 function limpaStats(o, base) { const out = {}; for (const [k] of CAMPOS) out[k] = nnum(o && o[k], 0, 40, base[k]); return out; }
@@ -4939,7 +4943,7 @@ function limpaNevoa(a) {
       d: nnum(f.d, 5, 100, 55), alt: f.alt ? 1 : 0, dir: nnum(f.dir, 0, 7, 1), vel: nnum(f.vel, 0, 6, 2), esc: nnum(f.esc, 1, 5, 3), vis: nnum(f.vis, 0, 60, 0), oc: f.oc ? 1 : 0, ...(typeof f.fu === 'string' && okUnid(f.fu) ? { fu: f.fu, tt: nnum(f.tt, 0, 9, 3), exp: nnum(f.exp, 0, 9e15, 0) } : {}) }); }
   return out;
 }
-function salvaSolo() { try { localStorage.setItem('mvila:solo:combate', JSON.stringify({ cmb: SOLO.cmb, npcs: SOLO.npcs, ficha: SOLO.ficha, zonas: SOLO.zonas, nevoa: SOLO.nevoa, cond: SOLO.cond, ref: SOLO.ref, obj: SOLO.obj, salvas: SOLO.salvas, encontros: SOLO.encontros })); } catch (e) {} }
+function salvaSolo() { try { localStorage.setItem('mvila:solo:combate', JSON.stringify({ cmb: SOLO.cmb, npcs: SOLO.npcs, ficha: SOLO.ficha, zonas: SOLO.zonas, nevoa: SOLO.nevoa, cond: SOLO.cond, ref: SOLO.ref, coz: SOLO.coz, obj: SOLO.obj, salvas: SOLO.salvas, encontros: SOLO.encontros })); } catch (e) {} }
 let pubT = 0;
 function publicar(ja) {
   const t = tab(); if (!t) return;
@@ -6114,6 +6118,20 @@ function poderTab(n) { const s = semAc(n); return PODER_TAB.find(p => s === semA
 // ---------- limpar o que vem de fora ----------
 const pTxt = (v, n) => String(v == null ? '' : v).slice(0, n);
 const pNum = (v, a, b, d) => { v = Math.round(+v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
+// um item da bolsa; ingrediente leva qualidade (ql), quando estraga (v), até quando é fresco (f), conserva em andamento (pr, pz); prato pronto leva pt
+// o estado de um item em palavras: qualidade, quanto falta para estragar, conserva em andamento, efeito do prato pronto
+function txItem(i, curto) {
+  if (!i.pt && !DP.ing(i.n)) return ''; const S = DP.estado(i, relAgora()), L = [], cr = ['Fracasso', 'Comestível', 'Bom', 'Excelente', 'Grande Sucesso'];
+  if (S.k === 'processo') L.push(`${DP.PROCS[S.pr].v}: pronto em ${DP.dura(S.falta)}`); else if (S.k === 'estragado') L.push('Estragado'); else { if (i.pt) L.push(cr[i.pt.q]); else if (S.ql) L.push(DP.QLS[S.ql]); if (S.falta) L.push(`estraga em ${DP.dura(S.falta)}`); }
+  if (i.pt && i.pt.ef && !curto) L.push(`${i.pt.ef.c}: ${i.pt.ef.t}`); const s = L.join(' · '); return curto ? (s ? ` (${s.toLowerCase()})` : '') : s && s[0].toUpperCase() + s.slice(1);
+}
+function limpaItem(i) {
+  const o = { n: pTxt(i.n, 50), q: pNum(i.q, 0, 999, 1), comp: Math.max(0, Math.min(20, +i.comp || 0)), d: pTxt(i.d, 300) };
+  if (+i.ql > 0) o.ql = pNum(i.ql, 0, 4, 0); for (const k of ['v', 'f', 'pz']) if (+i[k] > 0) o[k] = Math.min(1e9, Math.round(+i[k])); if (['seco', 'def', 'cons'].includes(i.pr)) o.pr = i.pr;
+  if (i.pt && typeof i.pt === 'object' && i.pt.r) o.pt = { r: pTxt(i.pt.r, 60), g: pTxt(i.pt.g, 30), d: pNum(i.pt.d, 0, 40, 8), q: pNum(i.pt.q, 0, 4, 2), esp: limpaEsp(i.pt.esp), ef: i.pt.ef && typeof i.pt.ef === 'object' ? limpaEf(i.pt.ef) : null };
+  return o;
+}
+function limpaEsp(s) { return typeof s === 'string' && /^[a-zA-Z0-9 #|;,]{3,240}$/.test(s) ? s : undefined; }
 function limpaPers(f, c) {
   if (!f || typeof f !== 'object') return null; const o = {}, id = f.id || {};
   o.v = 1; o.c = c; o.nc = pNum(f.nc, 1, 20, 4); o.rp = [2, 3, 4].includes(+f.rp) ? +f.rp : 3; o.u = pTxt(f.u, 16);
@@ -6132,7 +6150,7 @@ function limpaPers(f, c) {
   o.inv = { ryos: pNum(iv.ryos, 0, 1e7, 0), guard: pNum(iv.guard, 0, 1e7, 0),
     arm: arm && typeof arm === 'object' ? { n: pTxt(arm.n, 50), abs: pNum(arm.abs, 0, 30, 0), absP: pNum(arm.absP, 0, 30, 0), dur: pNum(arm.dur, 0, 30, 0), pen: pNum(arm.pen, -10, 0, 0), tipo: arm.tipo === 'PESADA' ? 'PESADA' : 'LEVE', comp: pNum(arm.comp, 0, 20, 0) } : null,
     armas: (Array.isArray(iv.armas) ? iv.armas : []).slice(0, 20).map(w => ({ n: pTxt(w.n, 50), dano: pNum(w.dano, 0, 40, 0), usa: ['forca', 'des', 'esp'].includes(w.usa) ? w.usa : 'forca', alc: pTxt(w.alc, 20), crit: pTxt(w.crit || '15~16', 10), tipo: pTxt(w.tipo, 6), comp: Math.max(0, Math.min(20, +w.comp || 0)), d: pTxt(w.d, 300) })),
-    itens: (Array.isArray(iv.itens) ? iv.itens : []).slice(0, 60).map(i => ({ n: pTxt(i.n, 50), q: pNum(i.q, 0, 999, 1), comp: Math.max(0, Math.min(20, +i.comp || 0)), d: pTxt(i.d, 300) })) };
+    itens: (Array.isArray(iv.itens) ? iv.itens : []).slice(0, 60).map(limpaItem) };
   o.en = { vitP: pNum((f.en || {}).vitP, -999, 999, 0), chaP: pNum((f.en || {}).chaP, -999, 999, 0) };
   o.bio = pTxt(f.bio, 8000); o.cur = pTxt(f.cur, 4000); o.xp0 = pNum(f.xp0, 0, 99999, 0);
   o.mis = (Array.isArray(f.mis) ? f.mis : []).slice(0, 120).map(m => ({ t: pTxt(m.t, 80), rank: RANKS.includes(m.rank) ? m.rank : 'D', exp: pNum(m.exp, 0, 9999, 0), ryos: pNum(m.ryos, 0, 1e7, 0), obs: pTxt(m.obs, 600) }));
@@ -6589,11 +6607,11 @@ const ABA_FN = {
     const ordem = F.inv.itens.map((it, i) => [i, tipoIt(it)]).sort((a, b) => ORD.indexOf(a[1]) - ORD.indexOf(b[1]) || a[0] - b[0]); let gAt = null;
     for (const [i, tp] of ordem) { const it = F.inv.itens[i];                                   // agrupados por tipo, com quantidade e compartimentos do grupo
       if (tp !== gAt && F.inv.itens.length > 3) { gAt = tp; const L = ordem.filter(q => q[1] === tp).map(q => F.inv.itens[q[0]]); const qt = L.reduce((s0, q) => s0 + (q.q || 1), 0), cp = L.reduce((s0, q) => s0 + (+q.comp || 0), 0);
-        c.append(h('p', 'nota grupoBolsa', `${GN[tp]} · ${qt} ${qt > 1 ? 'unidades' : 'unidade'} · ${Math.round(cp * 10) / 10} comp.` + (tp === 'ingrediente' ? ' · validade (Ryōri no Sho): cru 1 dia, cozido 2, defumado 7–14, seco ou salgado 10–30' : ''))); }
+        c.append(h('p', 'nota grupoBolsa', `${GN[tp]} · ${qt} ${qt > 1 ? 'unidades' : 'unidade'} · ${Math.round(cp * 10) / 10} comp.` + (tp === 'ingrediente' ? ' · conservar e cozinhar: Livro, aba Cozinha' : ''))); }
       const r = h('div', 'card'), cab = h('div', 'cardCab');
       cab.append(campo('Item', it.n, (f, v) => { f.inv.itens[i].n = v.slice(0, 50); }), campo('Qtd.', it.q, (f, v) => { f.inv.itens[i].q = Math.max(0, Math.round(v)); }, { tipo: 'number', cls: 'mini' }),
         campo('Comp.', it.comp, (f, v) => { f.inv.itens[i].comp = Math.max(0, +v || 0); }, { tipo: 'number', cls: 'mini' }), campo('Descrição', it.d, (f, v) => { f.inv.itens[i].d = v.slice(0, 300); }), remover(f => { f.inv.itens.splice(i, 1); }, it.n || 'item'));
-      r.append(cab); c.append(r); }
+      r.append(cab); const vx = txItem(it); if (vx) r.append(h('p', 'nota itVal' + (/^Estragad/.test(vx) ? ' erro' : ''), vx)); c.append(r); }
     c.append(somar('Somar item', f => { f.inv.itens.push({ n: '', q: 1, comp: 0, d: '' }); }));
   },
   missoes(c, F, D) {
@@ -6939,6 +6957,7 @@ function acaoRecebe(msg) {
   if (msg.a === 'desfazClone' && msg.c === me.c && typeof msg.q === 'string') desfazClones(msg.q);    // o golpe acertou o clone
   if (msg.a === 'cond' && ehMestre()) condPedido(msg);
   if (msg.a === 'ref' && ehMestre() && livroPronto) refPedido(msg);
+  if (msg.a === 'coz' && livroPronto) cozRecebe(msg);
   if (msg.a === 'desfez' && ehMestre()) cansacoVolta(msg.c, msg.ids);
   if ((msg.a === 'fumaca' || msg.a === 'luminosa') && ehMestre()) ferrRecebe(msg);
   if (msg.a === 'desfazInv' && msg.c === me.c && /^1[0-5]$/.test(msg.q)) desfazInvoc(`p:${me.c}:${msg.q}`);   // a invocação ficou sem Vitalidade
@@ -7701,7 +7720,7 @@ function tomaPilula() {
   const c = me.c, F0 = persDe(c); if (!F0 || !podeEditar(c)) return; if (bolsa(c, 'pilula') < 1) { say('Sem pílula na bolsa'); return; }
   gastaBolsa(c, 'pilula', 1); const F = JSON.parse(JSON.stringify(persDe(c))); F.pil = (F.pil || []).slice(-6); const ja = F.pil.length;
   const tm = Math.round(((worldMin() % DAYMIN) + DAYMIN) % DAYMIN); F.pil.push({ at: tm, f: 0 });
-  if (ja < 3) { const ganho = Math.ceil(F.at.esp / 2); F.en.chaP = Math.max(0, F.en.chaP - ganho); say(`Pílula do soldado: +${ganho} de chakra. Daqui a 1 hora vem o cansaço`); }
+  bancada().then(b => b.SAB.toca('mordida', { m: 'crocante', i: 0, n: 1, ult: 1, g: .8 })).catch(() => {}); if (ja < 3) { const ganho = Math.ceil(F.at.esp / 2); F.en.chaP = Math.max(0, F.en.chaP - ganho); say(`Pílula do soldado: +${ganho} de chakra. Daqui a 1 hora vem o cansaço`); }
   else say('Mais de três pílulas: nada de chakra, e o corpo não aguenta');
   persGrava(c, F);
 }
@@ -8124,9 +8143,7 @@ function aptSomaFicha(c, a) {
 // ===================================================================================================================
 var refsVer = {};                                                   // o que o jogador vê da mesa (o mestre usa tab().ref)
 const REF_TIPOS = [['lanche', 'Lanche', 'até a próxima cena'], ['comum', 'Prato Comum', '4 horas'], ['elab', 'Prato Elaborado', '8 horas'], ['completa', 'Refeição Completa', 'até o próximo descanso completo'], ['banquete', 'Banquete', '24 horas']];
-const REF_CATS = ['Corpo', 'Energia', 'Ofensiva', 'Defensiva', 'Técnica', 'Sensorial', 'Exploração', 'Social', 'Mente'];
 const ETAPAS = [['prep', 'Preparação', 'Destreza'], ['tec', 'Técnica', 'Inteligência'], ['trad', 'Tradição', 'Cultura'], ['fin', 'Finalização', 'Arte']];
-const QUAL = ['Fracasso', 'Comestível', 'Bom', 'Excelente', 'Grande Sucesso'];
 const GS_OPC = [['bonus', 'Aumentar em +1 um bônus numérico do prato (máximo +2 em precisão, defesa ou dificuldade)'], ['dobro', 'Dobrar a duração do Efeito de Refeição'],
   ['porcoes', 'Produzir 50% mais porções sem gastar ingredientes'], ['social', '+1 num teste Social apropriado durante a refeição'], ['memoria', 'Transformar a ocasião numa Memória Gastronômica']];
 const AMBIENTES = [[0, 'Cozinha equipada'], [-1, 'Acampamento ou fogueira simples (−1)'], [-2, 'Chuva, utensílios improvisados (−2)']];
@@ -8136,7 +8153,7 @@ function refReceitas() {
   for (const l of RYD.lend) L.push({ n: l.n, g: 'Lendárias', d: l.d, c: REF_CATS.includes(l.c) ? l.c : null, e: l.c === 'Banquete' || l.c === 'Refeição Completa' ? `${l.c} lendário; o efeito é decidido pelo mestre.` : `Efeito de ${l.c} lendário, decidido pelo mestre.`, fonte: 'lend', tipo: l.c === 'Banquete' ? 'banquete' : l.c === 'Refeição Completa' ? 'completa' : null });
   return L;
 }
-let REC_L = null; const recs = () => REC_L || (REC_L = refReceitas());
+let REC_L = null; const recs = () => (REC_L || (REC_L = refReceitas())).concat(cozTab().aut.map(a => Object.assign({ fonte: 'aut' }, a)));
 function recTipo(r) { if (r.tipo) return r.tipo; if (r.fonte === 'menu') return 'completa'; if (r.g === 'Bebidas' || r.d <= 10) return 'lanche'; if (r.d <= 14) return 'comum'; return 'elab'; }
 function recEtapas(r, tipo) { if (tipo === 'banquete') return ['prep', 'tec', 'trad', 'fin']; return r.d <= 8 ? ['prep'] : r.d <= 11 ? ['prep', 'tec'] : r.d <= 15 ? ['prep', 'tec', 'fin'] : ['prep', 'tec', 'trad', 'fin']; }
 // o que o efeito do prato faz em números (pontos temporários, recuperação no descanso) e quanto dura, lendo o texto da receita
@@ -8154,16 +8171,24 @@ function refAnalisa(txt) {
 }
 function refDur(e) { if (e.d === 'h') { const h = Math.floor(e.m / 60), mi = Math.round(e.m % 60); return h ? `${h} h${mi ? ' ' + mi + ' min' : ''}` : `${mi} min`; }
   return e.d === 'cena' ? 'até o fim da cena' : e.d === 'uso' ? 'um uso' : e.d === 'rec' ? 'no próximo descanso' : 'até o próximo descanso completo'; }
+function limpaEf(x) { const n = (v, m) => Math.max(0, Math.min(m, Math.round(+v || 0))); return { i: String(x.i || '').slice(0, 16), r: String(x.r || '').slice(0, 60), c: REF_CATS.includes(x.c) ? x.c : null, t: String(x.t || '').slice(0, 240), q: QUAL.includes(x.q) ? x.q : 'Bom',
+  d: ['h', 'cena', 'uso', 'desc', 'rec'].includes(x.d) ? x.d : 'cena', m: Math.max(0, Math.min(4320, +x.m || 0)), tv: n(x.tv, 30), tc: n(x.tc, 30), rv: n(x.rv, 30), rc: n(x.rc, 30), rp: n(x.rp, 100), por: String(x.por || '').slice(0, 28) }; }
 function limpaRef(o) {
   const out = {}; if (!o || typeof o !== 'object') return out;
   for (const c of CHARS) { const q = o[c]; if (!q || typeof q !== 'object') continue;
-    const e = (Array.isArray(q.e) ? q.e : []).slice(0, 3).filter(x => x && typeof x === 'object').map(x => ({ i: String(x.i || '').slice(0, 16), r: String(x.r || '').slice(0, 60), c: REF_CATS.includes(x.c) ? x.c : null,
-      t: String(x.t || '').slice(0, 240), q: QUAL.includes(x.q) ? x.q : 'Bom', d: ['h', 'cena', 'uso', 'desc', 'rec'].includes(x.d) ? x.d : 'cena', m: Math.max(0, Math.min(4320, +x.m || 0)),
-      tv: Math.max(0, Math.min(30, Math.round(+x.tv || 0))), tc: Math.max(0, Math.min(30, Math.round(+x.tc || 0))), rv: Math.max(0, Math.min(30, Math.round(+x.rv || 0))), rc: Math.max(0, Math.min(30, Math.round(+x.rc || 0))),
-      rp: Math.max(0, Math.min(100, Math.round(+x.rp || 0))), por: String(x.por || '').slice(0, 28) }));
+    const e = (Array.isArray(q.e) ? q.e : []).slice(0, 3).filter(x => x && typeof x === 'object').map(limpaEf);
     out[c] = { e, b: q.b ? 1 : 0, m: Math.max(0, Math.min(99, Math.round(+q.m || 0))), mr: (Array.isArray(q.mr) ? q.mr : []).slice(0, 3).map(s => String(s).slice(0, 40)) }; }
   return out;
 }
+var cozVer = null, cozVerWm = 0;
+function limpaAut(a) { if (!a || typeof a !== 'object' || !a.n) return null; const o = { n: String(a.n).slice(0, 60), g: 'Do grupo', d: Math.max(8, Math.min(30, Math.round(+a.d || 12))), c: REF_CATS.includes(a.c) ? a.c : 'Corpo', e: String(a.e || '').slice(0, 200), ing: (Array.isArray(a.ing) ? a.ing : []).slice(0, 6).map(s => String(s).slice(0, 40)), por: String(a.por || '').slice(0, 28), ex: Math.max(0, Math.min(3, Math.round(+a.ex || 0))), dia: Math.round(+a.dia || 0), prov: a.prov ? 1 : 0 };
+  o.i = o.ing.join(', '); const esp = limpaEsp(a.esp); if (esp) o.esp = esp; if (['panela', 'grelha', 'chapa', 'chaleira', 'vapor'].includes(a.met)) o.met = a.met; if (a.as && CHARS.includes(a.as.c) && ['prep', 'tec', 'trad', 'fin'].includes(a.as.k)) o.as = { c: a.as.c, k: a.as.k }; return o; }
+function limpaCoz(o) { const q = o && typeof o === 'object' ? o : {}, us = {}; if (q.us && typeof q.us === 'object') for (const c of CHARS) if (q.us[c] && typeof q.us[c] === 'object') { us[c] = {}; for (const [k, v] of Object.entries(q.us[c]).slice(0, 8)) if (/^[a-z]{2,10}$/.test(k)) us[c][k] = v === 'cena' ? 'cena' : 'desc'; }
+  return { rel: Math.max(0, Math.min(1e9, +q.rel || 0)), exige: q.exige ? 1 : 0, med: q.med === 0 ? 0 : 1, tempo: q.tempo ? 1 : 0, aut: (Array.isArray(q.aut) ? q.aut : []).slice(0, 40).map(limpaAut).filter(Boolean), us, conc: CNM.limpaConc(q.conc, CHARS), cx: CNM.limpaCaixa(q.cx, CHARS) }; }
+function cozTab() { const t = tab(); return t ? (t.coz || (t.coz = limpaCoz())) : (cozVer || (cozVer = limpaCoz())); }
+// minutos de jogo desde o começo da campanha (o relógio do mundo dá voltas no dia); o jogador soma o que o relógio dele andou desde a última notícia do mestre
+function relAgora() { const q = cozTab(); if (tab()) return q.rel; const d = worldMin() - cozVerWm; return q.rel + (d > 0 && d < 1200 ? d : 0); }
+const cozUsou = (c, k) => !!((cozTab().us[c] || {})[k]);
 function refTab() { const t = tab(); if (t && !t.ref) t.ref = {}; return t ? t.ref : refsVer; }
 function refDe(c) { return (refTab() || {})[c] || null; }
 function refMudou() { if (!lvEl.hidden) livroRender(); if (fichaPronta && fiAlvo) fichaAtualiza(); }
@@ -8183,7 +8208,12 @@ function pedeRef(op, o) { if (ehMestre()) { refPedido(Object.assign({ op }, o));
 function refPedido(m) {
   if (!ehMestre()) return; const R = refTab(); if (!R) return;
   if (m.op === 'tira' && CHARS.includes(m.c)) { refTira(m.c, String(m.i || '')); return; }
-  if (m.op === 'cena') { for (const c of Object.keys(R)) for (const e of R[c].e.slice()) if (e.d === 'cena') refTira(c, e.i, true); say('Os efeitos de cena acabaram'); return; }
+  if (m.op === 'desafio') { CONC.pedido(m.p); return; }
+  if (m.op === 'usou') { const us = cozTab().us; for (const [c, k, e] of (Array.isArray(m.L) ? m.L : []).slice(0, 6)) if (CHARS.includes(c) && /^[a-z]{2,10}$/.test(k)) (us[c] = us[c] || {})[k] = e === 'cena' ? 'cena' : 'desc'; publicar(true); return; }
+  if (m.op === 'autoral') { const L = cozTab().aut, a = L.find(q => q.n === m.n); if (m.ex && a) { const dia = Math.floor(relAgora() / DAYMIN) + 1; if (a.dia !== dia && a.ex < 3) { a.ex++; a.dia = dia; a.prov = 0; say(a.ex >= 3 ? `${a.n}: três Excelentes, já pode virar Receita Assinatura` : `${a.n}: ${a.ex} de 3 Excelentes para virar Assinatura`); publicar(true); refMudou(); } return; }
+    if (m.sai && a) { cozTab().aut = L.filter(q => q !== a); publicar(true); refMudou(); return; } if (m.as && a && a.ex >= 3 && CHARS.includes(m.as.c) && ETN[m.as.k]) { for (const q of L) if (q.as && q.as.c === m.as.c) delete q.as; a.as = { c: m.as.c, k: m.as.k }; say(`${a.n} é a Receita Assinatura de ${nome(m.as.c)} (+1 em ${ETN[m.as.k]})`); publicar(true); refMudou(); return; }
+    const novo = limpaAut(m.a); if (!novo || RYD.rec.some(q => semAcL(q.n) === semAcL(novo.n))) return; if (a) return; if (L.length >= 40) { say('O livro do grupo já tem 40 receitas'); return; } novo.ex = 0; novo.dia = 0; delete novo.as; L.push(novo); say(`${novo.n} entrou no livro de receitas do grupo`); publicar(true); refMudou(); return; }
+  if (m.op === 'cena') { for (const u of Object.values(cozTab().us)) for (const k of Object.keys(u)) if (u[k] === 'cena') delete u[k]; for (const c of Object.keys(R)) for (const e of R[c].e.slice()) if (e.d === 'cena') refTira(c, e.i, true); say('Os efeitos de cena acabaram'); return; }
   if (m.op === 'mem' && CHARS.includes(m.c)) { const q = R[m.c] || (R[m.c] = { e: [], b: 0, m: 0, mr: [] }); q.m = Math.max(0, Math.min(99, q.m + (m.n > 0 ? 1 : -1))); publicar(true); refMudou(); return; }
   if (m.op === 'recompensa' && CHARS.includes(m.c)) { const q = R[m.c] || (R[m.c] = { e: [], b: 0, m: 0, mr: [] }); const s = String(m.s || '').slice(0, 40); if (s && q.mr.length < 3 && !q.mr.includes(s)) q.mr.push(s); publicar(true); refMudou(); return; }
   if (m.op !== 'servir' || !Array.isArray(m.para)) return;
@@ -8202,14 +8232,16 @@ function refPedido(m) {
       q.e.push(e); refPontos(c, e.tv, e.tc, 1);
     }
   }
+  if (m.tp && cozTab().tempo) { setClock((worldMin() + Math.min(600, Math.max(0, +m.tp || 0))) % DAYMIN); if (mesa && mesa.isGM) gmPublish(); }
   publicar(true); refMudou(); say(`${m.r || 'Refeição'} servida` + (avisos.length ? ' · ' + avisos.join(' · ') : ''));
 }
 // o tempo passa: os efeitos em horas contam o relógio do mundo (o relógio dá voltas no dia: conta a diferença)
-let refUlt = null, refPub = 0;
+let refUlt = null, refPub = 0, relSalvo = 0;
 setInterval(() => {
   if (!livroPronto || !ehMestre()) return; const R = refTab(); if (!R) return;
   const tm = ((worldMin() % DAYMIN) + DAYMIN) % DAYMIN; if (refUlt == null) { refUlt = tm; return; }
   const dt = (tm - refUlt + DAYMIN) % DAYMIN; refUlt = tm; if (dt <= 0 || dt > 1200) return;
+  cozTab().rel += dt; if (Date.now() - relSalvo > 45000) { relSalvo = Date.now(); if (mesa && mesa.isGM) saveTable(); else salvaSolo(); }
   let mudou = false;
   for (const c of Object.keys(R)) for (const e of R[c].e.slice()) if (e.d === 'h') { e.m -= dt; mudou = true; if (e.m <= 0) refTira(c, e.i); }
   if (mudou) { if (mesa && mesa.isGM) { if (Date.now() - refPub > 60000) { refPub = Date.now(); gmPublish(); } } else salvaSolo(); }
@@ -8217,6 +8249,7 @@ setInterval(() => {
 }, 2000);
 // descanso: recuperação extra dos pratos (uma vez), e o descanso completo encerra os efeitos que duram até ele e o Bem Alimentado
 function refDescanso(c, longo, rv0) {
+  if (longo && tab() && cozTab().us[c]) delete cozTab().us[c];
   const q = refDe(c); if (!q) return { v: 0, c: 0 }; let v = 0, ch = 0, pc = 0;
   for (const e of q.e) { v = Math.max(v, e.rv); ch = Math.max(ch, e.rc); pc = Math.max(pc, e.rp); }
   if (pc) v += Math.max(1, Math.floor(rv0 * pc / 100));
@@ -8226,11 +8259,15 @@ function refDescanso(c, longo, rv0) {
 }
 
 // ----- a aba da cozinha -----
-const CZ_ABAS = [['cozinhar', 'Cozinhar'], ['receitas', 'Receitas'], ['mesa', 'Na mesa'], ['regras', 'Regras']];
-const CZ = { r: null, tipo: null, et: null, quem: {}, mod: {}, ingr: 'comum', raro: '', amb: 0, corte: false, fogo: 0, res: null, gs: 'dobro', para: null, autor: { n: '', d: 12, c: 'Corpo', e: '' } };
+// a foto do prato em 3D, desenhada só quando aparece na tela
+const cozVe = 'IntersectionObserver' in window ? new IntersectionObserver(L => { for (const q of L) if (q.isIntersecting) { cozVe.unobserve(q.target); cozFila.push(q.target); cozRevela(); } }, { rootMargin: '160px' }) : null, cozFila = []; let cozPinta = 0;
+function cozFoto(r, w, h) { const k = document.createElement('canvas'); k.width = w * 2; k.height = h * 2; k.style.width = w + 'px'; k.style.height = h + 'px'; k.className = 'lvFoto'; k.setAttribute('aria-hidden', 'true'); k.prato = r; if (cozVe) cozVe.observe(k); else { cozFila.push(k); cozRevela(); } return k; }
+function cozRevela() { if (cozPinta) return; cozPinta = 1; bancada().then(b => { const passo = () => { const k = cozFila.shift(); if (!k) { cozPinta = 0; return; } if (k.isConnected) { const f = b.foto(k.prato, 160, 120); if (f) { const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(f, 0, 0, k.width, k.height); } } setTimeout(passo, 8); }; passo(); }).catch(() => { cozPinta = 0; }); }
+const CZ_ABAS = [['cozinhar', 'Cozinhar'], ['despensa', 'Despensa'], ['desafios', 'Desafios'], ['receitas', 'Receitas'], ['mesa', 'Na mesa'], ['regras', 'Regras']];
+const CZ = { r: null, tipo: null, et: null, quem: {}, mod: {}, ingr: 'bolsa', raro: '', raroK: '', por: 0, esc: {}, pts: [], imp: 0, tags: {}, tempero: '', gestor: '', amb: 0, corte: false, fogo: 0, res: null, gs: 'dobro', para: null, autor: { n: '', d: 12, c: 'Corpo', e: '' } };
 function cozRender(c) {
   const sub = hh('div', 'lvSub'); for (const [k, n] of CZ_ABAS) { const b = bt(n, () => { LV.cz = k; livroRender(); }, 'lvChip'); b.setAttribute('aria-pressed', LV.cz === k); sub.append(b); } c.append(sub);
-  if (LV.cz === 'receitas') recRender(c); else if (LV.cz === 'mesa') mesaRender(c); else if (LV.cz === 'regras') regrasRender(c); else cozinharRender(c);
+  if (LV.cz === 'receitas') recRender(c); else if (LV.cz === 'mesa') mesaRender(c); else if (LV.cz === 'despensa') DU.despensa(c); else if (LV.cz === 'desafios') CONC.aba(c); else if (LV.cz === 'regras') regrasRender(c); else cozinharRender(c);
 }
 function recRender(c) {
   const top = hh('div', 'lvTopo'); const bus = hh('input'); bus.type = 'search'; bus.placeholder = 'Buscar receita, ingrediente ou efeito'; bus.value = LV.rq; bus.setAttribute('aria-label', 'Buscar receita');
@@ -8247,15 +8284,20 @@ function recRender(c) {
     for (const r of L) {
       const k = r.g + '|' + r.n, aberta = LV.rAberta === k, it = hh('div', 'lvItem' + (aberta ? ' aberto' : ''));
       const cab = bt('', () => { LV.rAberta = aberta ? null : k; desenha(); }, 'lvCab'); cab.setAttribute('aria-expanded', aberta);
-      cab.append(hh('b', null, r.n), hh('span', 'lvMeta', [r.g, 'Dif ' + r.d, r.c || 'sem categoria'].join(' · ')));
+      cab.append(cozFoto(r, 72, 54), hh('span', 'lvPrTx', hh('b', null, r.n), hh('span', 'lvMeta', [r.g, 'Dif ' + r.d, r.c || 'sem categoria'].join(' · ')))); cab.classList.add('lvPr');
       it.append(cab);
-      if (aberta) { const det = hh('div', 'lvDet'); det.append(hh('p', null, (r.c ? r.c + ': ' : '') + r.e)); if (r.i) det.append(hh('p', 'lvPre', hh('b', null, r.fonte === 'menu' ? 'Composição: ' : 'Ingredientes: '), r.i));
+      if (aberta) { const det = hh('div', 'lvDet'); det.append(hh('p', null, (r.c ? r.c + ': ' : '') + r.e)); if (r.fonte === 'aut') det.append(DU.autoral(r)); if (r.i) det.append(hh('p', 'lvPre', hh('b', null, r.fonte === 'menu' ? 'Composição: ' : 'Ingredientes: '), r.i));
         det.append(hh('div', 'lvAcoes', bt('Cozinhar esta receita', () => { cozEscolhe(r); LV.cz = 'cozinhar'; livroRender(); $('lvCorpo').scrollTop = 0; }))); it.append(det); }
       lista.append(it);
     }
   }
 }
-function cozEscolhe(r) { CZ.r = r; CZ.tipo = recTipo(r); CZ.et = recEtapas(r, CZ.tipo); CZ.res = null; CZ.mod = {}; CZ.quem = {}; CZ.para = null; }
+// uma porção para cada um da mesa; sem mesa, para o grupo todo
+const porPadrao = () => Math.max(1, Math.min(12, (MESA ? cozGente().length : cozinheiros().length) || 1));
+function cozEscolhe(r) { CZ.esc = {}; CZ.raro = CZ.raroK = CZ.tempero = CZ.gestor = ''; CZ.ingr = 'bolsa'; if (!CZ.por) CZ.por = porPadrao(); CZ.r = r; CZ.tipo = recTipo(r); CZ.et = recEtapas(r, CZ.tipo); CZ.res = null; CZ.mod = {}; CZ.quem = {}; CZ.para = null; concAjusta(); }
+// quem está cozinhando para o concurso (pelo palco): a prova aberta e o lugar nela
+function concMeu() { const x = CZ.conc, k = x && cozTab().conc; if (!k || k.id !== x.id || k.f !== 'cozinha' || !k.p[x.i] || k.p[x.i].ok || !persDe(k.p[x.i].c)) return null; return { k, i: x.i, c: k.p[x.i].c }; }
+function concAjusta() { const x = concMeu(); if (!x || !CZ.r) return; CZ.et = ['prep', 'tec', 'trad', 'fin']; CZ.quem = Object.fromEntries(CZ.et.map(k => [k, x.c])); CZ.por = 1; if (CZ.r.d !== x.k.d) CZ.r = Object.assign({}, CZ.r, { d: x.k.d }); }
 // quem pode cozinhar: os personagens com ficha; o padrão é o seu
 function cozinheiros() { return CHARS.filter(c => persDe(c)); }
 function temApt(F, n) { return !!F && F.apt.some(q => baseNome(q.n) === baseNome(n)); }
@@ -8263,43 +8305,88 @@ function valorEtapa(c, k) {
   const F = persDe(c); if (!F) return 0; const D = persCalc(F);
   const v = k === 'prep' ? D.prec.des : k === 'tec' ? D.prec.int : k === 'trad' ? D.per.cultura : D.per.arte; return v == null ? 0 : v;
 }
-// os bônus de cada etapa: aptidões culinárias, ingredientes, ambiente, minijogos e memórias
+// ----- as 25 aptidões culinárias: o que elas pedem para saber -----
+const aptsDe = (F, n) => F ? F.apt.filter(q => baseNome(q.n) === baseNome(n)) : [], ETN = { prep: 'Preparação', tec: 'Técnica', trad: 'Tradição', fin: 'Finalização' };
+const REGIAO = [['País do Fogo', /fogo|folha|konoha/], ['País do Vento', /vento|areia|suna|deserto/], ['País da Água', /agua|nevoa|kiri\b|bruma/], ['País da Terra', /terra|pedra|iwa|caverna/], ['País do Raio', /raio|nuve|kumo|trovao/], ['País das Ondas', /ondas|ponte|porto/], ['Clã Uzumaki', /uzu/], ['Clã Uchiha', /uchiha/], ['Clã Inuzuka', /inuzuka/], ['País do Chá', /pais do cha|daimyo|chas?\b/]];
+const regiaoDe = r => { const g = REGIAO.find(q => q[0] === r.g); if (g) return g[0]; const s = semAcL(r.n), q = REGIAO.find(q => q[1].test(s)); return q ? q[0] : null; };
+const regioesDe = F => aptsDe(F, 'Cozinha Regional').map(a => { const m = /[(\[](.+?)[)\]]/.exec(a.n) || /escolhida: ([^.\n]+)/i.exec(a.d); if (!m) return null; const s = semAcL(m[1]), q = REGIAO.find(q => semAcL(q[0]) === s.trim()) || REGIAO.find(q => q[1].test(s)); return q ? q[0] : null; });
+const familiasDe = F => aptsDe(F, 'Receita de Família').map(a => { const s = semAcL(a.n + ' ' + (/escolhida: ([^\n]+)/i.exec(a.d) || ['', ''])[1]), r = recs().filter(q => s.includes(semAcL(q.n))).sort((x, y) => y.n.length - x.n.length)[0]; if (!r) return null; const k = Object.keys(ETN).find(k => s.replace(semAcL(r.n), '').includes(semAcL(ETN[k]))); return { r: r.n, k: k || 'tec' }; });
+function aptEscolhe(c, n, i, txt) { const F0 = persDe(c); if (!F0 || !podeEditar(c)) { say('Só o dono da ficha (ou o mestre) escolhe isso'); return; } const F = JSON.parse(JSON.stringify(F0)), L = aptsDe(F, n), a = L[i || 0]; if (!a) return; a.d = (a.d.replace(/\n?\w+ escolhida: [^\n]*/i, '') + '\n' + txt).slice(0, 1500); const cu = `${n} (${txt.replace(/^\w+ escolhida: /i, '').replace(/\.$/, '')})`; a.n = cu.length <= 60 ? cu : n; persGrava(c, F); }
+// ----- ingredientes: de quais bolsas saem, e o plano -----
+const cozGenteEt = et => [...new Set((et || []).map(k => CZ.quem[k] || me.c || cozinheiros()[0]).filter(c => c && persDe(c)))];
+function cozBolsas(et) { const L = cozGenteEt(et || CZ.et); if (me.c && persDe(me.c) && !L.includes(me.c)) L.push(me.c); return L.map(c => ({ c, itens: persDe(c).inv.itens })); }
+function cozPlano(et) {
+  const r = CZ.r; if (!r) return null; const L = cozGenteEt(et || CZ.et), P = DP.plano(r, CZ.por, cozBolsas(et), relAgora(), { esc: CZ.esc, improvisa: L.some(c => temApt(persDe(c), 'Improvisador')) });
+  if (CZ.ingr === 'fresco') P.pts = [{ n: 1, por: 'ingredientes frescos' }]; else if (CZ.ingr === 'excelente') P.pts = [{ n: 2, por: 'ingredientes excelentes' }]; else if (CZ.ingr === 'comum') P.pts = [];
+  CZ.pts = P.pts; CZ.imp = P.imp; CZ.tags = P.tags; return P;
+}
+// por que este preparo não pode começar (ou nada, se pode)
+function cozImpede(r, et, P) {
+  const q = cozTab(), L = cozGenteEt(et); if (!et.every(k => persDe(CZ.quem[k] || me.c || cozinheiros()[0]))) return 'Escolha quem faz cada etapa';
+  if (r.g === 'Medicinais' && q.med && !L.some(c => temApt(persDe(c), 'Cozinha Medicinal'))) return 'Receita medicinal: alguém do preparo precisa da aptidão Cozinha Medicinal';
+  if (q.exige && P && CZ.ingr === 'bolsa') { if (P.lend) return 'Falta o ingrediente lendário desta receita, que só o mestre entrega'; if (P.falta) return `Faltam ingredientes para ${P.falta} ${P.falta > 1 ? 'porções' : 'porção'}: compre no mercado, colha, pesque ou cace`; }
+  return '';
+}
+// o que sai de cada bolsa, sem depender da posição do item na lista
+function cozGastos(P) {
+  const g = {}; if (P && CZ.ingr === 'bolsa') for (const [c, L] of Object.entries(P.gasta)) g[c] = L.map(([i, n, q]) => { const it = persDe(c).inv.itens[i]; return { n, q, ql: it.ql || 0, v: it.v || 0 }; });
+  if (CZ.raroK) { const [c, i] = CZ.raroK.split('|'), it = persDe(c) && persDe(c).inv.itens[+i]; if (it) (g[c] = g[c] || []).push({ n: it.n, q: 1, ql: it.ql || 0, v: it.v || 0 }); } return g;
+}
+function cozGasta(g) {      // cada um tira da própria ficha; o mestre tira das de quem não está ligado
+  if (!g || typeof g !== 'object') return; for (const c of Object.keys(g)) { if (!CHARS.includes(c) || !Array.isArray(g[c])) continue; if (!(!MESA || c === me.c || (ehMestre() && !cozGente().includes(c)))) continue; const F0 = persDe(c); if (!F0 || !podeEditar(c)) continue;
+    const F = JSON.parse(JSON.stringify(F0)), L = F.inv.itens; for (const x of g[c].slice(0, 20)) { let q = Math.max(1, Math.min(99, x.q | 0)); for (let v = 0; v < 2 && q > 0; v++) for (const it of L) { if (q < 1) break; if (it.n !== x.n || it.pt || (it.q || 0) < 1 || (!v && ((it.ql || 0) !== (x.ql || 0) || (it.v || 0) !== (x.v || 0)))) continue; const n = Math.min(q, it.q); it.q -= n; q -= n; } }
+    F.inv.itens = L.filter(i => i.q > 0 || !DP.ing(i.n) && !DP.GENERICO.test(i.n)); persGrava(c, F); }
+}
+// ----- os bônus de cada etapa. b vale em todo teste da etapa; u vale em um teste só (nos três cortes, o primeiro) -----
 function bonusEtapas(r, tipo, et) {
-  const B = {}, part = [...new Set(et.map(k => CZ.quem[k] || me.c).filter(Boolean))];
-  const peixe = r.g === 'Peixes' || /sushi|sashimi|peixe|atum|salm|tai no|saba|buri|enguia|polvo|lula|ostra|caranguejo|marisc/.test(semAcL(r.n));
-  const carne = r.g === 'Carnes' || /costela|caca|carne|churrasco|yakitori|frango|lagarto|tsukune|kakuni|tataki|genghis/.test(semAcL(r.n));
-  const doce = r.g === 'Doces', cha = r.g === 'Bebidas' || r.g === 'País do Chá' || /\bcha\b/.test(semAcL(r.n));
-  const equipe = tipo === 'completa' && part.length >= 3 && part.some(c => temApt(persDe(c), 'Chef de Equipe')), primeiro = new Set();
-  let ingr = CZ.ingr === 'fresco' ? 1 : CZ.ingr === 'excelente' ? 2 : 0;
+  const B = {}, quem = k => CZ.quem[k] || me.c || cozinheiros()[0], part = [...new Set(et.map(quem).filter(Boolean))], nm = semAcL(r.n), alguem = n => part.find(c => temApt(persDe(c), n));
+  const peixe = r.g === 'Peixes' || /sushi|sashimi|peixe|atum|salm|tai no|saba|buri|enguia|polvo|lula|ostra|caranguejo|marisc/.test(nm);
+  const carne = r.g === 'Carnes' || /costela|caca|carne|churrasco|yakitori|frango|lagarto|tsukune|kakuni|tataki|genghis/.test(nm);
+  const doce = r.g === 'Doces', cha = r.g === 'Bebidas' || r.g === 'País do Chá' || /\bcha\b/.test(nm), cura = /carne seca|defumad|nanbanzuke|conserva|curad|ferment/.test(nm), reg = regiaoDe(r);
+  const equipe = tipo === 'completa' && part.length >= 3 && alguem('Chef de Equipe'), primeiro = new Set(), kit = CZ.amb < -1 && cozBolsas(et).some(b => b.itens.some(i => /^kit de campo/i.test(i.n) && i.q > 0)), amb = kit ? CZ.amb + 1 : CZ.amb;
   for (const k of et) {
-    const c = CZ.quem[k] || me.c, F = persDe(c), L = []; let b = 0; const soma = (n, why) => { if (n) { b += n; L.push((n > 0 ? '+' : '−') + Math.abs(n) + ' ' + why); } };
+    const c = quem(k), F = persDe(c), L = [], L1 = []; let b = 0, u = 0; const soma = (n, why, um) => { if (!n) return; if (um) u += n; else b += n; const s = (n > 0 ? '+' : '−') + Math.abs(n) + ' ' + why; L.push(s); if (um) L1.push(s); };
     if (temApt(F, 'Cozinheiro') && (k === 'prep' || k === 'tec')) soma(1, 'Cozinheiro');
     if (temApt(F, 'Itamae') && k === 'prep' && peixe) soma(2, 'Itamae');
-    if (temApt(F, 'Mestre dos Cortes') && k === 'prep' && carne) soma(1, 'Mestre dos Cortes');
+    if (temApt(F, 'Mestre dos Cortes') && k === 'prep' && carne && !/sushi|sashimi/.test(nm)) soma(1, 'Mestre dos Cortes', 1);
     if (temApt(F, 'Confeiteiro') && k === 'fin' && doce) soma(2, 'Confeiteiro');
     if (temApt(F, 'Mestre do Chá') && (k === 'trad' || k === 'fin') && cha) soma(2, 'Mestre do Chá');
     if (temApt(F, 'Mestre da Fogueira') && k === 'tec' && CZ.amb < 0) soma(2, 'Mestre da Fogueira');
+    if (temApt(F, 'Mestre da Fermentação') && k === 'tec' && cura) soma(1, 'Mestre da Fermentação', 1);
     if (temApt(F, 'Banqueteiro') && k === 'trad' && tipo === 'banquete') soma(1, 'Banqueteiro');
-    if (CZ.amb < 0) { if (temApt(F, 'Chef de Campo')) L.push('ambiente ignorado (Chef de Campo)'); else soma(CZ.amb, 'ambiente'); }
-    if (ingr > 0) { soma(1, CZ.ingr === 'fresco' ? 'ingrediente fresco' : 'ingrediente excelente'); ingr--; }
-    if (equipe && !primeiro.has(c)) { primeiro.add(c); soma(1, 'Chef de Equipe'); }
+    if (k === 'trad' && reg && regioesDe(F).includes(reg)) soma(2, `Cozinha Regional (${reg})`);
+    const fa = familiasDe(F).find(q => q && q.r === r.n); if (fa && fa.k === k) soma(2, 'Receita de Família', 1);
+    if (r.as && r.as.c === c && r.as.k === k) soma(1, 'Receita Assinatura', 1);
+    if (tipo === 'banquete' && CZ.gestor === k && (k === 'trad' || k === 'fin')) { const g = cozinheiros().find(q => temApt(persDe(q), 'Gestor de Salão')); if (g) soma(1, `Gestor de Salão (${nome(g)})`, 1); }
+    if (amb < 0) { if (temApt(F, 'Chef de Campo')) L.push('ambiente ignorado (Chef de Campo)'); else soma(amb, kit ? 'ambiente (com o Kit de campo)' : 'ambiente'); } else if (kit) L.push('ambiente resolvido (Kit de campo)');
+    if (equipe && !primeiro.has(c)) { primeiro.add(c); soma(1, 'Chef de Equipe', 1); }
     if (k === 'tec' && CZ.fogo) soma(CZ.fogo, 'Controle do Fogo');
     const q = refDe(c); if (q && q.mr.includes('Paladar Viajado') && k === 'trad') soma(1, 'Paladar Viajado'); if (q && q.mr.includes('Cozinheiro Experiente') && k === 'fin') soma(1, 'Cozinheiro Experiente');
-    const m = Math.round(+CZ.mod[k] || 0); soma(m, 'ajuste');
-    B[k] = { c, v: valorEtapa(c, k), b, L, mise: temApt(F, 'Mise en Place') };
+    if (CZ.raro === 'Chá da Lua Minguante' && cha && k === 'trad') soma(1, 'Chá da Lua Minguante', 1);
+    soma(Math.round(+CZ.mod[k] || 0), 'ajuste');
+    let v = valorEtapa(c, k); if (k === 'fin' && cha && temApt(F, 'Mestre do Chá') && !cozUsou(c, 'cha')) { const cu = valorEtapa(c, 'trad'); if (cu > v) { v = cu; L.push('Cultura no lugar de Arte (Mestre do Chá)'); } }
+    B[k] = { c, v, b, u, L, L1, mise: temApt(F, 'Mise en Place') };
   }
+  const poe = (k, n, why, um) => { B[k][um ? 'u' : 'b'] += n; const s = (n > 0 ? '+' : '−') + Math.abs(n) + ' ' + why; B[k].L.push(s); if (um) B[k].L1.push(s); }, folga = () => Object.fromEntries(et.map(k => [k, B[k].v + B[k].b + B[k].u - r.d]));
+  if (CZ.imp) poe(et.includes('tec') ? 'tec' : et[0], -Math.min(2, CZ.imp), CZ.imp > 1 ? 'ingredientes trocados (Improvisador)' : 'ingrediente trocado (Improvisador)', 1);
+  const bc = alguem('Banquete de Campanha'); if (tipo === 'completa' && amb < 0 && CZ.por >= 3 && bc && !cozUsou(bc, 'campanha')) { const f = folga(), k = et.filter(k => !temApt(persDe(B[k].c), 'Chef de Campo')).sort((a, b) => f[a] - f[b])[0]; if (k) poe(k, 1, 'Banquete de Campanha'); }
+  if ((CZ.pts || []).length) { const X = DP.espalha(CZ.pts, folga()); for (const k of et) for (const w of X.L[k]) poe(k, 1, w, 1); }
   return B;
 }
+// quanto tempo leva, com Cozinheiro Rápido e as porções a mais do Banqueteiro
+function cozTempo(r, et, tipo) { const L = cozGenteEt(et), rap = tipo !== 'banquete' && !/ferment|carne seca|defumad|conserva/.test(semAcL(r.n)) && L.some(c => temApt(persDe(c), 'Cozinheiro Rápido')), ba = tipo === 'banquete' && L.find(c => temApt(persDe(c), 'Banqueteiro')); return { m: DP.tempoPreparo(r.d, CZ.por, rap, ba ? 4 + 2 * persDe(ba).nc : 4), rap, ba }; }
 function cozinharRender(c) {
-  const r = CZ.r;
+  const kc = concMeu(), cx = cozTab().cx; concAjusta(); const r = CZ.r;
+  if (kc) c.append(hh('div', 'cnAviso', hh('span', null, hh('b', null, 'Prato do concurso. '), `${nome(kc.c)} faz as quatro etapas contra dificuldade ${kc.k.d}. Escolha a receita e os ingredientes.`), bt('Voltar ao palco', () => { fechaLivro(); CONC.abre(); }, 'lvSec'), bt('Desistir', () => { CZ.conc = null; CZ.r = null; livroRender(); }, 'lvSec')));
+  else if (cx && MESA && (!cx.c || cx.c === me.c)) c.append(CONC.avisoCaixa(cx));
   // 1) o prato
   const s1 = hh('section', 'lvBloco'); s1.append(hh('h3', null, 'O prato'));
   const lin = hh('div', 'lvLinha'); const bus = hh('input'); bus.setAttribute('list', 'lvRecs'); bus.placeholder = 'Nome da receita'; bus.value = r ? r.n : ''; bus.setAttribute('aria-label', 'Receita');
   const dl = hh('datalist'); dl.id = 'lvRecs'; for (const q of recs()) { const o = hh('option'); o.value = q.n; o.label = `${q.g} · Dif ${q.d}`; dl.append(o); }
   bus.onchange = () => { const q = recs().find(x => semAcL(x.n) === semAcL(bus.value)); if (q) { cozEscolhe(q); livroRender(); } };
-  lin.append(bus, dl, bt('Receita autoral', () => { CZ.r = { n: CZ.autor.n || 'Receita autoral', g: 'Autoral', d: CZ.autor.d, c: CZ.autor.c, e: CZ.autor.e || 'Efeito definido pelo mestre.', fonte: 'autor' }; CZ.tipo = recTipo(CZ.r); CZ.et = recEtapas(CZ.r, CZ.tipo); CZ.res = null; livroRender(); }, 'lvSec'));
+  lin.append(bus, dl, bt('Receita autoral', () => { if (!CZ.por) CZ.por = porPadrao(); CZ.esc = {}; CZ.r = { n: CZ.autor.n || 'Receita autoral', g: 'Autoral', d: CZ.autor.d, c: CZ.autor.c, e: CZ.autor.e || 'Efeito definido pelo mestre.', fonte: 'autor' }; CZ.tipo = recTipo(CZ.r); CZ.et = recEtapas(CZ.r, CZ.tipo); CZ.res = null; livroRender(); }, 'lvSec'));
   s1.append(lin);
-  if (!r) { s1.append(hh('p', 'lvNota', 'Escolha uma receita pelo nome, pela aba Receitas, ou crie uma receita autoral (o mestre define dificuldade e efeito).')); c.append(s1); return; }
+  if (!r) { s1.append(hh('p', 'lvNota', 'Escolha uma receita pelo nome, pela aba Receitas, ou crie uma receita autoral (o mestre define dificuldade e efeito).')); c.append(s1); if (!kc) c.append(hh('section', 'lvBloco', hh('h3', null, 'Quer um desafio?'), hh('p', 'lvNota', 'Invente um prato com uma caixa surpresa ou dispute um Concurso Culinário com jurados.'), hh('div', 'lvAcoes', bt('Ver os desafios', () => { LV.cz = 'desafios'; livroRender(); }, 'lvSec')))); return; }
   if (r.fonte === 'autor') {
     const g = hh('div', 'lvGrade');
     const cp = (rot, el) => hh('label', 'lvCp', hh('span', null, rot), el);
@@ -8307,21 +8394,23 @@ function cozinharRender(c) {
     const d = hh('input'); d.type = 'number'; d.min = 8; d.max = 30; d.value = r.d; d.onchange = () => { CZ.autor.d = r.d = Math.max(8, Math.min(30, Math.round(+d.value || 12))); CZ.et = recEtapas(r, CZ.tipo); livroRender(); };
     const ct = hh('select'); for (const k of REF_CATS) { const o = hh('option', null, k); if (k === r.c) o.selected = true; ct.append(o); } ct.onchange = () => { CZ.autor.c = r.c = ct.value; };
     const e = hh('textarea'); e.rows = 2; e.value = r.e; e.oninput = () => { CZ.autor.e = r.e = e.value.slice(0, 200); };
-    g.append(cp('Nome', n), cp('Dificuldade', d), cp('Categoria', ct)); s1.append(g, cp('Efeito', e));
-  } else { s1.append(hh('p', 'lvPrato', hh('b', null, r.n), ` · ${r.g} · Dificuldade ${r.d}`), hh('p', null, (r.c ? r.c + ': ' : '') + r.e)); if (r.i) s1.append(hh('p', 'lvPre', hh('b', null, r.fonte === 'menu' ? 'Composição: ' : 'Ingredientes: '), r.i)); }
+    const ii = hh('input'); ii.value = r.i || ''; ii.placeholder = 'Truta, arroz, limão'; ii.onchange = () => { CZ.autor.i = r.i = ii.value.slice(0, 160); r.ing = r.i.split(/,| e /).map(s => s.trim()).filter(Boolean).slice(0, 6); CZ.esc = {}; livroRender(); };
+    g.append(cp('Nome', n), cp('Dificuldade', d), cp('Categoria', ct), cp('Ingredientes', ii)); s1.append(g, cp('Efeito', e), hh('div', 'lvAcoes', bt('Guardar no livro do grupo', () => DU.guardaAutoral(r), 'lvSec', 'A receita passa a aparecer na aba Receitas para todos')));
+  } else { const tx = hh('div', null, hh('p', 'lvPrato', hh('b', null, r.n), ` · ${r.g} · Dificuldade ${r.d}`), hh('p', null, (r.c ? r.c + ': ' : '') + r.e)); s1.append(hh('div', 'lvPrG', cozFoto(r, 200, 150), tx)); if (r.i) tx.append(hh('p', 'lvPre', hh('b', null, r.fonte === 'menu' ? 'Composição: ' : 'Ingredientes: '), r.i)); tx.append(hh('div', 'lvAcoes', bt(kc ? 'Cozinhar para o concurso' : 'Cozinhar na bancada', cozBancada, 'lvPri', 'Joga cada etapa na cozinha em 3D: três cortes, o ponto do fogo, o tempero e a montagem'))); }
   // tipo de refeição e etapas
   const tp = hh('div', 'lvChips'); for (const [k, n, d] of REF_TIPOS) { const b = bt(n, () => { CZ.tipo = k; CZ.et = recEtapas(r, k); CZ.res = null; livroRender(); }, 'lvChip', `Dura ${d}`); b.setAttribute('aria-pressed', CZ.tipo === k); tp.append(b); }
-  s1.append(hh('p', 'lvRot', 'Tipo de refeição'), tp); c.append(s1);
-  // 2) as etapas
+  if (!kc) s1.append(hh('p', 'lvRot', 'Tipo de refeição'), tp); c.append(s1);
+  // 2) os ingredientes e as etapas
+  const P0 = cozPlano(CZ.et || recEtapas(r, CZ.tipo)); c.append(DU.bloco(r, CZ.et || recEtapas(r, CZ.tipo), P0));
   const s2 = hh('section', 'lvBloco'); s2.append(hh('h3', null, 'Etapas e quem cozinha'));
   const et = CZ.et || recEtapas(r, CZ.tipo), B = bonusEtapas(r, CZ.tipo, et), quem = cozinheiros();
   s2.append(hh('div', 'lvEtapa cab', hh('span', null, 'Etapa'), hh('span', null, 'Quem faz'), hh('span', null, 'Valor'), hh('span', null, 'Ajuste'), hh('span', null, 'Bônus')));
   for (const [k, n, at] of ETAPAS) {
     const on = et.includes(k), row = hh('div', 'lvEtapa' + (on ? '' : ' off'));
-    const l = hh('label', 'lvChk'); const cb = hh('input'); cb.type = 'checkbox'; cb.checked = on; cb.onchange = () => { CZ.et = cb.checked ? ETAPAS.map(e => e[0]).filter(x => x === k || et.includes(x)) : et.filter(x => x !== k); if (!CZ.et.length) CZ.et = [k]; CZ.res = null; livroRender(); };
+    const l = hh('label', 'lvChk'); const cb = hh('input'); cb.type = 'checkbox'; cb.checked = on; cb.disabled = !!kc; cb.onchange = () => { CZ.et = cb.checked ? ETAPAS.map(e => e[0]).filter(x => x === k || et.includes(x)) : et.filter(x => x !== k); if (!CZ.et.length) CZ.et = [k]; CZ.res = null; livroRender(); };
     l.append(cb, hh('b', null, n), hh('small', null, ' ' + at)); row.append(l);
     if (on) {
-      const sq = hh('select'); sq.setAttribute('aria-label', `Quem faz ${n}`); for (const q of quem) { const o = hh('option', null, nome(q)); o.value = q; if ((CZ.quem[k] || me.c) === q) o.selected = true; sq.append(o); }
+      const sq = hh('select'); sq.setAttribute('aria-label', `Quem faz ${n}`); for (const q of quem) { const o = hh('option', null, nome(q)); o.value = q; if ((CZ.quem[k] || me.c) === q) o.selected = true; sq.append(o); } sq.disabled = !!kc;
       sq.onchange = () => { CZ.quem[k] = sq.value; CZ.res = null; livroRender(); };
       const md = hh('input'); md.type = 'number'; md.min = -9; md.max = 9; md.value = CZ.mod[k] || 0; md.className = 'mini'; md.title = 'Ajuste do mestre (receita de família, assinatura, situação)'; md.setAttribute('aria-label', `Ajuste em ${n}`);
       md.onchange = () => { CZ.mod[k] = Math.max(-9, Math.min(9, Math.round(+md.value || 0))); CZ.res = null; livroRender(); };
@@ -8333,40 +8422,38 @@ function cozinharRender(c) {
   // ingredientes, ambiente e minijogos
   const g = hh('div', 'lvGrade');
   const sel = (rot, val, ops, fn) => { const s = hh('select'); for (const [k, n] of ops) { const o = hh('option', null, n); o.value = k; if (String(k) === String(val)) o.selected = true; s.append(o); } s.onchange = () => { fn(s.value); CZ.res = null; livroRender(); }; return hh('label', 'lvCp', hh('span', null, rot), s); };
-  g.append(sel('Ingredientes', CZ.ingr, [['comum', 'Comuns'], ['fresco', 'Frescos (+1 em um teste)'], ['excelente', 'Excelentes (+1 em dois testes)']], v => CZ.ingr = v),
-    sel('Onde cozinha', CZ.amb, AMBIENTES, v => CZ.amb = +v),
-    sel('Ingrediente raro', CZ.raro, [['', 'Nenhum']].concat(RYD.raros.map(x => [x.n, `${x.n} (${x.o})`])), v => CZ.raro = v),
-    sel('Controle do Fogo', CZ.fogo, [[0, 'Sem minijogo'], [1, 'Acertou os três momentos (+1 Técnica)'], [-1, 'Errou um momento (−1 Técnica)']], v => CZ.fogo = +v));
+  g.append(sel('Onde cozinha', CZ.amb, AMBIENTES, v => CZ.amb = +v),
+    sel('Controle do Fogo (rolagem direta)', CZ.fogo, [[0, 'Sem minijogo'], [1, 'Acertou os três momentos (+1 Técnica)'], [-1, 'Errou um momento (−1 Técnica)']], v => CZ.fogo = +v));
   s2.append(g);
-  const lc = hh('label', 'lvChk'); const cc = hh('input'); cc.type = 'checkbox'; cc.checked = CZ.corte; cc.onchange = () => { CZ.corte = cc.checked; CZ.res = null; }; lc.append(cc, ' Corte Perfeito: a Preparação vira três testes de Destreza');
+  const lc = hh('label', 'lvChk'); const cc = hh('input'); cc.type = 'checkbox'; cc.checked = CZ.corte; cc.onchange = () => { CZ.corte = cc.checked; CZ.res = null; }; lc.append(cc, ' Corte Perfeito na rolagem direta: a Preparação vira três testes de Destreza (na bancada é sempre assim)');
   s2.append(lc);
-  if (CZ.raro) { const x = RYD.raros.find(q => q.n === CZ.raro); if (x) s2.append(hh('p', 'lvNota', `${x.n}: ${x.e}`)); }
-  s2.append(hh('div', 'lvAcoes', bt('Rolar as etapas', cozRola, 'lvPri')));
+  const imp = cozImpede(r, et, P0); if (imp) s2.append(hh('p', 'lvAviso', imp));
+  s2.append(hh('div', 'lvAcoes', bt(kc ? 'Cozinhar para o concurso' : 'Cozinhar na bancada', cozBancada, 'lvPri', 'Joga cada etapa na cozinha em 3D: três cortes, o ponto do fogo, o tempero e a montagem'), kc ? null : bt('Rolar direto', cozRola, 'lvSec', 'Rola todas as etapas de uma vez')));
   c.append(s2);
   if (CZ.res) resultadoRender(c);
 }
 function cozRola() {
   const r = CZ.r; if (!r) return; const et = CZ.et || recEtapas(r, CZ.tipo), B = bonusEtapas(r, CZ.tipo, et);
-  if (!et.every(k => B[k] && persDe(B[k].c))) { say('Escolha quem faz cada etapa'); return; }
+  const P0 = cozPlano(et), imp = cozImpede(r, et, P0); if (imp) { say(imp); return; } Object.assign(B, bonusEtapas(r, CZ.tipo, et)); cozComecou(cozGastos(P0), et);
   const linhas = []; let carry = 0, extraTec = 0, extraFin = 0, crit = false;
   const rola = (k, c, total, desc) => { const lr = rolarAuto({ k: 'teste', dados: [{ f: 8 }, { f: 8 }], bonus: total, alvo: r.d, desc: desc.slice(0, 40), quem: { c, n: nome(c), gm: ehMestre() && !me.c ? 1 : 0 }, quieto: true }); return [lr, avaliar(lr)]; };
   for (const k of et) {
     const q = B[k], n = ETAPAS.find(e => e[0] === k)[1];
     let b = q.b + carry; carry = 0; if (k === 'tec') b += extraTec; if (k === 'fin') b += extraFin;
     if (k === 'prep' && CZ.corte) {                                   // Corte Perfeito: três testes de Destreza
-      let ok = 0, sub = []; for (let j = 0; j < 3; j++) { const [lr, a] = rola(k, q.c, q.v + b, `${r.n}: corte ${j + 1}`); if (a.tom === 'crit') crit = true; if (a.tom === 'ok' || a.tom === 'crit') ok++; sub.push(`${a.nat}+${q.v + b}=${a.total}`); }
+      let ok = 0, sub = []; for (let j = 0; j < 3; j++) { const w = q.v + b + (j ? 0 : q.u), [lr, a] = rola(k, q.c, w, `${r.n}: corte ${j + 1}`); if (a.tom === 'crit') crit = true; if (a.tom === 'ok' || a.tom === 'crit') ok++; sub.push(`${a.nat}+${w}=${a.total}`); }
       if (ok >= 2) extraTec = 1; if (ok >= 3) extraFin = 1;
       linhas.push({ k, n: 'Preparação (Corte Perfeito)', c: q.c, ok: ok >= 1, txt: `${ok} de 3 cortes (${sub.join(', ')})` + (ok >= 2 ? ' · +1 na Técnica' : '') + (ok >= 3 ? ' e +1 na Finalização' : '') + (ok === 0 ? ' · a etapa foi arruinada' : ''), crit: false });
       if (ok >= 1 && q.mise) carry = 1; continue;
     }
-    const [lr, a] = rola(k, q.c, q.v + b, `${r.n}: ${n}`);
+    b += q.u; const [lr, a] = rola(k, q.c, q.v + b, `${r.n}: ${n}`);
     const ok = a.tom === 'ok' || a.tom === 'crit'; if (a.tom === 'crit') crit = true;
     linhas.push({ k, n, c: q.c, ok, crit: a.tom === 'crit', falhaCrit: a.tom === 'falha', txt: `2d8 (${lr.dados.map(d => d.v).join(' + ')}) ${q.v + b >= 0 ? '+' : '−'} ${Math.abs(q.v + b)} = ${a.total} contra ${r.d}` });
     if (ok && k === 'prep' && q.mise) carry = 1;
   }
   const n = linhas.length, okN = linhas.filter(l => l.ok).length;
   let qi = okN * 2 < n ? 0 : okN * 2 === n ? 1 : okN < n ? 2 : crit ? 4 : 3;
-  CZ.res = { linhas, q: QUAL[qi], crit, para: null };
+  CZ.res = { linhas, q: QUAL[qi], crit, para: null, por: CZ.por, tp: cozTempo(r, et, CZ.tipo).m };
   CZ.para = null; livroRender();
   setTimeout(() => { const el = $('lvRes'); if (el) el.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 30);
 }
@@ -8377,6 +8464,7 @@ function cozEfeito() {
   if (!d) { d = tipo === 'lanche' ? 'cena' : tipo === 'completa' ? 'desc' : 'h'; m = tipo === 'comum' ? 240 : tipo === 'elab' ? 480 : tipo === 'banquete' ? 1440 : 0; }
   const cook = CZ.quem.prep || CZ.quem.tec || me.c, nutri = temApt(persDe(cook), 'Nutrição Shinobi') && ['Corpo', 'Energia', 'Exploração'].includes(r.c);
   if (d === 'h' && tipo !== 'banquete' && (qi >= 3 || nutri)) m = Math.ceil(m * 1.5 / 30) * 30;      // Excelente (ou Nutrição Shinobi): +50%, para cima na meia hora
+  if (CZ.raro === 'Cogumelo Lunar' && r.c === 'Mente' && d === 'h') m = Math.ceil(m * 1.5 / 30) * 30;
   if (qi === 4 && CZ.gs === 'dobro' && d === 'h') m *= 2;
   let tv = a.tv, tc = a.tc;
   if (qi === 4 && CZ.gs === 'bonus') { if (tv) tv++; else if (tc) tc++; }
@@ -8384,9 +8472,23 @@ function cozEfeito() {
   if (CZ.raro === 'Raiz de Uzushio' && r.c === 'Energia' && (tc || a.rc)) tc = tc ? tc + 1 : tc;
   const extra = []; if (qi === 4 && CZ.gs === 'bonus' && !a.tv && !a.tc) extra.push('+1 no bônus numérico (Grande Sucesso)'); if (qi === 4 && CZ.gs === 'social') extra.push('+1 num teste Social durante a refeição');
   if (CZ.raro) { const x = RYD.raros.find(q => q.n === CZ.raro); if (x) extra.push(x.e); }
+  if (qi >= 3 && cozGenteEt(CZ.et).some(c => temApt(persDe(c), 'Apresentação Impecável'))) extra.push('+1 num teste Social enquanto a refeição é servida (Apresentação Impecável)');
+  const tg = [CZ.tempero, CZ.raro === 'Sal Rubro' && 'Aromático'].filter(Boolean); if (tg.length) extra.push(`tag ${tg.join(' e ')}`);
   const t = (r.e + (extra.length ? ' ' + extra.join(' · ') : '')).slice(0, 240);
-  return { r: r.n, c: r.c, t, d, m, tv, tc, rv: a.rv, rc: a.rc + (CZ.raro === 'Raiz de Uzushio' && r.c === 'Energia' && a.rc ? 1 : 0), rp: a.rp, por: nome(cook) };
+  return { r: r.n, c: r.c, t, d, m, tv, tc, rv: a.rv + (CZ.raro === 'Mel de Abelha Gigante' && r.g === 'Doces' ? 1 : 0), rc: a.rc + (CZ.raro === 'Raiz de Uzushio' && r.c === 'Energia' && a.rc ? 1 : 0), rp: a.rp, por: nome(cook) };
 }
+// quantas porções saem: o Grande Sucesso pode render metade a mais, sem gastar ingredientes
+const cozRende = (n, gs) => gs === 'porcoes' ? n + Math.max(n >= 2 ? 1 : 0, Math.floor(n / 2)) : n;
+// porções que sobram viram prato pronto na bolsa; o que o Conservador prepara dura o triplo
+function guardaPorcao(c, r, q, ef, n) {
+  if (!c || n < 1) return; if (!podeEditar(c)) c = me.c; const F0 = persDe(c); if (!F0 || !podeEditar(c)) return; const F = JSON.parse(JSON.stringify(F0)), cons = cozGenteEt(CZ.et).some(x => temApt(persDe(x), 'Conservador'));
+  F.inv.itens.push(limpaItem({ n: r.n.slice(0, 50), q: n, comp: .3, d: '(prato pronto)', v: relAgora() + DP.vidaPrato(r, cons), pt: { r: r.n, g: r.g, d: r.d, q, esp: r.esp, ef: q >= 2 ? ef : null } })); if (F.inv.itens.length > 60) F.inv.itens.shift(); persGrava(c, F); say(`${n} ${n > 1 ? 'porções guardadas' : 'porção guardada'} na bolsa de ${nome(c)}`);
+}
+// ao começar: tira os ingredientes das bolsas e marca o que é uma vez por cena ou por descanso
+function cozComecou(g, et) { cozGasta(g); const U = [], r = CZ.r, cha = r.g === 'Bebidas' || r.g === 'País do Chá' || /\bcha\b/.test(semAcL(r.n)); if (et.includes('fin') && cha) { const c = CZ.quem.fin || me.c, F = persDe(c); if (temApt(F, 'Mestre do Chá') && !cozUsou(c, 'cha') && valorEtapa(c, 'trad') > valorEtapa(c, 'fin')) U.push([c, 'cha', 'cena']); }
+  if (CZ.tipo === 'completa' && CZ.amb < 0 && CZ.por >= 3) { const c = cozGenteEt(et).find(c => temApt(persDe(c), 'Banquete de Campanha') && !cozUsou(c, 'campanha')); if (c) U.push([c, 'campanha', 'desc']); } if (U.length) pedeRef('usou', { L: U }); }
+// receita do grupo: conta os Excelentes em dias diferentes, até virar Receita Assinatura
+function cozRegistra(r, q) { if (r.fonte === 'aut' && q >= 3) pedeRef('autoral', { n: r.n, ex: 1 }); }
 function resultadoRender(c) {
   const res = CZ.res, s = hh('section', 'lvBloco lvRes'); s.id = 'lvRes'; s.tabIndex = -1;
   s.append(hh('h3', null, 'Resultado: ', hh('span', 'lvQual q' + QUAL.indexOf(res.q), res.q)));
@@ -8397,16 +8499,19 @@ function resultadoRender(c) {
     for (const [k, n] of GS_OPC) { const l = hh('label', 'lvChk'); const rb = hh('input'); rb.type = 'radio'; rb.name = 'lvgs'; rb.checked = CZ.gs === k; rb.onchange = () => { CZ.gs = k; livroRender(); }; l.append(rb, ' ' + n); gs.append(l); } s.append(gs); }
   // servir
   const quem = cozinheiros(), para = CZ.para || (CZ.para = quem.filter(q => q === me.c || peers.some(p => p.presence && p.presence.c === q) || !MESA));
-  const sv = hh('div', 'lvServir'); sv.append(hh('p', 'lvRot', 'Servir para'));
+  const rende = cozRende(res.por || CZ.por, qi === 4 ? CZ.gs : ''), fam = qi === 3 && cozGenteEt(CZ.et).some(c => familiasDe(persDe(c)).some(f => f && f.r === CZ.r.n));
+  const sv = hh('div', 'lvServir'); sv.append(hh('p', 'lvRot', `Servir para (rende ${rende} ${rende > 1 ? 'porções' : 'porção'})`));
   for (const q of quem) { const l = hh('label', 'lvChk'); const cb = hh('input'); cb.type = 'checkbox'; cb.checked = para.includes(q); cb.onchange = () => { CZ.para = cb.checked ? para.concat([q]) : para.filter(x => x !== q); }; l.append(cb, ' ' + nome(q)); sv.append(l); }
   s.append(sv);
   const ef = qi >= 2 && CZ.r.c ? cozEfeito() : null;
   const a0 = ef ? refAnalisa(CZ.r.e) : null;
   if (ef) s.append(hh('p', 'lvEf', hh('b', null, `Efeito de Refeição (${ef.c}): `), ef.t, ` · dura ${refDur(ef)}` + (ef.tv !== a0.tv ? ` · ${ef.tv} de Vitalidade temporária no total` : '') + (ef.tc !== a0.tc ? ` · ${ef.tc} de Chakra temporário no total` : '')));
   else if (qi >= 2) s.append(hh('p', 'lvNota', CZ.r.n === 'Peixe de Fogueira' ? 'Sem Efeito de Refeição, mas quem come fica Bem Alimentado.' : 'Este prato não tem Efeito de Refeição com categoria; quem come fica Bem Alimentado.'));
-  s.append(hh('div', 'lvAcoes', bt('Servir a refeição', () => {
-    const para = (CZ.para || []).filter(q => CHARS.includes(q)); if (!para.length) { say('Escolha quem come'); return; }
-    pedeRef('servir', { r: CZ.r.n, q: res.q, para, ef: ef ? [ef] : null, bem: CZ.r.n === 'Peixe de Fogueira' ? 1 : 0, mem: qi === 4 && CZ.gs === 'memoria' ? 1 : 0 });
+  if (fam) { const l = hh('label', 'lvChk'), cb = hh('input'); cb.type = 'checkbox'; cb.checked = !!res.mem; cb.onchange = () => { res.mem = cb.checked; }; l.append(cb, ' Memória Gastronômica (Receita de Família, se a cena for importante)'); s.append(l); }
+  s.append(hh('div', 'lvAcoes', qi ? bt('Guardar tudo na bolsa', () => { guardaPorcao(CZ.quem.prep || CZ.quem.tec || me.c, CZ.r, qi, ef, rende); CZ.res = null; LV.cz = 'despensa'; livroRender(); }, 'lvSec', 'As porções ficam na bolsa de quem cozinhou, para comer depois') : null, bt('Servir a refeição', () => {
+    const para = (CZ.para || []).filter(q => CHARS.includes(q)); if (!para.length) { say('Escolha quem come'); return; } if (para.length > rende) { say(`A receita rende ${rende}: tire alguém ou faça mais porções`); return; }
+    if (qi && rende > para.length) guardaPorcao(CZ.quem.prep || CZ.quem.tec || me.c, CZ.r, qi, ef, rende - para.length);
+    pedeRef('servir', { r: CZ.r.n, q: res.q, para, ef: ef ? [ef] : null, bem: CZ.r.n === 'Peixe de Fogueira' ? 1 : 0, mem: qi === 4 && CZ.gs === 'memoria' || fam && res.mem ? 1 : 0, tp: res.tp || 0 }); cozRegistra(CZ.r, qi);
     if (!ehMestre()) say('Refeição servida: o mestre aplica os efeitos'); CZ.res = null; LV.cz = 'mesa'; livroRender();
   }, 'lvPri')));
   c.append(s);
@@ -8421,7 +8526,7 @@ function mesaRender(c) {
     const x = R[q]; if (!x || (!x.e.length && !x.b && !x.m)) continue; algum = true;
     const card = hh('div', 'lvCard'); card.append(hh('p', 'lvQuem', hh('b', null, nome(q)), x.b ? hh('span', 'lvTag ok', 'Bem Alimentado') : null, x.m ? hh('span', 'lvTag', `${x.m} ${x.m === 1 ? 'memória' : 'memórias'}`) : null));
     for (const e of x.e) { const pode = gm || q === me.c;
-      card.append(hh('div', 'lvEfLin', hh('span', null, hh('b', null, (e.c ? e.c + ' · ' : '') + e.r), ` (${e.q}) — ${e.t}`, hh('small', null, ` · ${refDur(e)}` + (e.tv ? ` · ${e.tv} Vit temp.` : '') + (e.tc ? ` · ${e.tc} Chakra temp.` : '') + (e.por ? ` · por ${e.por}` : ''))),
+      card.append(hh('div', 'lvEfLin', cozFoto({ n: e.r, c: e.c }, 60, 45), hh('span', null, hh('b', null, (e.c ? e.c + ' · ' : '') + e.r), ` (${e.q}) — ${e.t}`, hh('small', null, ` · ${refDur(e)}` + (e.tv ? ` · ${e.tv} Vit temp.` : '') + (e.tc ? ` · ${e.tc} Chakra temp.` : '') + (e.por ? ` · por ${e.por}` : ''))),
         pode ? bt(e.d === 'uso' ? 'Usado' : 'Encerrar', () => pedeRef('tira', { c: q, i: e.i }), 'lvMini') : null)); }
     if (gm) { const ac = hh('div', 'lvAcoes');
       ac.append(bt('+1 memória', () => pedeRef('mem', { c: q, n: 1 }), 'lvMini', 'Memória Gastronômica: o mestre decide quando a cena tem peso'), bt('−1', () => pedeRef('mem', { c: q, n: -1 }), 'lvMini'));
@@ -8440,7 +8545,7 @@ function mesaRender(c) {
 function refFicha(el, id) {
   if (!id || !id.startsWith('c:')) return; const c = id.slice(2), x = refDe(c); if (!x || (!x.e.length && !x.b)) return;
   const b = hh('div', 'refFi'); b.append(hh('p', 'refT', 'Refeição', x.b ? hh('span', 'refBem', 'Bem Alimentado') : null));
-  for (const e of x.e) b.append(hh('p', 'refE', hh('b', null, e.r), ` — ${e.t} `, hh('small', null, `(${refDur(e)})`)));
+  for (const e of x.e) b.append(hh('p', 'refE', cozFoto({ n: e.r, c: e.c }, 40, 30), hh('b', null, e.r), ` — ${e.t} `, hh('small', null, `(${refDur(e)})`)));
   el.appendChild(b);
 }
 
@@ -8467,6 +8572,7 @@ const REGRAS = [
  ['Livro de receitas e progressão', 'Receitas são conhecimento, não poderes. Descobrir uma receita: depois de provar, Inteligência ou Cultura (normalmente Dif 16); sucesso aprende uma versão aproximada (−1 num teste até sair Excelente), Grande Sucesso aprende a receita completa. Receita autoral: o mestre define dificuldade e efeito; depois de três Excelentes em ocasiões diferentes, vira Receita Assinatura (+1 permanente num teste dela; uma por personagem).'],
  ['Memórias Gastronômicas', 'Refeições ligadas a pessoas e momentos importantes, decididas pelo mestre. A cada cinco memórias, uma recompensa (no máximo três na campanha): Corpo Nutrido (+1 Vitalidade máxima), Espírito Nutrido (+1 Chakra máximo), Paladar Viajado (+1 Cultura na gastronomia), Cozinheiro Experiente (+1 Arte na culinária), Estômago de Ferro (+1 Vigor contra fome, comida estragada e venenos alimentares).'],
  ['Restaurantes e locais', 'Ichiraku (ramen e pratos do dia a dia) · Shinobi Shokudō (refeições de missão e treino em equipe) · Casa da Bruma (peixes e cortes) · Chaleira do Daimyō (etiqueta e alta gastronomia) · Barraca do Deserto (curry, grelhados, conservas) · Mercado do Porto (ingredientes frescos, peixes raros e boatos).'],
+ ['Como esta mesa aplica', 'Ingrediente comum pode sair do suprimento do grupo; fresco, excelente e raro precisam estar na bolsa de quem cozinha (na aba Despensa o mestre pode exigir tudo da bolsa). A validade corre com o relógio da mesa e para enquanto a página do mestre está fechada. Concurso Culinário e Ingrediente Surpresa ficam na aba Desafios. Nos três cortes, bônus que vale em um teste só entra no primeiro.'],
  ['Criando novos pratos', 'Dif 8–10: Bem Alimentado, +1 situacional ou utilidade de viagem · 12–14: +1 num teste relevante, +2 pontos temporários ou pequena recuperação · 16–18: +1 mais versátil, +3 a +4 pontos temporários ou uma rerrolagem limitada · 20–24: combinação forte mas situacional, nunca bônus permanente · 28+: recompensa narrativa rara.'],
  ['Ganchos de missão', 'Caça ao ingrediente · Banquete diplomático · Restaurante em crise · Concurso culinário · Receita perdida · Chef desaparecido · Ingredientes envenenados · Entrega urgente · Caçada gourmet · Festival regional.'],
 ];
@@ -8475,7 +8581,76 @@ function regrasRender(c) {
   const m = hh('section', 'lvBloco lvRegra'); m.append(hh('h3', null, 'Menus sugeridos'));
   for (const x of RYD.menus2) m.append(hh('p', null, hh('b', null, x.n + ': '), `${x.comp}. ${x.ctx}`)); c.append(m);
 }
-livroPronto = true;
+// ----- a cozinha em 3D: a bancada joga as etapas e devolve o resultado para as mesmas contas daqui -----
+let BANC = null, bancVem = null, cozCena = null;
+const cozHora = () => { const tm = ((worldMin() % DAYMIN) + DAYMIN) % DAYMIN; return darkness(tm) > .5 ? 'noite' : darkness(tm) > .08 || tm > 1020 && tm < 1140 ? 'tarde' : 'dia'; };
+const cozGente = () => [...new Set([me.c, ...peers.map(p => p.presence && p.presence.c)].filter(c => c && CHARS.includes(c)))];
+// faz a conta da cozinha com os dados de uma bancada, sem mexer no formulário aberto
+function cozCom(B, f) { const g = {}; for (const k of ['r', 'tipo', 'et', 'quem', 'mod', 'ingr', 'amb', 'raro', 'raroK', 'fogo', 'gs', 'res', 'corte', 'por', 'pts', 'imp', 'tags', 'tempero', 'gestor']) g[k] = CZ[k]; Object.assign(CZ, { r: B.r, tipo: B.tipo, et: B.et, quem: B.quem, fogo: 0 }, B.cfg || {}, B.gs ? { gs: B.gs } : {}, B.q != null ? { res: { linhas: B.linhas, q: QUAL[B.q], crit: B.crit } } : {}); try { return f(); } finally { Object.assign(CZ, g); } }
+const esperaDados = () => new Promise(r => { const t0 = Date.now(), v = () => { const q = rolosEl.firstElementChild; if (Date.now() - t0 > 4200 || (Date.now() - t0 > 250 && (!q || q.classList.contains('pronto')))) setTimeout(r, 260); else setTimeout(v, 60); }; v(); });
+function bancada() { return BANC ? Promise.resolve(BANC) : bancVem || (bancVem = import('./bancada.js').then(m => BANC = m.criaBancada({ raiz: document.body, cid: () => mesa ? mesa.cid : 'solo', eu: () => me.c, nome, visual: visDe, proprio: v => SPR_ON.has(v),
+  folha(c) { const e = E(visDe(c) + '_parado_frente'); if (!e) return null; const k = document.createElement('canvas'); k.width = 64; k.height = 52; k.getContext('2d').drawImage(pages[e[0]], e[1], e[2], 32, 32, 16, 20, 32, 32); return () => k; },
+  conectados: cozGente, solo: () => !MESA, calmo: () => reduzMov || !!CFG.calmo, leve: () => !!CFG.leve, som: { ctx: () => somCtx(), saida: saidaSom, liga: () => CFG.efx && !document.hidden, lugar: somLugar }, manda: m => { if (mesa) mesa.sendEvent({ k: 'acao', a: 'coz', op: m.op, p: m }).catch(() => {}); },      // o recado vai inteiro em p: a rede troca o id da mensagem
+ 
+  valor: (B, k) => cozCom(B, () => { const q = bonusEtapas(B.r, B.tipo, B.et)[k]; return q || { v: 0, b: 0, u: 0, L: [], mise: 0 }; }),
+  rola(c, total, alvo, desc, quieto) { const lr = rolarAuto({ k: 'teste', dados: [{ f: 8 }, { f: 8 }], bonus: total, alvo, desc: desc.slice(0, 40), quem: { c: c || null, n: nome(c) || 'Mestre', gm: ehMestre() && !me.c ? 1 : 0 }, quieto }), a = avaliar(lr); return { d: lr.dados.map(q => q.v), t: a.total, ok: a.tom === 'ok' || a.tom === 'crit', cr: a.tom === 'crit', fa: a.tom === 'falha' }; },
+  dados: esperaDados, dadosBase: () => { const q = rolosEl.firstElementChild; return q ? q.getBoundingClientRect().bottom : 0; },
+  resultado(B) { Object.assign(CZ, { r: B.r, tipo: B.tipo, et: B.et.slice(), quem: Object.assign({}, B.quem), res: { linhas: B.linhas, q: QUAL[B.q], crit: B.crit, para: null }, para: null }); if (!lvEl.hidden) livroRender(); },
+  efeito: B => B.q >= 2 && B.r.c ? cozCom(B, () => { const e = cozEfeito(); return Object.assign({ dura: e.d === 'uso' || e.d === 'rec' ? '' : refDur(e) }, e); }) : null, gs: GS_OPC, comensais: cozinheiros,
+  servir(B, para) { const ef = B.q >= 2 && B.r.c ? cozCom(B, cozEfeito) : null, rende = cozRende(B.por || 1, B.q === 4 ? B.gs : ''); if (B.q && rende > para.length) cozCom(B, () => guardaPorcao(B.quem[B.et[0]] || me.c, B.r, B.q, ef, rende - para.length)); if (para.length) pedeRef('servir', { r: B.r.n, q: QUAL[B.q], para, ef: ef ? [ef] : null, bem: B.r.n === 'Peixe de Fogueira' ? 1 : 0, mem: B.q === 4 && B.gs === 'memoria' || B.fam && B.q === 3 && B.mem ? 1 : 0, tp: B.tp || 0 }); cozRegistra(B.r, B.q); CZ.res = null; LV.cz = para.length ? 'mesa' : 'despensa'; if (!lvEl.hidden) livroRender(); },
+  serviu(para, r) { const on = cozGente(); for (const c of para) if (!on.includes(c)) { comeMapa(c, r, 0, 4, null, true); if (mesa) mesa.sendEvent({ k: 'acao', a: 'coz', op: 'sozinho', c, r: { n: r.n, c: r.c } }).catch(() => {}); } }, mordeu(c, r, i, n, m) { comeMapa(c, r, i, n, m); if (mesa) mesa.sendEvent({ k: 'acao', a: 'coz', op: 'bite', c, r: { n: r.n, c: r.c }, i, n, m }).catch(() => {}); }, comeu(c, r) { comeMapa(c, r, 0, 4, null, true); if (mesa) mesa.sendEvent({ k: 'acao', a: 'coz', op: 'sozinho', c, r: { n: r.n, c: r.c } }).catch(() => {}); },
+  temApt: (c, n) => temApt(persDe(c), n), usou: cozUsou, marca: (c, k, e) => pedeRef('usou', { L: [[c, k, e]] }), regiao: regiaoDe, ehMestre, temMestre: () => ehMestre() || !!(gmCid && peerMap.has(gmCid)) || [...peerMap.values()].some(p => p.presence && p.presence.gm), registra: r => DU.guardaAutoral(Object.assign({}, r, { prov: 1 })),
+  testaPer: (c, L, dif, d) => { const D = persCalc(persDe(c)).per, v = Math.max(...L.map(k => D[k] == null ? -99 : D[k])); return testaCoz(c, v < -90 ? 0 : v, dif, d); },
+  rende: B => cozRende(B.por || 1, B.q === 4 ? B.gs : ''), comecou: B => cozCom(B, () => cozComecou(B.gasta, B.et)), tempo: DP.dura,
+  hora: cozHora, lugar: () => aoAr() ? 'campo' : 'sala', aviso: say, fechou: B => { if (!lvEl.hidden) livroRender(); if (B && B.conc && cozTab().conc) setTimeout(() => { if (!BANC.aberta()) CONC.abre(); }, 320); }, vivo: d => CONC.vivo(d), entrega: concEntrega, guarda: d => { cozCena = d; }, outra: B => Object.assign({}, cozDados(B.r, B.tipo, B.et, B.quem, B.cfg), { lugar: B.lugar, hora: B.hora }), inicia: cozInicia }))); }
+function cozDados(r, tipo, et, quem, cfg) { const c0 = me.c && persDe(me.c) ? me.c : cozinheiros()[0] || null, q = {}; for (const k of et) q[k] = quem[k] || c0; return { id: (mesa ? mesa.cid : 'solo') + Date.now().toString(36), r: { n: r.n, g: r.g, d: r.d, c: r.c, e: r.e, i: r.i || null, fonte: r.fonte || null, tipo: r.tipo || null, ing: r.ing || null, esp: r.esp || null, met: r.met || null, as: r.as || null }, tipo, et: et.slice(), quem: q, cfg: { ingr: cfg.ingr, amb: cfg.amb, mod: Object.assign({}, cfg.mod), raro: cfg.raro, por: cfg.por || 1, pts: cfg.pts || [], imp: cfg.imp || 0, tags: cfg.tags || {}, tempero: cfg.tempero || '', gestor: cfg.gestor || '' }, por: cfg.por || 1, gasta: cfg.gasta || null, mostra: cfg.mostra || null, lugar: cfg.amb === 0 ? 'sala' : cfg.amb === -2 ? 'chuva' : 'campo', hora: cozHora(), dono: mesa ? mesa.cid : 'solo' }; }
+const pedeDesafio = p => pedeRef('desafio', { p });      // vai dentro de p: a rede troca os campos id e t
+// o prato chega ao palco com as notas que os testes deram
+function concEntrega(B, nt) { CZ.conc = null; CZ.r = null; CZ.res = null; pedeDesafio({ f: 'entrega', id: B.conc.id, i: B.conc.i, r: { n: B.r.n, g: B.r.g, esp: B.r.esp || '', c: B.r.c || '' }, nt }); if (B.r.fonte !== 'inventado') cozRegistra(B.r, B.q); }
+// sem ingrediente da bolsa, sem ajuste: o que a organização (ou a caixa) põe na mesa
+const cozLimpo = () => Object.assign({}, CZ, { ingr: 'comum', raro: '', raroK: '', pts: [], imp: 0, tags: {}, tempero: '', gestor: '', mod: {}, gasta: null, mostra: null, por: 1 });
+function caixaAbre(x, conc) {
+  const c = x.c && persDe(x.c) ? x.c : me.c && persDe(me.c) ? me.c : cozinheiros()[0]; if (!c) { say('Escolha um personagem com ficha para cozinhar'); return; } const et = conc ? ['conc', 'prep', 'tec', 'trad'] : ['conc', 'tec'], d = cozDados({ n: 'Ingrediente Surpresa', g: 'Inventado', d: x.d, c: null, e: '', fonte: 'surpresa' }, 'comum', et, Object.fromEntries(et.map(k => [k, c])), Object.assign(cozLimpo(), { amb: conc ? 0 : CZ.amb, por: conc ? 1 : porPadrao() }));
+  d.sup = x.L.slice(0, 6); if (conc) d.conc = conc; somCtx(); fechaLivro(); cozInicia(d);
+}
+// o cozinheiro sai do palco para a cozinha: caixa surpresa e mesma receita vão direto; receita livre passa pelo Livro
+function concCozinha(id, i) {
+  const k = cozTab().conc, q = k && k.p[i]; if (!q || k.id !== id || q.ok || !q.c) return; if (k.t === 'surpresa') { caixaAbre({ c: q.c, d: k.d, L: k.sup }, { id, i }); return; }
+  const r0 = k.t === 'receita' && recs().find(r => r.n === k.r); if (r0) { const et = ['prep', 'tec', 'trad', 'fin'], d = cozDados(Object.assign({}, r0, { d: k.d }), recTipo(r0), et, Object.fromEntries(et.map(e => [e, q.c])), Object.assign(cozLimpo(), { amb: 0 })); d.conc = { id, i }; somCtx(); fechaLivro(); cozInicia(d); return; }
+  CZ.conc = { id, i }; CZ.r = null; CZ.res = null; abreLivro('coz', { cz: 'cozinhar' });
+}
+function cozInicia(d) { bancada().then(b => { if (mesa) mesa.sendEvent({ k: 'acao', a: 'coz', op: 'abre', p: { op: 'abre', id: d.id, d } }).catch(() => {}); b.abre(d, true); }).catch(e => { console.error(e); say('A cozinha em 3D não abriu: ' + (e && e.message || e)); }); }
+function cozBancada() { const r = CZ.r; if (!r) return; const et = CZ.et || recEtapas(r, CZ.tipo), P = cozPlano(et), imp = cozImpede(r, et, P); if (imp) { say(imp); return; } const d = cozDados(r, CZ.tipo, et, CZ.quem, Object.assign({}, CZ, { gasta: cozGastos(P), mostra: DU.vitrine(P) })); d.tp = cozTempo(r, et, CZ.tipo).m; d.fam = cozGenteEt(et).some(c => familiasDe(persDe(c)).some(f => f && f.r === r.n)) ? 1 : 0; const kc = concMeu(); if (kc) d.conc = { id: kc.k.id, i: kc.i }; somCtx(); fechaLivro(); cozInicia(d); }
+function cozRecebe(m) { if (m.op === 'bite' || m.op === 'sozinho') { if (CHARS.includes(m.c) && m.r && typeof m.r.n === 'string') comeMapa(m.c, { n: m.r.n.slice(0, 60), c: m.r.c }, Math.max(0, Math.min(9, m.i | 0)), Math.max(1, Math.min(9, m.n | 0 || 4)), ['crocante', 'sorve', 'gole', 'macio', 'suculento'].includes(m.m) ? m.m : null, m.op === 'sozinho'); return; } if (m.p && typeof m.p === 'object' && typeof m.p.op === 'string' && m.p.op === 'comeca') cozGasta(m.p.gasta); if (m.p && typeof m.p === 'object' && typeof m.p.op === 'string') bancada().then(b => b.recebe(m.p)).catch(() => {}); }
+// ----- no mapa: o prato aparece sobre quem come e some mordida a mordida -----
+const COMENDO = new Map();
+function comeMapa(c, r, i, n, m, sozinho) {
+  bancada().then(b => { let q = COMENDO.get(c); const now = performance.now(); if (!q || q.r !== r.n || q.fim) { const f = b.foto(r, 132, 100), k = document.createElement('canvas'); k.width = 34; k.height = 26; const g = k.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; if (f) { const h1 = document.createElement('canvas'); h1.width = 68; h1.height = 52; const g1 = h1.getContext('2d'); g1.imageSmoothingQuality = 'high'; g1.drawImage(f, 0, 0, 68, 52); g.drawImage(h1, 0, 0, 34, 26); } q = { r: r.n, k, g, t0: now, tb: 0, i: 0, n, fim: 0, P: [] }; COMENDO.set(c, q); }
+    const morde = (j, som) => { q.i = j + 1; q.n = n; q.tb = performance.now(); const g = q.g, u = (j + 1) / n; g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); for (let a = 0; a < 4; a++) g.arc(34 - u * 38 + 2 + Math.random() * 3, 3 + a * 7, 5.5, 0, 6.3); g.rect(34 - u * 38 + 5, 0, 60, 26); g.fill(); g.restore(); for (let a = 0; a < 5; a++) q.P.push([Math.random() * 10 - 3, -4 - Math.random() * 6, Math.random() * 26 - 13, -12 - Math.random() * 16]); const p = posDe('c:' + c); if (p && p.s === scene.id && !(b.aberta() && c === me.c)) b.SAB.toca('mordida', { m: som || 'suculento', i: j, n, ult: j >= n - 1, x: p.x, y: p.y, g: .7 }); if (j >= n - 1) { q.fim = performance.now(); EMOTES.set(c, { e: 'coracao', t: performance.now() + 250 }); } };
+    if (sozinho) for (let j = q.i; j < n; j++) setTimeout(() => morde(j, m || (/cha|suco|cafe|leite|agua/i.test(r.n) ? 'gole' : j % 2 ? 'macio' : 'suculento')), 700 + (j - q.i) * 640 + Math.random() * 160); else morde(i, m); }).catch(() => {});
+}
+const comeNaMesa = (c, n, m) => { comeMapa(c, { n }, 0, 4, m, true); if (mesa) mesa.sendEvent({ k: 'acao', a: 'coz', op: 'sozinho', c, r: { n }, i: 0, n: 4, m }).catch(() => {}); };      // quem come fora da cozinha (a ração da viagem)
+function comeDesenha(now) { for (const [c, q] of COMENDO) { const ult = q.fim ? now - q.fim : 0; if (ult > 900 || now - q.t0 > 90000) { COMENDO.delete(c); continue; } const p = posDe('c:' + c); if (!p || p.s !== scene.id) continue; const [sx, sy] = unitScreen(p.x, p.y), e = Math.min(1, (now - q.t0) / 260), pulo = Math.sin(e * 3.14) * 5, b = q.tb ? Math.max(0, 1 - (now - q.tb) / 200) : 0, w = Math.round(34 * (e < 1 ? .5 + e * .5 : 1) * (1 + b * .16)), h = Math.round(26 * (e < 1 ? .5 + e * .5 : 1) * (1 - b * .14)), y = Math.round(sy - 48 - pulo - h / 2), x = Math.round(sx - w / 2);
+  ctx.save(); ctx.globalAlpha = q.fim ? Math.max(0, 1 - ult / 700) : 1; ctx.imageSmoothingEnabled = false; ctx.drawImage(q.k, x, y, w, h); ctx.fillStyle = '#f3dfb0'; const dt = Math.min(.05, (now - (q.ult || now)) / 1000); q.ult = now; q.P = q.P.filter(k => { k[2] += k[0] * dt * 5; k[3] += k[1] * dt * 5; k[1] += dt * 34; ctx.fillRect(Math.round(sx + k[2]), Math.round(sy - 30 + k[3]), 2, 2); return k[3] < 24; }); ctx.restore(); } }
+// ----- a despensa (despensaui.js): o que ela precisa da mesa -----
+const buscaKey = () => `mvila:busca:${Q.get('m') || 'solo'}:${me.c || 'x'}`, buscas = () => { try { return JSON.parse(localStorage.getItem(buscaKey()) || '{}') || {}; } catch (e) { return {}; } };
+function testaCoz(c, b, dif, desc) { const r = rolarAuto({ k: 'teste', dados: [{ f: 8 }, { f: 8 }], bonus: b, alvo: dif, desc: desc.slice(0, 40), quem: { c, n: nome(c), gm: ehMestre() && !me.c ? 1 : 0 } }), a = avaliar(r); return { ok: a.tom === 'ok' || a.tom === 'crit', crit: a.tom === 'crit', falha: a.tom === 'falha', total: a.total }; }
+// comer da bolsa: abre o prato na bancada e aplica o efeito como numa refeição servida
+function cozCome(c, i) {
+  const F0 = persDe(c), it = F0 && F0.inv.itens[i]; if (!it || !podeEditar(c)) return; const p = it.pt, r = p ? { n: p.r, g: p.g, d: p.d, c: p.ef && p.ef.c, e: p.ef ? p.ef.t : '', esp: p.esp } : { n: 'Ração Shinobi', g: 'Sobrevivência', d: 8 };
+  const F = JSON.parse(JSON.stringify(F0)); F.inv.itens[i].q--; F.inv.itens = F.inv.itens.filter((x, k) => k !== i || x.q > 0); persGrava(c, F); if (p) pedeRef('servir', { r: p.r, q: QUAL[p.q], para: [c], ef: p.q >= 2 && p.ef ? [p.ef] : null, bem: p.r === 'Peixe de Fogueira' ? 1 : 0, mem: 0 });
+  if (c === me.c) { somCtx(); fechaLivro(); bancada().then(b => b.comer(r, p && p.q >= 2 ? p.ef : null)).catch(() => {}); } else { comeNaMesa(c, r.n); livroRender(); }
+}
+const DU = DUM.criaDespensaUI({ hh, bt, CZ, LV, RYD, nome, say, ETN, REGIOES: REGIAO.map(q => q[0]), persDe, grava: persGrava, podeEditar, calc: persCalc, temApt, eu: () => me.c, ehMestre, rel: relAgora, coz: cozTab, render: () => { if (!lvEl.hidden) livroRender(); }, foto: cozFoto, txItem, cozinheiros, genteEt: cozGenteEt, bolsas: cozBolsas, tempo: cozTempo, regioes: regioesDe, familias: familiasDe, aptEscolhe,
+  temMercado: () => temMercado(), mercado: mercadoHoje, preco: p => { const l = (LOJAS[scene.id] || []).find(q => q[1] === 'mercado'); return l ? precoLoja(l[0], p, l[2] || 1) : p; }, compra: lojaCompra, abreMercado: () => { const l = (LOJAS[scene.id] || []).find(q => q[1] === 'mercado'); if (l) { fechaLivro(); lojaAbre(l[0]); } },
+  pais: () => paisDe(), difBusca: () => (paisDe() === 'vento' ? 16 : 12) + (aoAr() && /chuva|tempestade|areia|neve/.test(climaCena().tp) ? 4 : 0), buscas, marcaBusca: (k, r) => { const s = buscas(); s[k] = Math.round(r); try { localStorage.setItem(buscaKey(), JSON.stringify(s)); } catch (e) {} },
+  testaPer: (c, per, dif, d) => { const v = persCalc(persDe(c)).per[per]; return testaCoz(c, v == null ? 0 : v, dif, d); }, testaInt: (c, b, dif, d) => testaCoz(c, persCalc(persDe(c)).prec.int + b, dif, d), poe: (F, n, q, ql) => bolsaPoe(F, n, q, .2, 'ingrediente', { ql }), publica: () => publicar(true), pede: pedeRef, avisa: avisoLoja, come: cozCome });
+const CONC = CNM.criaConcurso({ hh, bt, nome, raiz: document.body, ehMestre, solo: () => !MESA, eu: () => me.c, conectados: cozGente, cozinheiros, recs, semAc: semAcL, foto: cozFoto, aviso: say, avisa: avisoLoja, pais: () => paisDe(), hora: cozHora, calmo: () => reduzMov || !!CFG.calmo, leve: () => !!CFG.leve,
+  conc: () => cozTab().conc, caixa: () => cozTab().cx, poe(c) { const q = cozTab(); q.conc = CNM.limpaConc(c, CHARS); publicar(true); CONC.mudou(); if (!lvEl.hidden) livroRender(); }, poeCaixa(x) { cozTab().cx = CNM.limpaCaixa(x, CHARS); publicar(true); if (!lvEl.hidden) livroRender(); }, pede: pedeDesafio, caixaAbre: x => caixaAbre(x),
+  pronto: () => { somCtx(); return bancada(); }, som: (n, o) => { if (BANC) BANC.SAB.toca(n, o); }, cala: () => { if (BANC) BANC.SAB.cala(); }, fonte: c => BANC && BANC.fonte(c), ocupado: () => !!(BANC && BANC.aberta()), desconvida: k => { if (BANC) BANC.desconvida(k); }, convida: (r, a, b, fn, bot) => bancada().then(q => q.convida(r, [a, b], fn, bot)).catch(() => {}), assiste: d => bancada().then(b => b.assiste(d)).catch(() => {}), cozinha: concCozinha, fechaLivro, fechou: () => { if (!lvEl.hidden) livroRender(); }, render: () => { if (!lvEl.hidden) livroRender(); },
+  inventa(L, k) { const j = jeitosDe(L), S = L.filter((_, i) => L.length < 4 || i !== k % L.length); return inventa(S, j[k % 5], 12); }, corte: c => testaCoz(c, valorEtapa(c, 'prep') + (temApt(persDe(c), 'Cozinheiro') ? 1 : 0), 12, 'Rodada relâmpago: um corte'), dados: esperaDados,
+  premio(c, n) { const F0 = persDe(c); if (!F0) return; const F = JSON.parse(JSON.stringify(F0)); F.inv.ryos = Math.min(1e7, (F.inv.ryos || 0) + n); persGrava(c, F); } });
+livroPronto = true; CONC.mudou(); CONC.comeca(); setTimeout(() => CONC.retoma(), 3000);
 
 // ---------- Compor cenas: objetos, armadilhas, papéis-bomba e a paleta do mestre ----------
 // Regras (Livro Básico 4.1b): Mecanismos p. 43 (fechaduras Dif 16/20/24, desarmar 16/20, falhar por 4 dispara, sem kit −4,
@@ -9752,7 +9927,7 @@ const CAT_CAMPO = [['Ovo fresco', 2], ['Rabanete', 3], ['Nabo', 4], ['Berinjela'
   .map(([n, p]) => [n, p, /flor|lírio|camomila/i.test(n) ? 'item' : 'ingrediente', { comp: 0.2, soVenda: 1 }]);
 const CAT_RY = [['Kit de campo', 300], ['Jogo de facas', 450], ['Grelha dobrável', 200], ['Panela robusta', 350], ['Bolsa térmica', 650], ['Defumador portátil', 800]].map(([n, p]) => [n, p, 'utensilio', {}]);
 const CATALOGO = new Map(); for (const [n, p, t, x] of CAT_LB) CATALOGO.set(n, { n, p, t, x, fonte: 'livro' });
-for (const [n, p, t, x] of CAT_MESTRE) CATALOGO.set(n, { n, p, t, x, fonte: 'mestre' }); for (const [n, p, t, x] of CAT_ESP) CATALOGO.set(n, { n, p, t, x, fonte: 'especial' }); for (const [n, p, t, x] of CAT_CAMPO) CATALOGO.set(n, { n, p, t, x, fonte: 'mestre' }); for (const [n, p, t, x] of CAT_RY) CATALOGO.set(n, { n, p, t, x, fonte: 'ryori' });
+for (const [n, p, t, x] of CAT_MESTRE) CATALOGO.set(n, { n, p, t, x, fonte: 'mestre' }); for (const [n, p, t, x] of CAT_ESP) CATALOGO.set(n, { n, p, t, x, fonte: 'especial' }); for (const [n, p, t, x] of CAT_CAMPO) CATALOGO.set(n, { n, p, t, x, fonte: 'mestre' }); for (const [n, p, t, x] of CAT_RY) CATALOGO.set(n, { n, p, t, x, fonte: 'ryori' }); for (const I of DP.ING.values()) if (!CATALOGO.has(I.n)) CATALOGO.set(I.n, { n: I.n, p: I.p, t: 'ingrediente', x: { comp: 0.2, soVenda: 1 }, fonte: 'mestre' });
 const TIPO_LOJA = {
   ferreiro: { n: 'Ferreiro', t: ['arma', 'arremesso', 'municao', 'armadura'] }, armazem: { n: 'Armazém', t: ['item', 'kit', 'explosivo', 'comida'] },
   ervanario: { n: 'Ervanário', it: ['Kit de medicamentos (5 usos)', 'Kit de laboratório (5 usos)', 'Pílulas do Soldado (frasco com 10)', 'Antídoto'] },
@@ -9775,6 +9950,11 @@ function lojasAt() { const t = tab(); return t ? (t.lojas || (t.lojas = { venda:
 function limpaLojas(o) { const out = { venda: 50, m: {} }; if (!o || typeof o !== 'object') return out; out.venda = nnum(o.venda, 0, 100, 50);
   if (o.m && typeof o.m === 'object') for (const [k, v] of Object.entries(o.m).slice(0, 80)) if (/^[a-z]{2}_[a-z]{3,10}$/.test(k)) out.m[k] = nnum(v, 10, 500, 100); return out; }
 function itensLoja(tipo) { const T = TIPO_LOJA[tipo]; const L = []; for (const it of CATALOGO.values()) if (!(it.x && it.x.soVenda) && ((T.t || []).includes(it.t) || (T.it || []).includes(it.n))) L.push(it); return L; }
+// o que chegou hoje no mercado daqui: muda a cada dia do relógio da mesa
+function mercadoHoje() { return DP.estoque(scene.id, Math.floor(relAgora() / DP.DIA)).map(q => ({ n: q.n, p: q.p, t: 'ingrediente', x: { comp: 0.2, ql: q.ql }, fonte: 'dia' })); }
+const temMercado = () => (LOJAS[scene.id] || []).some(q => q[1] === 'mercado');
+// quanto vale um item da bolsa: qualidade e conserva sobem o preço; estragado não vale nada
+function valorItem(i) { if (i.pt) return DP.estado(i, relAgora()).k === 'estragado' ? 0 : Math.round(i.pt.d * .6 * [0, .5, 1, 1.5, 2.5][i.pt.q]); const I = DP.ing(i.n), b = CATALOGO.get(I ? I.n : i.n); if (!b) return 0; if (!I) return b.p; const S = DP.estado(i, relAgora()); return S.k === 'estragado' || S.k === 'processo' ? 0 : b.p * [1, 1.5, 3, 1, 1][S.ql] * (i.pr ? 1.4 : 1); }
 function precoLoja(id, base, mult0) { const m = (lojasAt().m[id] != null ? lojasAt().m[id] : Math.round((mult0 || 1) * 100)) / 100; return Math.max(1, Math.round(base * m)); }
 // ----- comprar e vender (cada jogador mexe na própria ficha; o mestre, em qualquer uma) -----
 function lojaCompra(c, it, preco, q) {
@@ -9788,11 +9968,12 @@ function lojaCompra(c, it, preco, q) {
   const F = JSON.parse(JSON.stringify(F0)); F.inv.ryos -= total; const x = it.x || {};
   if (it.t === 'arma') for (let k = 0; k < q; k++) F.inv.armas.push({ n: it.n, dano: x.dano || 0, usa: x.usa || 'forca', alc: x.alc || '', crit: x.crit || '15~16', tipo: x.tipo || 'C', comp: x.comp || 1, d: 'Comprado na loja (Livro Básico p. 137–138).' });
   else if (it.t === 'armadura' || (it.t === 'roupa' && x.abs != null && it.n !== 'Manopla')) { if (F.inv.arm) F.inv.itens.push({ n: F.inv.arm.n, q: 1, comp: 1, d: 'Armadura guardada' }); F.inv.arm = { n: it.n, abs: x.abs || 0, dur: 0, tipo: x.a || 'LEVE', comp: 0 }; }
-  else bolsaPoe(F, it.n, q, x.comp != null ? x.comp : 1, it.t);
+  else bolsaPoe(F, it.n, q, x.comp != null ? x.comp : 1, it.t, { ql: x.ql || 0 });
   persGrava(c, F); avisoLoja(`${nome(c)} comprou ${q > 1 ? q + ' × ' : ''}${it.n} por ${total} Ryōs`);
 }
-function bolsaPoe(F, n, q, comp, tipo) {
-  const L = F.inv.itens, j = L.findIndex(i => i.n === n); if (j >= 0) { L[j].q = (L[j].q || 1) + q; return; }
+function bolsaPoe(F, n, q, comp, tipo, o) {
+  const L = F.inv.itens, I = tipo === 'ingrediente' && DP.ing(n); if (I) { DP.poe(L, n, q, Object.assign({ rel: relAgora(), quente: paisDe() === 'vento', termica: L.some(i => /^bolsa t[eé]rmica/i.test(i.n) && i.q > 0) }, I.raro ? { ql: 3 } : null, o)); return; }
+  const j = L.findIndex(i => i.n === n && !i.pt); if (j >= 0) { L[j].q = (L[j].q || 1) + q; return; }
   L.push({ n, q, comp: Math.round((comp || 0) * 100) / 100, d: tipo ? `(${TIPO_NOME[tipo] || tipo})` : '' }); if (L.length > 60) L.splice(0, L.length - 60);
 }
 function lojaVende(c, i, q, valor) {
@@ -9801,7 +9982,7 @@ function lojaVende(c, i, q, valor) {
 }
 function avisoLoja(txt) { say(txt); if (mesa) mesa.sendEvent({ k: 'acao', a: 'aviso', txt }).catch(() => {}); }
 const TIPO_NOME = { especial: 'arma especial', arma: 'arma', arremesso: 'arma de arremesso', municao: 'munição', explosivo: 'explosivo', armadura: 'armadura', roupa: 'roupa', item: 'item', kit: 'kit', comida: 'comida', ingrediente: 'ingrediente', utensilio: 'utensílio', servico: 'serviço' };
-function tipoDeItem(n) { const it = CATALOGO.get(n); if (it) return it.t; const s = semAc(String(n)).toLowerCase();
+function tipoDeItem(n) { if (DP.ing(n)) return 'ingrediente'; const it = CATALOGO.get(n); if (it) return it.t; const s = semAc(String(n)).toLowerCase();
   if (/ingrediente|peixe|carne|alga|ervas?\b|cogumelo|tamara|fruta|ovo|sal\b|marisco|polvo/.test(s)) return 'ingrediente'; if (/racao|cantil|agua|rum|bebida/.test(s)) return 'comida';
   if (/kunai|shuriken|senbon/.test(s)) return 'arremesso'; if (/tarja|bomba/.test(s)) return 'explosivo'; if (/kit|pilula|antidoto|remedio/.test(s)) return 'kit'; return 'item'; }
 // ----- a janela da loja -----
@@ -9832,11 +10013,12 @@ function lojaRender() {
     sel.onchange = () => { ljPara = sel.value; lojaRender(); }; topo.append(Object.assign(document.createElement('span'), { textContent: 'Dar para' }), sel); }
   cont.append(topo);
   const lista = document.createElement('div'); lista.className = 'ljLista';
-  const grupos = {}; for (const it of itensLoja(sh.tipo)) (grupos[it.t] = grupos[it.t] || []).push(it);
+  const grupos = {}; for (const it of (sh.tipo === 'mercado' ? mercadoHoje().concat(itensLoja('mercado').filter(i => !DP.ing(i.n))) : itensLoja(sh.tipo))) (grupos[it.t] = grupos[it.t] || []).push(it);
   for (const [t, its] of Object.entries(grupos)) { lista.append(Object.assign(document.createElement('h4'), { textContent: (TIPO_NOME[t] || t)[0].toUpperCase() + (TIPO_NOME[t] || t).slice(1) }));
     for (const it of its) { const p = arsenal ? 0 : precoLoja(sh.id, it.p, sh.m), r = document.createElement('div'); r.className = 'ljIt'; if (arsenal && it.x && it.x.d) r.title = it.x.d;
       const nm = document.createElement('span'); nm.className = 'ljNm'; nm.textContent = it.n; if (arsenal && it.x && it.x.d) nm.append(document.createElement('br'), Object.assign(document.createElement('small'), { className: 'ljDesc', textContent: it.x.d }));
-      if (it.fonte !== 'livro' && it.fonte !== 'especial') nm.append(Object.assign(document.createElement('i'), { textContent: it.fonte === 'ryori' ? ' Ryōri no Sho' : ' preço do mestre' }));
+      if (it.fonte === 'dia') { if (it.x.ql) nm.append(Object.assign(document.createElement('i'), { className: 'qs' + it.x.ql, textContent: ' ' + DP.QLS[it.x.ql] })); }
+      else if (it.fonte !== 'livro' && it.fonte !== 'especial') nm.append(Object.assign(document.createElement('i'), { textContent: it.fonte === 'ryori' ? ' Ryōri no Sho' : ' preço do mestre' }));
       const pr = document.createElement('span'); pr.className = 'ljPr'; pr.textContent = arsenal ? (it.n === 'Kusanagi' ? 'variável' : (it.x || {}).dano ? `+${it.x.dano}` : '—') : `${p} Ryō${p > 1 ? 's' : ''}`;
       const q = document.createElement('input'); q.type = 'number'; q.min = 1; q.max = 99; q.value = 1; q.className = 'ljQ'; q.setAttribute('aria-label', 'Quantidade'); if (arsenal) q.hidden = true;
       const bt = document.createElement('button'); bt.textContent = arsenal ? 'Dar' : it.t === 'servico' ? 'Pagar' : 'Comprar'; bt.disabled = !F; bt.onclick = () => { lojaCompra(c, it, p, +q.value || 1); setTimeout(lojaRender, 60); };
@@ -9844,9 +10026,9 @@ function lojaRender() {
   cont.append(lista);
   if (F && F.inv.itens.length) {                                                              // vender o que está na bolsa
     const vd = document.createElement('div'); vd.className = 'ljLista'; vd.append(Object.assign(document.createElement('h4'), { textContent: `Vender (${lojasAt().venda}% do preço)` }));
-    F.inv.itens.forEach((i, k) => { const base = CATALOGO.get(i.n); if (!base) return; const val = Math.floor(precoLoja(sh.id, base.p, sh.m) * lojasAt().venda / 100); if (val < 1) return;
+    F.inv.itens.forEach((i, k) => { const base = valorItem(i); if (!base) return; const val = Math.floor(precoLoja(sh.id, base, sh.m) * lojasAt().venda / 100); if (val < 1) return;
       const r = document.createElement('div'); r.className = 'ljIt'; const bt = document.createElement('button'); bt.textContent = 'Vender'; bt.onclick = () => { lojaVende(c, k, 1, val); setTimeout(lojaRender, 60); };
-      r.append(Object.assign(document.createElement('span'), { className: 'ljNm', textContent: `${i.n}${i.q > 1 ? ' × ' + i.q : ''}` }), Object.assign(document.createElement('span'), { className: 'ljPr', textContent: `${val} cada` }), bt); vd.append(r); });
+      r.append(Object.assign(document.createElement('span'), { className: 'ljNm', textContent: `${i.n}${i.q > 1 ? ' × ' + i.q : ''}${txItem(i, 1)}` }), Object.assign(document.createElement('span'), { className: 'ljPr', textContent: `${val} cada` }), bt); vd.append(r); });
     if (vd.childElementCount > 1) cont.append(vd); }
   cont.append(trocaUI(c));
 }
@@ -9864,7 +10046,7 @@ function trocaUI(c) {
 function trocaPropoe(de, para, qual, n) {
   const F = persDe(de); if (!F || !para || !podeEditar(de)) return; let o;
   if (qual === '$') { n = Math.min(n, F.inv.ryos || 0); if (n < 1) { say('Sem Ryōs para dar'); return; } o = { ryos: n }; }
-  else { const it = F.inv.itens[+qual]; if (!it) return; n = Math.min(n, it.q || 1); o = { n: it.n, q: n, comp: it.comp || 0, d: it.d || '' }; }
+  else { const it = F.inv.itens[+qual]; if (!it) return; n = Math.min(n, it.q || 1); o = { n: it.n, q: n, comp: it.comp || 0, d: it.d || '', x: Object.fromEntries(['ql', 'v', 'f', 'pr', 'pz', 'pt'].filter(k => it[k]).map(k => [k, it[k]])) }; }
   const m = Object.assign({ k: 'troca', a: 'pede', de, para, tid: rid() }, o);
   if (mesa) mesa.sendEvent(m).catch(() => {}); trocaEvento(m, true); say(`Proposta enviada para ${nome(para)}`);
 }
@@ -9875,12 +10057,12 @@ function trocaEvento(m, minha) {
     TROCA = m; $('trocaTxt').textContent = `${nome(m.de)} quer te dar ${oque}.`; $('troca').hidden = false; return; }
   if (m.a === 'ok' && me.c === m.de) {                                                       // quem deu tira da própria ficha
     const F0 = persDe(m.de); if (!F0) return; const F = JSON.parse(JSON.stringify(F0));
-    if (m.ryos) F.inv.ryos = Math.max(0, (F.inv.ryos || 0) - m.ryos); else { const j = F.inv.itens.findIndex(i => i.n === m.n); if (j >= 0) { F.inv.itens[j].q = (F.inv.itens[j].q || 1) - m.q; if (F.inv.itens[j].q <= 0) F.inv.itens.splice(j, 1); } }
+    if (m.ryos) F.inv.ryos = Math.max(0, (F.inv.ryos || 0) - m.ryos); else { const x = m.x || {}, j0 = F.inv.itens.findIndex(i => i.n === m.n && (i.ql || 0) === (x.ql || 0) && (i.v || 0) === (x.v || 0)), j = j0 >= 0 ? j0 : F.inv.itens.findIndex(i => i.n === m.n); if (j >= 0) { F.inv.itens[j].q = (F.inv.itens[j].q || 1) - m.q; if (F.inv.itens[j].q <= 0) F.inv.itens.splice(j, 1); } }
     persGrava(m.de, F); say(`${nome(m.para)} aceitou: ${oque}`); return; }
   if (m.a === 'nao' && me.c === m.de) say(`${nome(m.para)} recusou ${oque}`);
 }
 $('trocaSim').onclick = () => { const m = TROCA; $('troca').hidden = true; TROCA = null; if (!m) return;
-  const F0 = persDe(m.para); if (F0 && podeEditar(m.para)) { const F = JSON.parse(JSON.stringify(F0)); if (m.ryos) F.inv.ryos = (F.inv.ryos || 0) + m.ryos; else bolsaPoe(F, String(m.n).slice(0, 40), nnum(m.q, 1, 999, 1), +m.comp || 0); persGrava(m.para, F); }
+  const F0 = persDe(m.para); if (F0 && podeEditar(m.para)) { const F = JSON.parse(JSON.stringify(F0)); if (m.ryos) F.inv.ryos = (F.inv.ryos || 0) + m.ryos; else if (m.x && Object.keys(m.x).length) { F.inv.itens.push(limpaItem(Object.assign({}, m.x, { n: m.n, q: nnum(m.q, 1, 999, 1), comp: m.comp, d: m.d }))); if (F.inv.itens.length > 60) F.inv.itens.shift(); } else bolsaPoe(F, String(m.n).slice(0, 50), nnum(m.q, 1, 999, 1), +m.comp || 0); persGrava(m.para, F); }
   const r = Object.assign({}, m, { a: 'ok' }); if (mesa) mesa.sendEvent(r).catch(() => {}); trocaEvento(r, true); };
 $('trocaNao').onclick = () => { const m = TROCA; $('troca').hidden = true; TROCA = null; if (m && mesa) mesa.sendEvent(Object.assign({}, m, { a: 'nao' })).catch(() => {}); };
 $('ljBtn').onclick = () => lojaAbre($('loja').hidden ? (lojasDoLugar()[0] || { id: 'x' }).id : null);
@@ -9907,8 +10089,7 @@ const ESTRADAS = [['vila', 'posto_fronteira', 3, 'floresta', 90], ['posto_fronte
 const TERRENO = { estrada: { n: 'estrada e planície', dif: 12 }, floresta: { n: 'floresta', dif: 16 }, deserto: { n: 'deserto', dif: 20 }, mar: { n: 'mar (de barco)', dif: 12 } };
 const TEMPO_TAB = { fogo: [['sol', 40], ['nublado', 25], ['chuva', 25], ['tempestade', 10]], vento: [['sol', 55], ['nublado', 10], ['areia', 25], ['chuva', 5], ['tempestade', 5]],
   agua: [['neblina', 35], ['nublado', 20], ['chuva', 25], ['tempestade', 15], ['sol', 5]] };
-const ACHADOS = { fogo: ['Cogumelos (fresco)', 'Ervas silvestres (fresco)', 'Coelho (fresco)', 'Peixe de rio (fresco)', 'Frutas do mato (fresco)'],
-  vento: ['Tâmaras (fresco)', 'Carne de lagarto (fresco)', 'Polpa de cacto (fresco)', 'Sal do deserto (comum)'], agua: ['Peixe do mar (fresco)', 'Algas (fresco)', 'Mariscos (fresco)', 'Polvo (fresco)'] };
+const ACHADOS = { fogo: ['Cogumelos', 'Ervas silvestres', 'Coelho', 'Peixe de rio', 'Frutas do mato'], vento: ['Tâmaras', 'Carne de lagarto', 'Polpa de cacto', 'Sal do deserto'], agua: ['Peixe do mar', 'Algas', 'Mariscos', 'Polvo'] };
 const ENC = {   // [peso, 'b' bestiário + quantos | 't' acontecimento]
   fogo: [[3, 'b', 'lobo', 3], [2, 'b', 'bandido', 3], [1, 'b', 'ronin', 1], [1, 'b', 'javali', 2], [2, 't', 'Mercador ambulante com uma carroça: vende o que um armazém vende, a 120%.'],
     [2, 't', 'Viajantes pedem direções e contam um boato sobre o próximo lugar.'], [1, 't', 'A ponte caiu: Atletismo para atravessar o rio, ou meio dia de volta.'], [1, 't', 'O tempo vira: tempestade até a noite.']],
@@ -9959,7 +10140,7 @@ function viagemSobrevivencia() {
     const F = persDe(c); if (!F) return; const D = persCalc(F), b = D.per.rastrear != null ? D.per.rastrear : 0;
     const r = rolarAuto({ k: 'teste', dados: [{ f: 8 }, { f: 8 }], bonus: b, alvo: dif, desc: 'Sobrevivência: Rastrear', quem: quemDe('c:' + c) }), av = avaliar(r);
     if (av.tom === 'ok' || av.tom === 'crit') { algum = true; const ach = ACHADOS[pais][Math.floor(Math.random() * ACHADOS[pais].length)];
-      if (podeEditar(c)) { const G = JSON.parse(JSON.stringify(F)); bolsaPoe(G, ach, 1, 0.2, 'ingrediente'); persGrava(c, G); }
+      if (podeEditar(c)) { const G = JSON.parse(JSON.stringify(F)); bolsaPoe(G, ach, 1, 0.2, 'ingrediente', { ql: 1 }); persGrava(c, G); }
       viagemMuda(q => { q.comida = 1; q.log.push(`${nome(c)} achou o caminho e comida: ${ach}.`); }); }
   }, i * 380));
 }
@@ -9967,7 +10148,7 @@ function viagemComida() {                                                      /
   const v = tab().viagem; if (!v || v.comida) { if (v) v.log.push('O grupo comeu o que achou no caminho.'); return; } const dif = climaCena().dif;
   climaPCs().forEach((c, i) => setTimeout(() => {
     const F = persDe(c); if (!F) return; const j = F.inv.itens.findIndex(q => /ra[cç][aã]o de viagem/i.test(q.n) && q.q > 0);
-    if (j >= 0) { if (podeEditar(c)) { const G = JSON.parse(JSON.stringify(F)); G.inv.itens[j].q--; if (G.inv.itens[j].q <= 0) G.inv.itens.splice(j, 1); persGrava(c, G); } condAviso(`${nome(c)} comeu uma ração de viagem`, 'c:' + c); return; }
+    if (j >= 0) { if (podeEditar(c)) { const G = JSON.parse(JSON.stringify(F)); G.inv.itens[j].q--; if (G.inv.itens[j].q <= 0) G.inv.itens.splice(j, 1); persGrava(c, G); } condAviso(`${nome(c)} comeu uma ração de viagem`, 'c:' + c); comeNaMesa(c, 'Ração Shinobi', 'crocante'); return; }
     const ok = climaTeste(c, 'vig', dif, 'Dia sem comida: Vigor'); if (!ok && condPronto) condPoe('c:' + c, 'fatigado', {}); else if (ok) condAviso(`${nome(c)} aguentou o dia sem comer`, 'c:' + c);
   }, i * 380));
 }
@@ -10204,7 +10385,8 @@ function extrasTopo(now) {
   if (ehMestre()) for (const n of (tab() || {}).notas || []) { if (n.s !== scene.id) continue; const [sx, sy] = unitScreen(n.x, n.y);
     ctx.fillStyle = '#f2d16b'; ctx.fillRect(Math.round(sx) - 3, Math.round(sy) - 14, 7, 7); ctx.fillStyle = '#8a6a1a'; ctx.fillRect(Math.round(sx), Math.round(sy) - 7, 1, 7);
     if (mouse && mouse.ok) { const g = chaoEm(...mouseMundo()); if (g && Math.hypot(g[0] - n.x, g[1] - n.y) < 1.2) { ctx.font = '10px sans-serif'; const tw = Math.min(220, ctx.measureText(n.txt).width); ctx.fillStyle = 'rgba(40,32,10,.92)'; ctx.fillRect(Math.round(sx) + 6, Math.round(sy) - 26, tw + 8, 14); ctx.fillStyle = '#f8ecc4'; ctx.fillText(n.txt, Math.round(sx) + 10, Math.round(sy) - 16, 220); } } }
-  for (const [c, e] of EMOTES) { const u = (now - e.t) / 2600; if (u > 1) { EMOTES.delete(c); continue; } const p = posDe('c:' + c); if (!p || p.s !== scene.id) continue;
+  if (COMENDO.size) comeDesenha(now);
+  for (const [c, e] of EMOTES) { const u = (now - e.t) / 2600; if (u < 0) continue; if (u > 1) { EMOTES.delete(c); continue; } const p = posDe('c:' + c); if (!p || p.s !== scene.id) continue;
     const [sx, sy] = unitScreen(p.x, p.y), y = Math.round(sy - 40 - Math.min(1, u * 6) * 4), x = Math.round(sx), txt = EM[e.e];
     ctx.globalAlpha = u > 0.8 ? (1 - u) / 0.2 : 1; ctx.font = 'bold 10px sans-serif'; const tw = Math.max(9, ctx.measureText(txt).width);
     ctx.fillStyle = '#f8f4ea'; ctx.fillRect(x - tw / 2 - 3, y - 10, tw + 6, 13); ctx.fillRect(x - 1, y + 3, 3, 2); ctx.fillStyle = e.e === 'raiva' ? '#c22' : e.e === 'coracao' ? '#d36' : '#223'; ctx.fillText(txt, x - tw / 2, y); ctx.globalAlpha = 1; }
@@ -10764,10 +10946,10 @@ function czLe() { try { const s = JSON.parse(localStorage.getItem(czKey()) || '{
 function czGrava(s) { try { const k = Object.keys(s.col); if (k.length > 400) for (const x of k.slice(0, k.length - 400)) delete s.col[x]; localStorage.setItem(czKey(), JSON.stringify(s)); } catch (e) {} }
 const czSorteia = L => { let tot = L.reduce((a, q) => a + q[1], 0), r = Math.random() * tot; for (const q of L) if ((r -= q[1]) <= 0) return q; return L[0]; };
 // guarda na bolsa da ficha (o tipo ingrediente vale para peixe, ovo, legume e erva; flor é item)
-function czGuarda(n, q) {
+function czGuarda(n, q, ql) {
   const F0 = persDe(me.c); if (!F0 || !podeEditar(me.c)) { say(`Pegou ${q > 1 ? q + ' × ' : ''}${n}, mas sem ficha não dá para guardar`); return; }
-  const F = JSON.parse(JSON.stringify(F0)), flor = /flor|lírio|camomila/i.test(n) && !/erva/i.test(n); bolsaPoe(F, n, q, 0.2, flor ? 'item' : 'ingrediente'); persGrava(me.c, F);
-  say(`+${q} ${n} na bolsa`); czPop(`+${q} ${n}`);
+  const F = JSON.parse(JSON.stringify(F0)), bom = DP.ing(n); bolsaPoe(F, n, q, 0.2, bom ? 'ingrediente' : 'item', { ql: ql || 0 }); persGrava(me.c, F);
+  say(`+${q} ${n}${ql ? ' (' + DP.QLS[ql].toLowerCase() + ')' : ''} na bolsa`); czPop(`+${q} ${n}`);
 }
 function czPop(t) { const el = document.createElement('div'); el.className = 'czPop'; el.textContent = t; document.body.appendChild(el);
   const [sx, sy] = unitScreen(me.x, me.y); el.style.left = Math.round((sx - cam.x + W / 2) * zoom) + 'px'; el.style.top = Math.round((sy - cam.y + HH / 2 - 40) * zoom) + 'px'; setTimeout(() => el.remove(), 1600); }
@@ -10782,7 +10964,7 @@ function czMenuPlot(x, y, ev) {
   const L = [];
   if (!p) { L.push(['h', 'Plantar']); for (const [id, c] of Object.entries(CULT)) L.push(['b', `${c.n} (${c.t < 60 ? c.t + ' min' : Math.floor(c.t / 60) + ' h' + (c.t % 60 ? ' ' + (c.t % 60) : '')})`, () => { const s2 = czLe(); s2.h[k] = { c: id, g: 0, u: Date.now(), m: Date.now() + REGA }; czGrava(s2); say(`Plantou ${c.n.toLowerCase()} e regou`); }]); }
   else { const c = CULT[p.c], et = czEtapa(p), molhada = p.m > now;
-    if (et >= 3) L.push(['b', `Colher ${c.n.toLowerCase()}`, () => { const s2 = czLe(); delete s2.h[k]; czGrava(s2); czGuarda(c.n, Math.random() < 0.25 ? 2 : 1); }]);
+    if (et >= 3) L.push(['b', `Colher ${c.n.toLowerCase()}`, () => { const s2 = czLe(); delete s2.h[k]; czGrava(s2); czGuarda(c.n, Math.random() < 0.25 ? 2 : 1, 1); }]);
     else { const falta = Math.ceil((c.t * MIN - p.g) / MIN); L.push(['h', `${c.n}: ${['semente', 'brotou', 'crescendo'][et]} · falta ${falta} min de terra molhada`]);
       L.push(['i', molhada ? `Molhada por mais ${Math.ceil((p.m - now) / MIN)} min` : 'A terra secou: sem água não cresce']);
       L.push(['b', 'Regar', () => { const s2 = czLe(), q = s2.h[k]; if (!q) return; czCresce(q, Date.now()); q.m = Date.now() + REGA; czGrava(s2); say(`Regou ${c.n.toLowerCase()}`); }]); }
@@ -10792,7 +10974,7 @@ function czMenuPlot(x, y, ev) {
 function czOvos(ev) {
   const s = czLe(), now = Date.now(), u = s.ov || 0, n = Math.min(OVO_MAX, Math.floor((now - u) / OVO_CADA));
   if (n < 1) { czMenu([['i', `As galinhas ainda não botaram. Próximo ovo em ~${Math.ceil((OVO_CADA - (now - u)) / MIN)} min`]], ev); return; }
-  czMenu([['h', `${n} ${n > 1 ? 'ovos' : 'ovo'} nos ninhos`], ['b', 'Pegar os ovos', () => { const s2 = czLe(); s2.ov = Date.now(); czGrava(s2); czGuarda('Ovo fresco', n); }]], ev);
+  czMenu([['h', `${n} ${n > 1 ? 'ovos' : 'ovo'} nos ninhos`], ['b', 'Pegar os ovos', () => { const s2 = czLe(); s2.ov = Date.now(); czGrava(s2); czGuarda('Ovo fresco', n, 1); }]], ev);
 }
 function czMenu(L, ev) {
   const el = $('czMenu'); el.textContent = ''; for (const [t, txt, fn, cls] of L) {
@@ -10847,8 +11029,8 @@ function czBriga(t) {
   if (b.zona < 0) { b.zona = 0; b.zv = Math.abs(b.zv) * 0.3; } if (b.zona > 1 - b.alt) { b.zona = 1 - b.alt; b.zv = 0; }
   const dentro = b.peixe >= b.zona && b.peixe <= b.zona + b.alt; b.prog = Math.max(0, Math.min(1, b.prog + (dentro ? 0.32 : -0.26) * dt));
   $('peZona').style.bottom = (b.zona * 100) + '%'; $('peZona').style.height = (b.alt * 100) + '%'; $('peZona').classList.toggle('pega', dentro);
-  $('pePeixe').style.bottom = `calc(${b.peixe * 100}% - 7px)`; $('peProg').style.height = (b.prog * 100) + '%';
-  if (b.prog >= 1) { const nm = pe.peixe[0]; czPescaFim(); czGuarda(nm, 1); return; }
+  $('pePeixe').style.bottom = `calc(${b.peixe * 100}% - 7px)`; $('peProg').style.height = (b.prog * 100) + '%'; b.tt = (b.tt || 0) + dt; if (dentro) b.td = (b.td || 0) + dt;
+  if (b.prog >= 1) { const nm = pe.peixe[0], f = (b.td || 0) / (b.tt || 1), g = temApt(persDe(me.c), 'Caçador Gourmet'); czPescaFim(); czGuarda(nm, g && f > .93 ? 2 : 1, g || f > .8 ? 1 : 0); return; }
   if (b.prog <= 0) { czPescaFim('O peixe escapou'); return; }
   requestAnimationFrame(czBriga);
 }
@@ -10872,7 +11054,7 @@ function czColheAnel(t) {
 function czColheToque() { const c = CAMPO.col; if (!c) return; const u = (performance.now() - c.t0) / c.dur, R = 52 * (1 - u) + 4; czColheFim(Math.abs(R - 20)); }
 function czColheFim(err) {
   const c = CAMPO.col; if (!c) return; CAMPO.col = null; $('colheUI').hidden = true; const s = czLe(); s.col[c.k] = Date.now(); czGrava(s);
-  if (err < 4) czGuarda(c.item, 2); else if (err < 10) czGuarda(c.item, 1); else say(`Amassou a ${c.item.toLowerCase()}… tente em outro lugar`);
+  if (err < 4) czGuarda(c.item, 2, 1); else if (err < 10) czGuarda(c.item, 1); else say(`Amassou a ${c.item.toLowerCase()}… tente em outro lugar`);
 }
 // ---------- botões, desenho na cena e teclas ----------
 function czBotoes() {
