@@ -1121,7 +1121,7 @@ body.tatico #vez{top:64px}
 </section>
 <button id="livroBtn" class="ui" type="button" style="display:none" aria-expanded="false" aria-controls="livro" title="Livro: aptidões e culinária (L)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 5.5c3-1.4 6-1.4 9 .6v13c-3-2-6-2-9-.6z" fill="#efe2c4" stroke="#3a2f33" stroke-width="1.5"/><path d="M21 5.5c-3-1.4-6-1.4-9 .6v13c3-2 6-2 9-.6z" fill="#e3d2ad" stroke="#3a2f33" stroke-width="1.5"/><path d="M15 9.5h3.5M15 12.5h3.5" stroke="#a82c24" stroke-width="1.4"/></svg><span>Livro</span></button>
 <section id="livro" class="ui" hidden aria-label="Livro: aptidões, técnicas e culinária">
-  <header id="lvTopo"><h2>Livro</h2><nav id="lvAbas" role="tablist"><button type="button" role="tab" data-aba="apt">Aptidões</button><button type="button" role="tab" data-aba="tec">Técnicas</button><button type="button" role="tab" data-aba="coz">Cozinha · Ryōri no Sho</button></nav><button id="lvFecha" type="button" aria-label="Fechar o livro">×</button></header>
+  <header id="lvTopo"><h2>Livro</h2><nav id="lvAbas" role="tablist"><button type="button" role="tab" data-aba="apt">Aptidões</button><button type="button" role="tab" data-aba="tec">Técnicas</button><button type="button" role="tab" data-aba="coz">Cozinha · Ryōri no Sho</button><button type="button" role="tab" data-aba="cards">Cards no Sho</button></nav><button id="lvFecha" type="button" aria-label="Fechar o livro">×</button></header>
   <div id="lvCorpo"></div>
 </section>
 <button id="persBtn" class="ui" type="button" style="display:none" aria-expanded="false" aria-controls="pers" title="Ficha (F)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" fill="#efe2c4" stroke="#3a2f33" stroke-width="1.6"/><path d="M15 3v4h4" fill="none" stroke="#3a2f33" stroke-width="1.6"/><path d="M9 11h7M9 14h7M9 17h5" stroke="#a82c24" stroke-width="1.6"/></svg><span>Ficha</span></button>
@@ -8056,7 +8056,7 @@ function fechaLivro() { lvEl.hidden = true; $('livroBtn').setAttribute('aria-exp
 function livroRender() {
   if (lvEl.hidden) return; const corpo = $('lvCorpo'); const y = corpo.scrollTop; corpo.textContent = '';
   for (const b of lvEl.querySelectorAll('#lvAbas button')) b.setAttribute('aria-selected', b.dataset.aba === LV.aba);
-  if (LV.aba === 'apt') aptRender(corpo); else if (LV.aba === 'tec') tecRender(corpo); else cozRender(corpo);
+  if (LV.aba === 'apt') aptRender(corpo); else if (LV.aba === 'tec') tecRender(corpo); else if (LV.aba === 'cards') cardsRender(corpo); else cozRender(corpo);
   corpo.scrollTop = y;
 }
 $('livroBtn').onclick = () => lvEl.hidden ? abreLivro() : fechaLivro();
@@ -8582,6 +8582,20 @@ function regrasRender(c) {
   for (const x of RYD.menus2) m.append(hh('p', null, hh('b', null, x.n + ': '), `${x.comp}. ${x.ctx}`)); c.append(m);
 }
 // ----- a cozinha em 3D: a bancada joga as etapas e devolve o resultado para as mesmas contas daqui -----
+// ----- Cards no Sho: a coleção em 3D e a partida. Nada é baixado antes de abrir -----
+let CARDS = null, cardsVem = null;
+const cardsSom = { ctx: () => somCtx(), saida: () => saidaSom(), liga: () => CFG.efx && !document.hidden }, cardsH = { raiz: document.body, calmo: () => reduzMov || !!CFG.calmo, leve: () => !!CFG.leve };
+const cards = () => CARDS ? Promise.resolve(CARDS) : cardsVem || (cardsVem = import('./vitrine.js').then(m => CARDS = m.criaVitrine({ ...cardsH, som: cardsSom, jogar: () => duelo().then(d => d.abre()).catch(e => { console.error('partida', e); say('A partida não abriu neste aparelho'); }) })).catch(e => { cardsVem = null; throw e; }));
+// a partida: você contra um rival controlado pelo jogo
+let DUELO = null, dueloVem = null;
+const duelo = () => DUELO ? Promise.resolve(DUELO) : dueloVem || (dueloVem = Promise.all([import('./partida.js'), import('./vitrine.js')]).then(([m, v]) => DUELO = m.criaPartida({ ...cardsH, som: v.criaSom(cardsSom) })).catch(e => { dueloVem = null; throw e; }));
+function cardsRender(c) {
+  const abre = (tx, quem, falha, k) => { const b = bt(tx, () => { b.disabled = true; b.textContent = 'Abrindo…'; quem().then(v => v.abre()).catch(e => { console.error('cards', e); say(falha); }).finally(() => { b.disabled = false; b.textContent = tx; }); }, k); return b; };
+  c.append(hh('div', 'lvBloco', hh('h3', null, 'Jogar uma partida'), hh('p', null, 'Escolha um dos quatro decks prontos e enfrente um rival controlado pelo jogo. Vence quem zerar a vida do outro; uma partida costuma ter de 6 a 14 turnos seus.'), hh('div', 'lvAcoes', abre('Jogar', duelo, 'A partida não abriu neste aparelho', 'lvPri'))));
+  c.append(hh('div', 'lvBloco', hh('h3', null, 'Coleção'), hh('p', null, 'A Battle Against Fate tem 61 cartas: veja todas no álbum, abra boosters e pegue qualquer uma na mão. Tem também as moedas, os tapetes e as caixinhas. Da próxima edição, a Thunder Wrath, por enquanto só existem os boosters e as caixinhas; as cartas vêm depois.'), hh('div', 'lvAcoes', abre('Abrir em 3D', cards, 'O Cards no Sho não abriu neste aparelho'))));
+  const cred = [['Hashirama Senju, nível 1', '@momo10151017'], ['Hashirama Senju, nível 2', 'Hải Thụy Phong Túy (Facebook)'], ['Madara Uchiha, nível 2', '@rudecopper'], ['Neji Hyuuga', 'Nick Superhero'], ['Izuna Uchiha', '@H-M-ZUK']];
+  c.append(hh('div', 'lvBloco', hh('h3', null, 'Créditos das artes'), hh('p', null, 'Projeto de fã, sem fins lucrativos. Naruto é de Masashi Kishimoto e da Shueisha, e cada arte pertence a quem a fez.'), ...cred.map(([a, b]) => hh('p', null, hh('b', null, a + ': '), b)), hh('p', null, 'As outras artes de personagens, dos boosters, das caixinhas, das moedas e dos tapetes ainda estão com a autoria a confirmar. Fez uma delas? Fale com o mestre da mesa para receber o crédito ou pedir a retirada. As cartas em pixel art e em silhueta são originais daqui.')));
+}
 let BANC = null, bancVem = null, cozCena = null;
 const cozHora = () => { const tm = ((worldMin() % DAYMIN) + DAYMIN) % DAYMIN; return darkness(tm) > .5 ? 'noite' : darkness(tm) > .08 || tm > 1020 && tm < 1140 ? 'tarde' : 'dia'; };
 const cozGente = () => [...new Set([me.c, ...peers.map(p => p.presence && p.presence.c)].filter(c => c && CHARS.includes(c)))];
